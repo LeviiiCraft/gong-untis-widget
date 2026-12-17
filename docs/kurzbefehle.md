@@ -1,5 +1,7 @@
 # Kurzbefehle für Gong anlegen und teilen
 
+Die fertigen Kurzbefehle sind schon geteilt und stehen im [README](../README.md#siri). Diese Anleitung ist für neue oder geänderte Kurzbefehle.
+
 Fertige Kurzbefehle zum Herunterladen sind iCloud-Links. Die kann nur ein iPhone, iPad oder Mac erzeugen. Deshalb legt sie einmal jemand an und teilt sie. Die Links kommen in `SHORTCUT_LINKS` in [`src/45-siri.js`](../src/45-siri.js). Danach zeigt Gong unter **Mehr → Siri** und im Assistenten **Kurzbefehl laden** und **Ausgewählte hinzufügen**. Wer Gong nutzt, tippt dann nur noch auf **Kurzbefehl hinzufügen**.
 
 **Wichtig:** Der Name eines Kurzbefehls ist genau die Frage, die man Siri stellt. „Hey Siri, was ist meine nächste Stunde?“ startet den Kurzbefehl mit dem Namen **Was ist meine nächste Stunde**. Nimm deshalb genau die Namen aus der Tabelle unten, ohne Fragezeichen am Ende.
@@ -24,7 +26,7 @@ So funktioniert er: „Hey Siri, Frag Gong“. Siri fragt „Was willst du wisse
    - Tippe auf **Script** und wähle **Gong**.
    - Tippe auf **Parameter**. Über der Tastatur erscheint die Variable **Gefragte Eingabe**. Tippe darauf, damit sie im Feld steht.
    - Tippe auf den kleinen Pfeil **›** in der Aktion und lass **Run In App** aus.
-6. Such unten `Ergebnis anzeigen` und füge die Aktion hinzu. Sie muss die letzte sein. Im Feld steht automatisch **Script Result** oder **Ergebnis**. Wenn nicht, tippe hinein und wähle die Variable von Run Script.
+6. Such unten `Ergebnis anzeigen` und füge die Aktion hinzu. Sie muss die letzte sein. **Text sprechen** geht genauso, damit liest Siri die Antwort immer vor. Im Feld steht automatisch **Script Result** oder **Ergebnis**. Wenn nicht, tippe hinein und wähle die Variable von Run Script.
 7. Tippe oben in der Mitte auf den Namen (**Nach Eingabe fragen** oder **Neuer Kurzbefehl**) → **Umbenennen** → `Frag Gong`.
 8. Im selben Menü: **Symbol auswählen** → Glocke, Farbe Gelb.
 9. Tippe auf **Fertig**.

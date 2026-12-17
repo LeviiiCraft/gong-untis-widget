@@ -14,7 +14,14 @@ const QUESTIONS = [
 // Fertige Kurzbefehle als iCloud-Links: tippen, „Hinzufügen“, fertig. "frag" versteht jede Frage, die anderen sind je eine Frage.
 // Anlegen und teilen geht nur auf einem iPhone oder Mac, die Anleitung steht in docs/kurzbefehle.md
 const SHORTCUT_LINKS = {
-  frag: "", naechste: "", heute: "", morgen: "", schluss: "", ausfall: "", klausur: "", hausaufgaben: "",
+  frag: "https://www.icloud.com/shortcuts/a195f828e0d041aeafed2814a2e8b93a",
+  naechste: "https://www.icloud.com/shortcuts/3971bd9263204f058492c3ba0df2d8c5",
+  heute: "https://www.icloud.com/shortcuts/f8b1d85e63d94c91828bb0655d3db25a",
+  morgen: "https://www.icloud.com/shortcuts/753b749e34f64c72837d5c7d347a22b5",
+  schluss: "https://www.icloud.com/shortcuts/a4f23876b3a44c9a920d3f89e860dc46",
+  ausfall: "https://www.icloud.com/shortcuts/4741cfac574740f6b2534605a70b4c42",
+  klausur: "https://www.icloud.com/shortcuts/7f21294cba9949598bf3a2170ddf8432",
+  hausaufgaben: "https://www.icloud.com/shortcuts/f995539a79f94d7089ba194754cea649",
 };
 const shortcutLink = code => /^https:\/\/www\.icloud\.com\/shortcuts\/[0-9a-f]{32}$/.test(SHORTCUT_LINKS[code] || "") ? SHORTCUT_LINKS[code] : "";
 // Frei gesprochene Fragen ("wann hab ich heute aus?") einer Frage zuordnen. Die Reihenfolge zählt:

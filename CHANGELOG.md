@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.3.0
+
+- Fertige Siri-Kurzbefehle zum Hinzufügen mit einem Tipp: „Frag Gong“ für jede Frage und sieben einzelne, etwa „Was ist meine nächste Stunde?“.
+- Unter Mehr → Siri lassen sich mehrere Kurzbefehle auf einmal hinzufügen.
+- Gong versteht frei formulierte Fragen wie „Wann ist heute Schule aus?“.
+
 ## 1.2.1
 
 - Siri-Fragen direkt aus Gong anlegen: „Zu Siri hinzufügen“ kopiert das Wort und öffnet Gongs Einstellungen in Scriptable, ohne Umweg über die Kurzbefehle-App.
