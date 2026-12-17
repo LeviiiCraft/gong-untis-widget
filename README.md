@@ -12,7 +12,9 @@ Mit Ausfällen, Klausuren und Countdown bis Schluss.
 
 ![Verschiedene Gong-Widgets](docs/widgets.png)
 
-### [**→ Jetzt installieren**](#installieren)
+<a href="https://github.com/LeviiiCraft/gong-untis-widget/releases/latest/download/Gong.js"><img src="docs/download.svg" alt="Gong herunterladen" width="344"></a>
+
+<sub>Auf dem iPhone in Safari tippen. [So geht es weiter](#installieren)</sub>
 
 [Ansichten](#ansichten-und-designs) · [Mitteilungen](#mitteilungen) · [Siri](#siri) · [Datenschutz](#datenschutz) · [Mitmachen](#mitmachen) · [English](#english)
 
@@ -35,28 +37,13 @@ Mit Ausfällen, Klausuren und Countdown bis Schluss.
 
 ## Installieren
 
-**Du brauchst:** ein iPhone oder iPad und die kostenlose App [Scriptable](https://apps.apple.com/app/scriptable/id1405459188).
+<a href="https://github.com/LeviiiCraft/gong-untis-widget/releases/latest/download/Gong.js"><img src="docs/download.svg" alt="Gong herunterladen" width="344"></a>
 
-### In 1 Minute, direkt in Scriptable
-
-1. Installiere [Scriptable](https://apps.apple.com/app/scriptable/id1405459188) aus dem App Store und öffne es.
-2. Tippe oben rechts auf **+**, um ein neues Script anzulegen.
-3. Kopiere diesen Code (Kopier-Knopf oben rechts im Kasten) und füge ihn ein:
-
-   ```js
-   // Gong installieren: in Scriptable einfügen und einmal starten
-   const url = "https://raw.githubusercontent.com/LeviiiCraft/gong-untis-widget/main/Gong.js";
-   const code = await new Request(url).loadString();
-   if (!code.startsWith("// Variables used by Scriptable.") || !code.includes("Script.complete()")) throw new Error("Download unvollständig, bitte noch mal starten.");
-   const fm = module.filename.includes("/Mobile Documents/") ? FileManager.iCloud() : FileManager.local();
-   const gong = module.filename.replace(/[^/]+$/, "Gong.js");
-   fm.writeString(gong, code);
-   if (gong !== module.filename) fm.remove(module.filename);
-   Safari.open("scriptable:///run/Gong");
-   ```
-
-4. Tippe unten rechts auf **▶︎**. Der Installer lädt Gong, löscht sich danach selbst und öffnet Gong.
-5. Der Assistent führt dich durch Schule, Login, Fächer, Mitteilungen und Siri.
+1. Installiere [Scriptable](https://apps.apple.com/app/scriptable/id1405459188) aus dem App Store.
+2. Tippe auf dem iPhone in Safari auf den Knopf oben. Safari lädt `Gong.js` herunter.
+3. Öffne den Download (Pfeil oben in Safari oder die Dateien-App → Downloads), tippe auf **Teilen** und wähle **Scriptable**.
+4. Tippe unten auf **Add to My Scripts** (Zu meinen Scripts hinzufügen).
+5. Öffne Gong in Scriptable. Der Assistent führt dich durch Schule, Login, Fächer, Mitteilungen und Siri.
 
 ### Widget auf den Home-Bildschirm
 
@@ -66,9 +53,23 @@ Mit Ausfällen, Klausuren und Countdown bis Schluss.
 
 Für mehrere Widgets wiederholst du das. Jede Größe kann eine andere Ansicht zeigen, siehe [Ansichten](#ansichten-und-designs).
 
-### Ohne Installer
+### Ohne Download
 
-Öffne [`Gong.js`](https://raw.githubusercontent.com/LeviiiCraft/gong-untis-widget/main/Gong.js) in Safari, tippe auf **Teilen → In Dateien sichern** und leg die Datei in den Ordner **Scriptable** (in iCloud Drive oder unter „Auf meinem iPhone“). Oder kopier den ganzen Text in ein neues Script in Scriptable und nenn es „Gong“.
+Lässt sich die Datei nicht teilen, geht es auch so: Tippe in Scriptable oben rechts auf **+**, füge diesen Code ein und tippe auf **▶︎**. Er lädt Gong, löscht sich danach selbst und öffnet Gong.
+
+```js
+// Gong installieren: in Scriptable einfügen und einmal starten
+const url = "https://raw.githubusercontent.com/LeviiiCraft/gong-untis-widget/main/Gong.js";
+const code = await new Request(url).loadString();
+if (!code.startsWith("// Variables used by Scriptable.") || !code.includes("Script.complete()")) throw new Error("Download unvollständig, bitte noch mal starten.");
+const fm = module.filename.includes("/Mobile Documents/") ? FileManager.iCloud() : FileManager.local();
+const gong = module.filename.replace(/[^/]+$/, "Gong.js");
+fm.writeString(gong, code);
+if (gong !== module.filename) fm.remove(module.filename);
+Safari.open("scriptable:///run/Gong");
+```
+
+Oder öffne [`Gong.js`](https://raw.githubusercontent.com/LeviiiCraft/gong-untis-widget/main/Gong.js), kopier den ganzen Text in ein neues Script und nenn es „Gong“.
 
 ### Updates
 
@@ -169,11 +170,11 @@ Wird dein Fach nicht erkannt? Ergänze eine Zeile in `RULES` in `src/00-config.j
 
 Texte stehen auf Deutsch im Code, in `tr("…")` (Script) oder `t("…")` (App). Die Übersetzung kommt in `src/06-en.js`. Ein Test prüft, dass kein Text fehlt. Für eine weitere Sprache legst du eine Datei wie `06-en.js` an und trägst sie in `LANGS` in `src/05-i18n.js` ein.
 
-Für eine neue Version: Versionsnummer in `src/00-config.js` und `package.json` erhöhen, oben in [`CHANGELOG.md`](CHANGELOG.md) eintragen, `npm test` ausführen und `Gong.js` und `version.json` mit committen. Die Punkte aus dem Changelog erscheinen in der App beim Update.
+Für eine neue Version: Versionsnummer in `src/00-config.js` und `package.json` erhöhen, oben in [`CHANGELOG.md`](CHANGELOG.md) eintragen, `npm test` ausführen, `Gong.js` und `version.json` mit committen und eine Release `vX.Y.Z` veröffentlichen. Der Workflow `release.yml` hängt `Gong.js` an, damit der Download-Knopf die neue Version liefert. Die Punkte aus dem Changelog erscheinen in der App beim Update.
 
 ## English
 
-Gong is an unofficial [WebUntis](https://webuntis.com) timetable widget for iOS, built for the free app [Scriptable](https://scriptable.app). It shows your current lesson, your day and week, a countdown to the end of school, cancelled lessons and upcoming exams, in three sizes, on the lock screen and in ten themes, including Glass for iOS Liquid Glass and a custom one. It detects cancellations even when a school simply deletes lessons, shows homework, school messages, your inbox and absences, sends configurable notifications (changes, evening reminder, morning overview, exams, quiet hours) and answers Siri questions such as “next lesson” through Shortcuts (parameter `next`, `today`, `tomorrow`, `end`, `cancelled`, `exam` or `homework`). The app and widgets are in English when your iPhone is set to English. **Install:** get [Scriptable](https://apps.apple.com/app/scriptable/id1405459188), tap **+** for a new script, paste the installer code from [Installieren](#installieren), tap ▶︎ and follow the setup. Then add a Scriptable widget to your Home Screen and choose Gong as its script.
+Gong is an unofficial [WebUntis](https://webuntis.com) timetable widget for iOS, built for the free app [Scriptable](https://scriptable.app). It shows your current lesson, your day and week, a countdown to the end of school, cancelled lessons and upcoming exams, in three sizes, on the lock screen and in ten themes, including Glass for iOS Liquid Glass and a custom one. It detects cancellations even when a school simply deletes lessons, shows homework, school messages, your inbox and absences, sends configurable notifications (changes, evening reminder, morning overview, exams, quiet hours) and answers Siri questions such as “next lesson” through Shortcuts (parameter `next`, `today`, `tomorrow`, `end`, `cancelled`, `exam` or `homework`). The app and widgets are in English when your iPhone is set to English. **Install:** get [Scriptable](https://apps.apple.com/app/scriptable/id1405459188), open [this download link](https://github.com/LeviiiCraft/gong-untis-widget/releases/latest/download/Gong.js) in Safari on your iPhone, share the file to Scriptable, tap **Add to My Scripts**, run it and follow the setup. Then add a Scriptable widget to your Home Screen and choose Gong as its script.
 
 ---
 
