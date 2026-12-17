@@ -1,8 +1,8 @@
 // Rendert die App-Oberfläche mit Beispieldaten als Seite für den Browser. Die Knöpfe antworten hier nicht.
-// node preview/app.mjs [Zeit] [update]
+// node preview/app.mjs [Zeit] [update|-] [de|en]
 import { writeFileSync } from "node:fs";
 import { device } from "../test/scriptable.mjs";
-const d = device({ now: process.argv[2] || "2026-12-17T10:05" });
+const d = device({ now: process.argv[2] || "2026-12-17T10:05", lang: process.argv[4] || "de" });
 await d.run({ extra: "await ACTIONS.demo(); await ACTIONS.finish();" });
 const html = await d.run({ extra: `
   ${process.argv[3] === "update" ? `store.latest = { version: "1.2.0", notes: ["Beispiel: neue Ansicht", "Beispiel: schnellere Widgets"] };` : ""}

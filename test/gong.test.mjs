@@ -18,8 +18,8 @@ test("jede Ansicht läuft in jeder Größe und jedem Design", async () => {
       for (const dark of [true, false]) if (/undefined|NaN/.test(previewHTML(view, f, { view: v, theme }, dark).html)) throw new Error(v + " " + f);
       n++;
     }
-    return n;` });
-  assert.equal(n, 8 * 6 * 3);
+    return [n, Object.keys(THEMES).length * Object.keys(VIEWS).length * 3];` });
+  assert.equal(n[0], n[1]);
   for (const f of ["accessoryInline", "accessoryCircular", "accessoryRectangular"]) assert.ok((await d.run({ widget: f })).texts.length);
 });
 
@@ -138,4 +138,122 @@ test("Links gehen nur auf das eigene Repo", async () => {
   await d.run({ extra: `await ACTIONS.open({ what: "issue" }); await ACTIONS.open({ what: "https://boese.de" });` });
   assert.ok(d.log.opened.every(u => u.startsWith("https://github.com/LeviiiCraft/gong-untis-widget")));
   assert.match(d.log.opened[0], /issues\/new/);
+});
+
+test("Siri beantwortet Fragen über Kurzbefehle", async () => {
+  const d = await demo();
+  await d.run({ shortcut: "naechste" });
+  assert.match(d.log.output[0], /^Gerade hast du Englisch in 204 bis 11:20\. Danach Musik um 14:00 in M1\.$/);
+  assert.equal(d.log.spoken.length, 0);
+  await d.run({ shortcut: "ausfall", siri: true });
+  assert.match(d.log.spoken[0], /Deutsch heute um 11:35/);
+  await d.run({ shortcut: "hausaufgaben" });
+  assert.match(d.log.output[2], /^Mathe bis morgen: Buch S\. 84/);
+  const before = d.log.output.length;
+  await d.run({ shortcut: "check" });
+  assert.equal(d.log.output.length, before);
+  const fresh = device({ now: THURSDAY });
+  await fresh.run({ shortcut: "heute" });
+  assert.match(fresh.log.output[0], /nicht eingerichtet/);
+});
+
+test("Mitteilungen: Ruhezeit, Ton, Aktionen und Gong-Ansicht", async () => {
+  const d = await demo();
+  const r = await d.run({ extra: `
+    S.push.sound = "none"; S.push.quietFrom = 2200; S.push.quietTo = 630;
+    await push("A", "B", { id: "x", day: 20261218, action: "Plan ansehen" });
+    const late = quietEnd(new Date("2026-12-17T23:10")), day = quietEnd(new Date("2026-12-17T12:00"));
+    return [late && late.getHours() * 100 + late.getMinutes(), late && late.getDate(), day];` });
+  assert.deepEqual(r, [630, 18, null]);
+  const note = d.log.notes.find(n => n.id === "x");
+  assert.equal(note.sound, null);
+  assert.match(note.url, /^scriptable:\/\/\/run\/Gong\?day=20261218/);
+  assert.equal(note.actions[0].title, "Plan ansehen");
+  assert.equal(note.info.day, 20261218);
+
+  let html = "";
+  class Web { async loadHTML(h) { html = h; } async present() {} }
+  const v = device({ now: THURSDAY, webView: Web, files: d.files, keys: d.keys });
+  await v.run({ notification: { userInfo: { day: 20261218 } } });
+  assert.match(html, /<svg/);
+  assert.match(html, /Geographie/);
+  await v.run({ notification: { userInfo: { tab: "homework" } } });
+  assert.match(html, /Buch S\. 84/);
+});
+
+test("Mitteilungen planen Abend, Morgen und Klausuren", async () => {
+  const d = await demo();
+  d.log.notes.length = 0;
+  await d.run({ extra: `await ACTIONS.savePush({ ...S.push, morning: true, exams: 3 });` });
+  const ids = d.log.notes.map(n => n.id);
+  assert.ok(ids.includes("gong-morgen"));
+  assert.ok(ids.some(i => i.startsWith("gong-klausur-")));
+  const bad = await d.run({ extra: `await ACTIONS.savePush({ ...S.push, exams: 5, hour: 99, sound: "boese" }); return S.push;` });
+  assert.equal(bad.exams, 3);
+  assert.ok(bad.hour <= 23);
+  assert.equal(bad.sound, "default");
+  assert.equal(bad.morning, true);
+});
+
+test("Untis-Extras werden gelesen und vom Demo-Konto befüllt", async () => {
+  const d = await demo();
+  const r = await d.run({ extra: `return {
+    hw: parseHomework({ homeworks: [{ id: 1, lessonId: 9, dueDate: 20261218, text: "<p>Seite&nbsp;3</p><br>und 4" }], lessons: [{ id: 9, subject: "M" }] }),
+    inbox: parseInbox({ incomingMessages: [{ id: 2, subject: "Hallo", sender: { displayName: "Frau A" }, isMessageRead: false }] }),
+    abs: parseAbsences({ absences: [{ startDate: 20261201, endDate: 20261201, startTime: 800, endTime: 1130, reason: "Krank", isExcused: true }] }),
+    bad: [parseHomework(null), parseNews({}), parseInbox(undefined)],
+    info: appState().info };` });
+  assert.deepEqual(r.hw[0], { id: 1, date: 0, due: 20261218, subj: "M", text: "Seite 3\n\nund 4", remark: "", done: false });
+  assert.equal(r.inbox[0].from, "Frau A");
+  assert.equal(r.abs[0].ok, true);
+  assert.deepEqual(r.bad, [[], [], []]);
+  assert.ok(r.info.loaded && r.info.homework.length && r.info.news.length && r.info.absences.length);
+});
+
+test("Glas ab iOS 27.2, vorher Verlauf", async () => {
+  const d = await demo();
+  const neu = device({ now: THURSDAY, ios: "27.2", files: d.files, keys: d.keys });
+  assert.equal((await neu.run({ widget: "medium", param: "tag glas" })).backgroundStyle, "transparent");
+  assert.notEqual((await d.run({ widget: "medium", param: "tag glas" })).backgroundStyle, "transparent");
+});
+
+test("eigene Farben, Samstag und ausgeblendete Angaben", async () => {
+  const d = await demo();
+  const r = await d.run({ extra: `
+    await ACTIONS.saveLook({ ...S.look, colors: ["#112233", "nope"], saturday: "on", room: false, accent: "javascript:" });
+    const v = buildView(new Date());
+    return { look: S.look, days: weekDays(v).length, text: createWidget(v, "medium", { view: "tag", theme: "eigen" }).texts.join(" ") };` });
+  assert.equal(r.look.colors[0], "#112233");
+  assert.match(r.look.colors[1], /^#[0-9A-F]{6}$/i);
+  assert.match(r.look.accent, /^#[0-9A-F]{6}$/i);
+  assert.equal(r.days, 6);
+  assert.ok(!r.text.includes("204"));
+});
+
+test("Englisch: Texte, Fächer und Siri", async () => {
+  const d = await demo(THURSDAY, { lang: "en" });
+  const w = await d.run({ widget: "large", param: "jetzt" });
+  assert.ok(w.texts.includes("Done for the day"));
+  assert.ok(w.texts.some(t => t.includes("English")));
+  await d.run({ shortcut: "next" });
+  assert.match(d.log.output[0], /^You have English in 204 until 11:20\./);
+  const de = await d.run({ extra: `await ACTIONS.saveLang({ lang: "de" }); return [tr("Heute"), subject({ subj: "M" }).name, subject({ subj: "Maths" }).name];` });
+  assert.deepEqual(de, ["Heute", "Mathe", "Mathe"]);
+});
+
+test("jeder Text hat eine englische Übersetzung", async () => {
+  const { readFileSync, readdirSync } = await import("node:fs");
+  const dir = new URL("../src/", import.meta.url), keys = new Set();
+  for (const f of readdirSync(dir)) {
+    const src = readFileSync(new URL(f, dir), "utf8");
+    for (const m of src.matchAll(f.endsWith(".html") ? /\bt\("((?:[^"\\]|\\.)*)"/g : /\btr\("((?:[^"\\]|\\.)*)"/g)) keys.add(m[1]);
+  }
+  const d = await demo();
+  const missing = await d.run({ extra: `
+    const keys = ${JSON.stringify([...keys])};
+    for (const m of [TAGS, VIEWS, SOUNDS]) keys.push(...Object.values(m));
+    keys.push(...Object.values(THEMES).map(t => t[0]), ...RULES.flatMap(r => [r[1], r[2]]), ...QUESTIONS.flatMap(q => [q[1], q[2]]));
+    keys.push("Klein", "Mittel", "Groß", "Hausaufgaben", "Nachrichten", "Abwesenheiten", "Automatisch", "Immer", "Nie", "Plan", "Schule", "Widgets", "Mitteilungen", "Mehr", "Stunde", "Stunden");
+    return [...new Set(keys)].filter(k => !(k in EN));` });
+  assert.deepEqual(missing, []);
 });

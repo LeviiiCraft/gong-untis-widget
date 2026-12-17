@@ -1,0 +1,57 @@
+// ---------- Siri und Kurzbefehle ----------
+// Ein Kurzbefehl mit der Aktion „Script ausführen“ (Scriptable), Script Gong und einem dieser Parameter.
+// Siri liest die Antwort vor, in der Kurzbefehle-App kommt sie als Text zurück.
+const QUESTIONS = [
+  ["naechste", "Was ist meine nächste Stunde?", "Nächste Stunde"],
+  ["heute", "Wie sieht mein Tag aus?", "Mein Tag"],
+  ["morgen", "Was habe ich morgen?", "Morgen in der Schule"],
+  ["schluss", "Wann habe ich Schluss?", "Wann ist Schluss"],
+  ["ausfall", "Fällt etwas aus?", "Fällt was aus"],
+  ["klausur", "Wann ist die nächste Klausur?", "Nächste Klausur"],
+  ["hausaufgaben", "Was habe ich auf?", "Meine Hausaufgaben"],
+];
+const QUESTION_ALIAS = { next: "naechste", nächste: "naechste", today: "heute", tomorrow: "morgen", end: "schluss", cancelled: "ausfall", ausfälle: "ausfall", exam: "klausur", exams: "klausur", homework: "hausaufgaben" };
+const where = p => p.room ? tr(" in {r}", { r: p.room }) : "";
+// Mitten im Satz: "heute", "morgen" oder "am Mo, 21. Dez"
+const spoken = (d, today) => { const n = dayDiff(today, d); return n === 0 ? tr("heute") : n === 1 ? tr("morgen") : tr("am {d}", { d: dayName(d) }); };
+const until = (d, today) => { const n = dayDiff(today, d); return n === 0 ? tr("heute") : n === 1 ? tr("morgen") : dayName(d); };
+function dayText(d, today) {
+  const list = planDay(d), real = active(list), label = dayLabel(d, today), hol = holidayOn(d);
+  if (!real.length) return hol ? tr("{d} sind Ferien: {n}.", { d: label, n: hol.name }) : tr("{d} ist kein Unterricht.", { d: label });
+  const gone = list.filter(p => p.kind === "cancel").map(p => subject(p).name), names = [...new Set(real.map(p => subject(p).name))];
+  return [tr("{d} von {a} bis {b}: {l}.", { d: label, a: hm(real[0].s), b: hm(Math.max(...real.map(p => p.e))), l: names.join(", ") }),
+    gone.length ? tr("Es entfällt {l}.", { l: gone.join(", ") }) : ""].filter(Boolean).join(" ");
+}
+function siriAnswer(question, view) {
+  const q = QUESTION_ALIAS[question] || question, { today, t } = view;
+  if (!hasLogin()) return tr("Gong ist noch nicht eingerichtet. Öffne Gong in Scriptable.");
+  if (q === "heute") return dayText(today, today);
+  if (q === "morgen") return dayText(addDays(today, 1), today);
+  if (q === "schluss") {
+    const real = active(planDay(today)), last = real.length ? Math.max(...real.map(p => p.e)) : 0;
+    if (last > t) return tr("Noch {d}, dann hast du um {t} Schluss.", { t: hm(last), d: duration(mins(last) - mins(t)) });
+    return view.next ? tr("Heute ist schon Schluss. {d} geht es um {t} los.", { d: dayLabel(view.day, today), t: hm(view.next.s) }) : tr("Heute ist kein Unterricht.");
+  }
+  if (q === "ausfall") {
+    const gone = upcoming(today, t, 14, p => p.kind === "cancel");
+    if (!gone.length) return tr("In den nächsten zwei Wochen fällt nichts aus.");
+    return tr("Es entfällt: {l}.", { l: gone.slice(0, 4).map(p => tr("{n} {d} um {t}", { n: subject(p).name, d: spoken(p.d, today), t: hm(p.s) })).join(", ") }) + (gone.length > 4 ? " " + tr("Und {n} weitere.", { n: gone.length - 4 }) : "");
+  }
+  if (q === "klausur") {
+    const p = view.exam;
+    return p ? tr("Klausur {n} {d} um {t}.", { n: subject(p).name, d: spoken(p.d, today), t: hm(p.s) }) + (dayDiff(today, p.d) > 1 ? " " + tr("Das ist {w}.", { w: inDays(dayDiff(today, p.d)) }) : "") : tr("In den nächsten Wochen ist keine Klausur eingetragen.");
+  }
+  if (q === "hausaufgaben") {
+    const open = extra.homework.filter(h => !h.done && h.due >= today);
+    if (!open.length) return tr("Du hast keine offenen Hausaufgaben.");
+    return open.slice(0, 3).map(h => tr("{n} bis {d}: {x}", { n: subject({ subj: h.subj }).name, d: until(h.due, today), x: clip(h.text, 120).replace(/[.!]$/, "") })).join(". ") + ".";
+  }
+  // naechste und alles Unbekannte
+  const p = view.next;
+  if (!p) return tr("Es ist kein Unterricht eingetragen.");
+  if (view.running) {
+    const after = active(view.open)[1];
+    return tr("Gerade hast du {n}{r} bis {e}.", { n: subject(p).name, r: where(p), e: hm(p.e) }) + (after ? " " + tr("Danach {n} um {t}{r}.", { n: subject(after).name, t: hm(after.s), r: where(after) }) : " " + tr("Danach hast du Schluss."));
+  }
+  return tr("{d} um {t}: {n}{r}.", { d: dayLabel(view.day, today), t: hm(p.s), n: subject(p).name, r: where(p) });
+}

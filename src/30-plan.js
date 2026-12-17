@@ -12,9 +12,10 @@ function subject(p) {
     const name = p.text || "Termin";
     return { name: clip(name, 22), short: clip(name.split(/[ -]/)[0], 9), color: 8, icon: "star.fill" };
   }
-  return { ...guessSubject(p.subj), ...(S.subjects[p.subj] || {}) };
+  const guess = guessSubject(p.subj);
+  return { ...guess, name: tr(guess.name), short: tr(guess.short), ...(S.subjects[p.subj] || {}) };
 }
-const teacher = p => p.teacher.split(", ").map(t => S.teachers[t] || t).join(", ");
+const teacher = p => (p.teacher || "").split(", ").map(t => S.teachers[t] || t).join(", ");
 
 // ---------- Plan eines Tages ----------
 const overlaps = (a, b) => a.s < b.e && b.s < a.e;

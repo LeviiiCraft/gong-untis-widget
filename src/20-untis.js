@@ -51,22 +51,25 @@ async function login(user, pass) {
   return { sid, ...person };
 }
 // Für Eltern und Schulen ohne JSON-RPC: eigene oder erste Kinder-ID aus den App-Daten lesen
-async function whoAmI(sid) {
+// Manche Schnittstellen wollen zusätzlich einen Token, den es für die laufende Sitzung gibt
+async function bearer(sid) {
   const r = new Request(`${base()}/api/token/new`);
   r.timeoutInterval = 15;
   r.headers = { Cookie: cookie(sid) };
-  const token = await r.loadString();
-  const d = await get(`${base()}/api/rest/view/v1/app/data`, { Cookie: cookie(sid), Authorization: `Bearer ${token}` });
+  return await r.loadString();
+}
+async function whoAmI(sid) {
+  const d = await get(`${base()}/api/rest/view/v1/app/data`, { Cookie: cookie(sid), Authorization: `Bearer ${await bearer(sid)}` });
   const u = d.user || {}, child = (u.students || [])[0];
   if (child && child.id) return { id: child.id, type: 5 };
   if (u.person && u.person.id) return { id: u.person.id, type: (u.roles || []).includes("TEACHER") ? 2 : 5 };
-  throw new Error("Kein persönlicher Stundenplan gefunden");
+  throw new Error(tr("Kein persönlicher Stundenplan gefunden"));
 }
 
 async function fetchWeek(session, mon) {
   const j = await get(`${base()}/api/public/timetable/weekly/data?elementType=${session.type}&elementId=${session.id}&date=${iso(mon)}&formatId=1`, { Cookie: cookie(session.sid) });
   const data = j && j.data && j.data.result && j.data.result.data;
-  if (!data || !data.elementPeriods) throw new Error("Untis hat keinen Stundenplan geschickt");
+  if (!data || !data.elementPeriods) throw new Error(tr("Untis hat keinen Stundenplan geschickt"));
   return parseWeek(data, session.id);
 }
 
@@ -117,8 +120,49 @@ async function update(today, all, ready) {
     } catch (e) {}
     store.holidaysAt = stamp;
   }
+  if (session) await fetchExtras(session, today, all);
+  else if (S.demo && all) extra = { ...demoExtras(today), seen: extra.seen };
   store.ok = stamp;
   if (session) { try { await rpc("logout", {}, session.sid); } catch (e) {} }
+}
+
+// ---------- Mehr aus Untis ----------
+// Hausaufgaben, Nachrichten des Tages, Posteingang und Abwesenheiten. Jede Abfrage darf scheitern,
+// denn nicht jede Schule schaltet alles frei. Dann bleibt der letzte Stand.
+const strip = html => String(html || "").replace(/<br\s*\/?>|<\/p>|<\/li>/gi, "\n").replace(/<[^>]+>/g, "")
+  .replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&")
+  .replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+const EXTRA_EVERY = { homework: 30 * 60e3, news: 30 * 60e3, inbox: 30 * 60e3, absences: 12 * 36e5 };
+function parseHomework(d) {
+  if (!d || !Array.isArray(d.homeworks)) return [];
+  const lessons = {};
+  for (const l of d.lessons || []) lessons[l.id] = l;
+  return d.homeworks.filter(h => h && h.dueDate).map(h => ({
+    id: h.id, date: h.date || 0, due: h.dueDate, subj: String((lessons[h.lessonId] || {}).subject || ""),
+    text: clip(strip(h.text), 400), remark: clip(strip(h.remark), 200), done: !!h.completed,
+  })).sort((a, b) => a.due - b.due).slice(0, 40);
+}
+const parseNews = d => ((d && d.messagesOfDay) || []).slice(0, 10).map(m => ({ id: m.id, subject: clip(strip(m.subject), 80), text: clip(strip(m.text), 600) }));
+const parseInbox = d => ((d && d.incomingMessages) || []).slice(0, 20).map(m => ({
+  id: m.id, subject: clip(strip(m.subject), 80), preview: clip(strip(m.contentPreview), 200), from: (m.sender && m.sender.displayName) || "", at: String(m.sentDateTime || ""), read: !!m.isMessageRead,
+}));
+const parseAbsences = d => ((d && d.absences) || []).map(a => ({
+  a: a.startDate, b: a.endDate, s: a.startTime, e: a.endTime, reason: clip(strip(a.reason), 40), text: clip(strip(a.text), 120), ok: !!a.isExcused, status: clip(strip(a.excuseStatus), 30),
+})).sort((x, y) => y.a - x.a || y.s - x.s).slice(0, 60);
+
+async function fetchExtras(session, today, all) {
+  const h = { Cookie: cookie(session.sid) }, now = Date.now();
+  const jobs = {
+    homework: async () => { extra.homework = parseHomework((await get(`${base()}/api/homeworks/lessons?startDate=${addDays(today, -7)}&endDate=${addDays(today, 28)}`, h)).data); },
+    news: async () => { extra.news = parseNews((await get(`${base()}/api/public/news/newsWidgetData?date=${today}`, h)).data); },
+    inbox: async () => { extra.inbox = parseInbox(await get(`${base()}/api/rest/view/v1/messages`, { ...h, Authorization: `Bearer ${await bearer(session.sid)}` })); },
+    absences: async () => {
+      if (session.type !== 5) return;
+      extra.absences = parseAbsences((await get(`${base()}/api/classreg/absences/students?startDate=${addDays(today, -300)}&endDate=${today}&studentId=${session.id}&excuseStatusId=-1`, h)).data);
+    },
+  };
+  await Promise.all(Object.entries(jobs).filter(([k]) => all || now - (extra.at[k] || 0) > EXTRA_EVERY[k])
+    .map(([k, run]) => run().then(() => { extra.at[k] = now; }, e => console.warn(`${k}: ${e}`))));
 }
 
 // ---------- Demo ----------
@@ -152,4 +196,26 @@ function demoWeek(mon, cur) {
   }
   return { elementPeriods: { 1: out }, elements };
 }
-const demoHolidays = cur => [{ startDate: addDays(cur, 19), endDate: addDays(cur, 34), longName: "Ferien" }];
+const demoHolidays = cur => [{ startDate: addDays(cur, 19), endDate: addDays(cur, 34), longName: tr("Ferien") }];
+function demoExtras(today) {
+  const day = n => nextSchoolDayFrom(today, n), t = Date.now();
+  return {
+    homework: [
+      { id: 1, date: addDays(today, -2), due: day(1), subj: "M", text: tr("Buch S. 84, Aufgaben 3 bis 6"), remark: "", done: false },
+      { id: 2, date: addDays(today, -1), due: day(3), subj: "E", text: tr("Vokabeln Unit 4 lernen"), remark: "", done: false },
+      { id: 3, date: addDays(today, -6), due: addDays(today, -1), subj: "D", text: tr("Erörterung fertig schreiben"), remark: "", done: true },
+    ],
+    news: [{ id: 1, subject: tr("Wandertag"), text: tr("Am Freitag ist Wandertag. Treffpunkt 8:00 am Haupteingang.") }],
+    inbox: [{ id: 1, subject: tr("Elternsprechtag"), preview: tr("Die Anmeldung für den Elternsprechtag ist jetzt offen."), from: "Sekretariat", at: new Date(t - 36e5).toISOString(), read: false }],
+    absences: [
+      { a: addDays(today, -23), b: addDays(today, -23), s: 800, e: 1305, reason: tr("Krankheit"), text: "", ok: true, status: tr("entschuldigt") },
+      { a: addDays(today, -9), b: addDays(today, -9), s: 950, e: 1120, reason: tr("Arzttermin"), text: "", ok: false, status: tr("offen") },
+    ],
+    at: {},
+  };
+}
+// Werktag in n Schultagen ohne Wochenende, nur für Beispieldaten
+function nextSchoolDayFrom(d, n) {
+  while (n > 0) { d = addDays(d, 1); if (weekday(d) % 6) n--; }
+  return d;
+}
