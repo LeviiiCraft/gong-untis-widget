@@ -292,6 +292,8 @@ test("frei gesprochene Fragen für „Frag Gong“", async () => {
   const r = await d.run({ extra: `return ["Wann hab ich heute Schluss", "was habe ich morgen auf", "Fällt morgen was aus?", "Wann schreiben wir die nächste Arbeit",
     "Was hab ich morgen", "wie sieht mein Tag aus", "Was hab ich jetzt", "when am I done", "irgendwas"].map(understand);` });
   assert.deepEqual(r, ["schluss", "hausaufgaben", "ausfall", "klausur", "morgen", "heute", "naechste", "schluss", "naechste"]);
+  const own = await d.run({ extra: `return QUESTIONS.map(q => [q[0], understand(q[2] + "?")]);` });
+  for (const [code, got] of own) assert.equal(got, code, "die eigene Frage wird nicht verstanden");
   await d.run({ shortcut: "Wann hab ich heute Schluss?" });
   assert.match(d.log.output[0], /um 15:30 Schluss/);
   const links = await d.run({ extra: `SHORTCUT_LINKS.frag = "https://www.icloud.com/shortcuts/0123456789abcdef0123456789abcdef"; SHORTCUT_LINKS.heute = "https://boese.de/x";

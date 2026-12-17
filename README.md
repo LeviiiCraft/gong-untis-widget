@@ -25,7 +25,7 @@ Mit Ausfällen, Klausuren und Countdown bis Schluss.
 - **Sechs Ansichten** in Klein, Mittel und Groß: Jetzt, Tag, Woche, Countdown, Ausfälle und Klausuren. Dazu Widgets für den Sperrbildschirm.
 - **Zehn Designs**, von hell und dunkel bis Abendrot, dazu **Glas** für Liquid Glass und **Eigenes** mit deinen Farben. „Automatisch“ folgt dem Dunkelmodus deines iPhones.
 - **Mehr aus Untis**: Hausaufgaben zum Abhaken, Nachrichten des Tages, dein Posteingang und deine Abwesenheiten mit Statistik.
-- **Siri und Kurzbefehle**: „Hey Siri, nächste Stunde“ und sechs weitere Fragen, auch auf der Apple Watch und im Auto.
+- **Siri und Kurzbefehle**: „Hey Siri, was ist meine nächste Stunde?“ und sechs weitere Fragen, auch auf der Apple Watch und im Auto.
 - **Deutsch und Englisch**, automatisch nach der Sprache deines iPhones.
 - **Ausfälle erkennen**, auch wenn deine Schule entfallene Stunden einfach aus dem Plan löscht. Gong vergleicht dafür mit den Wochen davor und danach.
 - **Mitteilungen** bei Änderungen, am Vorabend, morgens als Übersicht, vor Klausuren und bei neuen Hausaufgaben oder Nachrichten. Mit Ruhezeit, eigenem Ton und Gong-Ansicht beim Gedrückthalten.
@@ -116,19 +116,19 @@ Siri-Fragen legst du direkt aus Gong an, ohne die Kurzbefehle-App:
 1. Öffne Gong und geh auf **Mehr → Siri** (oder den Siri-Schritt im Assistenten).
 2. Tippe bei einer Frage auf **Zu Siri hinzufügen**. Gong kopiert das Wort und öffnet seine Einstellungen in Scriptable.
 3. Tippe dort auf **Add to Siri**, füge ein Argument mit dem Namen `frage` hinzu und füge als Wert das kopierte Wort ein.
-4. Sprich den Satz ein, zum Beispiel „Nächste Stunde“. Ab jetzt reicht „Hey Siri, Nächste Stunde“.
+4. Sprich die Frage ein, zum Beispiel „Was ist meine nächste Stunde?“. Ab jetzt reicht „Hey Siri, was ist meine nächste Stunde?“.
 
 Alternativ geht es in der App **Kurzbefehle**: Aktion „Run Script“ von Scriptable, Script Gong, bei Parameter das Wort. So kannst du die Antwort auch in eigenen Kurzbefehlen weiterverwenden.
 
-| Parameter | Satz für Siri | Beispiel-Antwort |
+| Parameter | Frage an Siri | Beispiel-Antwort |
 | --- | --- | --- |
-| `naechste` | Nächste Stunde | Gerade hast du Englisch in 204 bis 11:20. Danach Musik um 14:00 in M1. |
-| `heute` | Stundenplan heute | Heute von 08:00 bis 15:30: Chemie, Englisch, Musik. Es entfällt Deutsch. |
-| `morgen` | Stundenplan morgen | Morgen von 08:00 bis 13:05: Geographie, Mathe, Ethik. |
-| `schluss` | Wann ist Schule aus | Noch 5 Std. 25 Min., dann hast du um 15:30 Schluss. |
-| `ausfall` | Fällt Unterricht aus | Es entfällt: Deutsch heute um 11:35, … |
-| `klausur` | Nächste Klausur | Klausur Englisch am Di, 22. Dez um 08:00. Das ist in 5 Tagen. |
-| `hausaufgaben` | Meine Hausaufgaben | Mathe bis morgen: Buch S. 84, Aufgaben 3 bis 6. |
+| `naechste` | Was ist meine nächste Stunde? | Gerade hast du Englisch in 204 bis 11:20. Danach Musik um 14:00 in M1. |
+| `heute` | Was ist mein Stundenplan heute? | Heute von 08:00 bis 15:30: Chemie, Englisch, Musik. Es entfällt Deutsch. |
+| `morgen` | Was ist mein Stundenplan morgen? | Morgen von 08:00 bis 13:05: Geographie, Mathe, Ethik. |
+| `schluss` | Wann ist heute Schule aus? | Noch 5 Std. 25 Min., dann hast du um 15:30 Schluss. |
+| `ausfall` | Fällt Unterricht aus? | Es entfällt: Deutsch heute um 11:35, … |
+| `klausur` | Wann ist die nächste Klausur? | Klausur Englisch am Di, 22. Dez um 08:00. Das ist in 5 Tagen. |
+| `hausaufgaben` | Was sind meine Hausaufgaben? | Mathe bis morgen: Buch S. 84, Aufgaben 3 bis 6. |
 
 Die gleiche Liste mit deinen echten Antworten steht in Gong unter **Mehr → Siri**. Englische Wörter gehen auch: `next`, `today`, `tomorrow`, `end`, `cancelled`, `exam`, `homework`.
 
