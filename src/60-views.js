@@ -11,10 +11,10 @@ function title(w, main, sub, view) {
     txt(h, sub, F.med(12), T.dim);
   }
   h.addSpacer();
-  if (view.now.getTime() - store.ok > 3 * 36e5) pill(h, "Stand " + stand(view), T.red, T.redSoft, 10);
+  if (view.now.getTime() - store.ok > 3 * 36e5) pill(h, tr("Stand {t}", { t: stand(view) }), T.red, T.redSoft, 10);
   return h;
 }
-const lost = n => plural(n, "Ausfall", "Ausfälle");
+const lost = n => n === 1 ? tr("1 Ausfall") : tr("{n} Ausfälle", { n });
 
 // ----- Jetzt -----
 function nowBlock(parent, view, width, badge, big = false) {
@@ -24,22 +24,22 @@ function nowBlock(parent, view, width, badge, big = false) {
   icon(t, s.icon, Math.round(badge * 0.54), ink());
   t.addSpacer();
   top.addSpacer();
-  const note = TAGS[p.kind] || (gone ? lost(gone) : "");
+  const note = TAGS[p.kind] ? tr(TAGS[p.kind]) : gone ? lost(gone) : "";
   if (note) pill(top, note, ink(), ink(0.2), 11);
   parent.addSpacer();
   const wait = view.day === view.today && !view.running ? mins(p.s) - mins(view.t) : 0;
-  txt(parent, view.running ? "Jetzt" : wait && wait <= 60 ? `Gleich, in ${wait} Min.` : dayLabel(view.day, view.today), F.semi(12), ink(0.8));
+  txt(parent, view.running ? tr("Jetzt") : wait && wait <= 60 ? tr("Gleich, in {m} Min.", { m: wait }) : dayLabel(view.day, view.today), F.semi(12), ink(0.8));
   txt(parent, s.name, F.heavy(big ? 36 : 23), ink(), 0.5);
-  txt(parent, details(p.room, teacher(p)) || p.text || " ", F.med(13), ink(0.9), 0.7);
+  txt(parent, details(roomOf(p), teacherOf(p)) || p.text || " ", F.med(13), ink(0.9), 0.7);
   parent.addSpacer(8);
   if (view.running) {
     bar(parent, width, (mins(view.t) - mins(p.s)) / (mins(p.e) - mins(p.s)), ink(0.95), ink(0.25));
     parent.addSpacer(5);
   }
   const b = stack(parent);
-  txt(b, view.running ? `noch ${mins(p.e) - mins(view.t)} Min.` : hm(p.s), F.semi(12), ink());
+  txt(b, view.running ? tr("noch {m} Min.", { m: mins(p.e) - mins(view.t) }) : hm(p.s), F.semi(12), ink());
   b.addSpacer();
-  txt(b, `bis ${hm(p.e)}`, F.med(12), ink(0.8));
+  txt(b, tr("bis {t}", { t: hm(p.e) }), F.med(12), ink(0.8));
 }
 // Zeile unter dem großen Jetzt-Block: Stunde, Schluss oder Vorschau auf den nächsten Schultag
 function nowRow(parent, ink, width, height, { sym, name, sub, right, dim = false, strong = false }) {
@@ -55,13 +55,13 @@ function nowRow(parent, ink, width, height, { sym, name, sub, right, dim = false
 }
 function nowRows(view, max) {
   const rows = [], lesson = (q, label) => q.kind === "cancel"
-    ? { sym: "xmark", name: subject(q).name, sub: details(label, "entfällt"), right: hm(q.s), dim: true }
-    : { sym: subject(q).icon, name: subject(q).name, sub: details(label, q.room || clip(q.text, 18), teacher(q)), right: hm(q.s) };
+    ? { sym: "xmark", name: subject(q).name, sub: details(label, tr("entfällt")), right: hm(q.s), dim: true }
+    : { sym: subject(q).icon, name: subject(q).name, sub: details(label, roomOf(q) || clip(q.text, 18), teacherOf(q)), right: hm(q.s) };
   for (const q of view.open.filter(q => q !== view.next)) rows.push(lesson(q));
   if (rows.length >= max) return rows.slice(0, max);
   const held = active(view.list), last = held.length ? Math.max(...held.map(q => q.e)) : view.next.e;
   const left = view.day === view.today ? mins(last) - mins(view.t) : 0;
-  rows.push({ sym: "checkmark.circle.fill", name: "Schluss", sub: left > 0 ? `in ${duration(left)}` : dayLabel(view.day, view.today), right: hm(last), strong: true });
+  rows.push({ sym: "checkmark.circle.fill", name: tr("Schluss"), sub: left > 0 ? tr("in {d}", { d: duration(left) }) : dayLabel(view.day, view.today), right: hm(last), strong: true });
   const d = nextSchoolDay(addDays(view.day, 1));
   if (d) for (const q of active(planDay(d))) {
     if (rows.length >= max) break;
@@ -71,7 +71,7 @@ function nowRows(view, max) {
 }
 function viewNow(w, view, family) {
   const p = view.next, ink = inkOf(p), [W, H] = sizes(family), badge = H < 150 ? 24 : 34;
-  w.backgroundGradient = fill(p);
+  if (T.glass) ground(w); else w.backgroundGradient = fill(p);
   w.setPadding(14, 14, 14, 14);
   if (family === "small") return nowBlock(w, view, W - 28, badge);
   if (family !== "medium") {
@@ -93,8 +93,8 @@ function viewNow(w, view, family) {
     right.addSpacer();
     icon(right, "checkmark.circle.fill", 26, ink());
     right.addSpacer(6);
-    txt(right, "Danach Schluss", F.bold(15), ink());
-    if (d) txt(right, `${dayLabel(d, view.today)} ab ${hm(active(planDay(d))[0].s)}`, F.med(12), ink(0.8));
+    txt(right, tr("Danach Schluss"), F.bold(15), ink());
+    if (d) txt(right, tr("{d} ab {t}", { d: dayLabel(d, view.today), t: hm(active(planDay(d))[0].s) }), F.med(12), ink(0.8));
     right.addSpacer();
     return;
   }
@@ -106,7 +106,7 @@ function viewNow(w, view, family) {
     r.addSpacer(8);
     const m = stack(r, { v: true, center: false });
     txt(m, subject(q).short, F.semi(13), ink(off ? 0.65 : 1));
-    txt(m, off ? "entfällt" : q.room || clip(q.text, 14) || " ", F.med(10.5), ink(off ? 0.65 : 0.8));
+    txt(m, off ? tr("entfällt") : roomOf(q) || clip(q.text, 14) || " ", F.med(10.5), ink(off ? 0.65 : 0.8));
     r.addSpacer();
     txt(r, hm(q.s), F.semi(12), ink(off ? 0.6 : 0.9));
   });
@@ -117,7 +117,7 @@ function viewNow(w, view, family) {
 function viewDay(w, view, family) {
   const [W, H] = sizes(family), P = 14, real = active(view.list), near = dayDiff(view.today, view.day) < 2;
   // Bei vielen Einzelstunden fallen zuerst die vergangenen weg
-  const keep = family === "medium" ? 6 : 8, list = view.list.length > keep ? view.list.slice(Math.min(view.list.length - keep, view.list.filter(p => isPast(view, p)).length)).slice(0, keep) : view.list;
+  const all = S.look.past ? view.list : view.open, keep = family === "medium" ? 6 : 8, list = all.length > keep ? all.slice(Math.min(all.length - keep, all.filter(p => isPast(view, p)).length)).slice(0, keep) : all;
   ground(w);
   w.setPadding(P, P, P, P);
   if (family === "small") {
@@ -129,12 +129,12 @@ function viewDay(w, view, family) {
       r.addSpacer(7);
       txt(r, subject(p).short, F.semi(13), off ? T.dim : T.text);
       r.addSpacer();
-      txt(r, off ? "entfällt" : hm(p.s), F.med(11.5), off ? T.red : T.dim);
+      txt(r, off ? tr("entfällt") : hm(p.s), F.med(11.5), off ? T.red : T.dim);
     }
     w.addSpacer();
     return;
   }
-  const head = title(w, near ? dayLabel(view.day, view.today) : dayName(view.day), `${hm(real[0].s)} bis ${hm(Math.max(...real.map(p => p.e)))}`, view);
+  const head = title(w, near ? dayLabel(view.day, view.today) : dayName(view.day), tr("{a} bis {b}", { a: hm(real[0].s), b: hm(Math.max(...real.map(p => p.e))) }), view);
   const gone = view.list.filter(p => p.kind === "cancel").length;
   if (gone) pill(head, lost(gone), T.red, T.redSoft, 11);
   w.addSpacer(family === "medium" ? 10 : 12);
@@ -152,7 +152,7 @@ function viewDay(w, view, family) {
       if (!off && TAGS[p.kind]) stack(top, { w: 7, h: 7, radius: 3.5, bg: main }).addSpacer();
       c.addSpacer();
       txt(c, subject(p).short, F.bold(12.5), main, 0.65);
-      txt(c, off ? "entfällt" : p.room || " ", F.med(11), off ? T.red : sub, 0.6);
+      txt(c, off ? tr("entfällt") : roomOf(p) || " ", F.med(11), off ? T.red : sub, 0.6);
       c.addSpacer(3);
       txt(c, hm(p.s), F.semi(10.5), sub, 0.8);
     });
@@ -168,10 +168,10 @@ function viewDay(w, view, family) {
     r.addSpacer(11);
     const m = stack(r, { v: true, center: false });
     txt(m, subject(p).name, F.bold(two ? 15 : 14), now ? ink() : off || past ? T.dim : T.text);
-    if (two) txt(m, off ? `${hm(p.s)} bis ${hm(p.e)}` : clip(details(p.room, teacher(p), p.kind === "event" ? "" : p.text), TAGS[p.kind] ? 21 : 36) || " ", F.med(11.5), now ? ink(0.88) : T.dim, 0.85);
+    if (two) txt(m, off ? tr("{a} bis {b}", { a: hm(p.s), b: hm(p.e) }) : clip(details(roomOf(p), teacherOf(p), p.kind === "event" ? "" : p.text), TAGS[p.kind] ? 21 : 36) || " ", F.med(11.5), now ? ink(0.88) : T.dim, 0.85);
     r.addSpacer(8);
     r.addSpacer();
-    if (TAGS[p.kind]) pill(r, TAGS[p.kind], ...(now ? [ink(), ink(0.22)] : tone(p.kind)), 10.5);
+    if (TAGS[p.kind]) pill(r, tr(TAGS[p.kind]), ...(now ? [ink(), ink(0.22)] : tone(p.kind)), 10.5);
     if (off && two) return;
     r.addSpacer(9);
     const z = stack(r, { v: true, center: false });
@@ -182,15 +182,20 @@ function viewDay(w, view, family) {
 }
 
 // ----- Woche -----
-const weekDays = view => { const mon = monday(view.day || view.today); return [0, 1, 2, 3, 4].map(i => addDays(mon, i)); };
+// Samstag kommt dazu, wenn er eingestellt ist oder (automatisch) in dieser Woche Unterricht hat
+function weekDays(view) {
+  const mon = monday(view.day || view.today), sat = addDays(mon, 5), mode = S.look.saturday;
+  const show = mode === "on" || (mode === "auto" && active(planDay(sat)).length > 0);
+  return [0, 1, 2, 3, 4, ...(show ? [5] : [])].map(i => addDays(mon, i));
+}
 function freeBlock(parent, w, h, radius, d, words) {
   const b = stack(parent, { w, h, radius, bg: T.faint });
   b.addSpacer();
-  if (words) txt(b, holidayOn(d) ? "Ferien" : "frei", F.med(11), T.dim, 0.7);
+  if (words) txt(b, holidayOn(d) ? tr("Ferien") : tr("frei"), F.med(11), T.dim, 0.7);
   b.addSpacer();
 }
 function weekGrid(parent, view, width, height) {
-  const axis = 30, g = 4, cw = Math.floor((width - axis - 4 * g) / 5), head = 40, body = height - head, grid = timeGrid(), y = m => Math.round(grid.place(m) * body);
+  const cols = weekDays(view).length, axis = 30, g = 4, cw = Math.floor((width - axis - (cols - 1) * g) / cols), head = 40, body = height - head, grid = timeGrid(), y = m => Math.round(grid.place(m) * body);
   const row = stack(parent, { center: false }), ax = stack(row, { v: true, w: axis, h: height, center: false });
   ax.addSpacer(head + 2);
   const marks = grid.marks.filter((m, i, l) => !i || y(m) - y(l[i - 1]) >= 12);
@@ -206,7 +211,7 @@ function weekGrid(parent, view, width, height) {
     hd.addSpacer();
     const badge = stack(hd, { v: true, w: 34, h: 35, radius: 11, bg: today ? T.text : null });
     badge.addSpacer();
-    centered(badge, 34, l => txt(l, DAYS[i + 1], F.semi(9.5), today ? T.badge : T.dim));
+    centered(badge, Math.min(34, cw), l => txt(l, DAYS[weekday(d)], F.semi(9.5), today ? T.badge : T.dim));
     centered(badge, 34, l => txt(l, d % 100, F.heavy(14), today ? T.badge : T.text));
     badge.addSpacer();
     hd.addSpacer();
@@ -228,8 +233,8 @@ function weekGrid(parent, view, width, height) {
       l.addSpacer();
       if (!off && TAGS[p.kind] && !tall) { stack(l, { w: 5, h: 5, radius: 2.5, bg: ink() }).addSpacer(); l.addSpacer(2); }
       if (tall) {
-        txt(b, off ? "entfällt" : clip(p.room, 10) || " ", F.med(9.5), off ? T.red : ink(past ? 0.7 : 0.9), 0.6);
-        if (!off && TAGS[p.kind] && h >= 41) txt(b, p.kind === "room" ? "Raum neu" : TAGS[p.kind], F.bold(9), ink(past ? 0.7 : 0.95), 0.6);
+        txt(b, off ? tr("entfällt") : clip(roomOf(p), 10) || " ", F.med(9.5), off ? T.red : ink(past ? 0.7 : 0.9), 0.6);
+        if (!off && TAGS[p.kind] && h >= 41) txt(b, p.kind === "room" ? tr("Raum neu") : tr(TAGS[p.kind]), F.bold(9), ink(past ? 0.7 : 0.95), 0.6);
       }
       b.addSpacer();
     }
@@ -238,13 +243,13 @@ function weekGrid(parent, view, width, height) {
 }
 // Kompakte Woche als Tabelle, kurze Stunden stehen nebeneinander
 function weekTable(parent, view, width, height, words) {
-  const g = words ? 4 : 3, cw = Math.floor((width - 4 * g) / 5), head = words ? 17 : 14, { rows } = timeGrid(), n = rows.length;
+  const cols = weekDays(view).length, g = words ? 4 : 3, cw = Math.floor((width - (cols - 1) * g) / cols), head = words ? 17 : 14, { rows } = timeGrid(), n = rows.length;
   const rh = Math.floor((height - head - (n - 1) * g) / n), row = stack(parent, { center: false });
   weekDays(view).forEach((d, i) => {
     if (i) row.addSpacer(g);
     const today = d === view.today, list = planDay(d), c = stack(row, { v: true, w: cw, h: height, center: false }), hd = stack(c, { w: cw, h: head }), size = words ? 11 : 9.5;
     hd.addSpacer();
-    txt(hd, words ? `${DAYS[i + 1]} ${d % 100}` : DAYS[i + 1], (today ? F.heavy : F.semi)(size), today ? T.text : T.dim);
+    txt(hd, words ? `${DAYS[weekday(d)]} ${d % 100}` : DAYS[weekday(d)], (today ? F.heavy : F.semi)(size), today ? T.text : T.dim);
     hd.addSpacer();
     const whole = list.find(p => mins(p.e) - mins(p.s) > 240), full = n * rh + (n - 1) * g;
     if (!list.length) return freeBlock(c, cw, full, words ? 9 : 5, d, words);
@@ -275,20 +280,20 @@ function weekTable(parent, view, width, height, words) {
   });
 }
 function viewWeek(w, view, family) {
-  const [W, H] = sizes(family), P = family === "small" ? 12 : 13, days = weekDays(view), [mon, , , , fri] = days;
-  const gone = days.flatMap(planDay).filter(p => p.kind === "cancel").length;
+  const [W, H] = sizes(family), P = family === "small" ? 12 : 13, week = weekDays(view), mon = week[0], fri = week[week.length - 1];
+  const gone = week.flatMap(planDay).filter(p => p.kind === "cancel").length;
   ground(w);
   w.setPadding(P, P, P, P);
   if (family === "small") {
     const h = stack(w, { w: W - 2 * P });
-    txt(h, `KW ${isoWeek(mon)}`, F.heavy(14), T.text);
+    txt(h, tr("KW {n}", { n: isoWeek(mon) }), F.heavy(14), T.text);
     h.addSpacer();
     if (gone) pill(h, `${gone}×`, T.red, T.redSoft, 10);
     w.addSpacer(6);
     weekTable(w, view, W - 2 * P, H - 2 * P - 26, false);
   } else if (family === "medium") weekTable(w, view, W - 2 * P, H - 2 * P, true);
   else {
-    const h = title(w, `KW ${isoWeek(mon)}`, `${mon % 100}. bis ${fri % 100}. ${MONTHS[Math.floor(fri / 100) % 100 - 1]}`, view), foot = view.exam ? 30 : 0;
+    const h = title(w, tr("KW {n}", { n: isoWeek(mon) }), LANG === "de" ? `${mon % 100}. bis ${fri % 100}. ${MONTHS[Math.floor(fri / 100) % 100 - 1]}` : `${MONTHS[Math.floor(mon / 100) % 100 - 1]} ${mon % 100} – ${fri % 100}`, view), foot = view.exam ? 30 : 0;
     if (gone) pill(h, lost(gone), T.red, T.redSoft, 11);
     w.addSpacer(8);
     weekGrid(w, view, W - 2 * P, H - 2 * P - 30 - (foot ? foot + 8 : 0));
@@ -297,7 +302,7 @@ function viewWeek(w, view, family) {
       const f = stack(w, { w: W - 2 * P, h: foot, radius: 10, bg: T.goldSoft, pad: [0, 10, 0, 10] });
       icon(f, "pencil.and.list.clipboard", 13, T.gold);
       f.addSpacer(7);
-      txt(f, `Klausur ${subject(view.exam).name}`, F.bold(12), T.gold);
+      txt(f, tr("Klausur {n}", { n: subject(view.exam).name }), F.bold(12), T.gold);
       f.addSpacer();
       txt(f, `${inDays(dayDiff(view.today, view.exam.d))}, ${hm(view.exam.s)}`, F.semi(12), T.gold);
     }
@@ -312,15 +317,15 @@ function countdownFacts(view, family) {
   let main;
   if (list.length && t < last) {
     const started = t >= first, left = mins(started ? last : first) - mins(t);
-    main = { share: started ? (mins(t) - mins(first)) / (mins(last) - mins(first)) : 0, value: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`, unit: "Std.", label: started ? "bis Schluss" : "bis Beginn", note: hm(started ? last : first) };
+    main = { share: started ? (mins(t) - mins(first)) / (mins(last) - mins(first)) : 0, value: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`, unit: "", label: started ? tr("bis Schluss") : tr("bis Beginn"), note: hm(started ? last : first) };
   } else {
     const d = view.day, n = d ? dayDiff(today, d) : 0;
-    main = { share: 1, value: "Frei", unit: "", label: d ? `bis ${n === 1 ? "morgen" : dayName(d)}` : "", note: d ? hm(active(planDay(d))[0].s) : "" };
+    main = { share: 1, value: tr("Frei"), unit: "", label: d ? tr("bis {d}", { d: n === 1 ? tr("morgen") : dayName(d) }) : "", note: d ? hm(active(planDay(d))[0].s) : "" };
   }
   const wd = weekday(today), hol = view.holiday;
-  if (wd > 0 && wd < 6 && !(hol && hol.a <= addDays(today, 6 - wd))) out.push(["sun.max.fill", "Wochenende", 6 - wd === 1 ? "morgen" : `${6 - wd} Tage`, T.green, T.greenSoft]);
-  if (hol) out.push(["airplane", family === "medium" ? "Ferien" : clip(hol.name, 20), hol.a <= today ? `bis ${hol.b % 100}.${Math.floor(hol.b / 100) % 100}.` : dayDiff(today, hol.a) === 1 ? "morgen" : `${dayDiff(today, hol.a)} Tage`, T.violet, T.violetSoft]);
-  if (view.exam) { const n = dayDiff(today, view.exam.d); out.push(["pencil.and.list.clipboard", family === "medium" ? "Klausur" : `Klausur ${subject(view.exam).name}`, n < 2 ? inDays(n) : `${n} Tage`, T.gold, T.goldSoft]); }
+  if (wd > 0 && wd < 6 && !(hol && hol.a <= addDays(today, 6 - wd))) out.push(["sun.max.fill", tr("Wochenende"), 6 - wd === 1 ? tr("morgen") : days(6 - wd), T.green, T.greenSoft]);
+  if (hol) out.push(["airplane", family === "medium" ? tr("Ferien") : clip(hol.name, 20), hol.a <= today ? tr("bis {d}", { d: shortDate(hol.b) }) : dayDiff(today, hol.a) === 1 ? tr("morgen") : days(dayDiff(today, hol.a)), T.violet, T.violetSoft]);
+  if (view.exam) { const n = dayDiff(today, view.exam.d); out.push(["pencil.and.list.clipboard", family === "medium" ? tr("Klausur") : tr("Klausur {n}", { n: subject(view.exam).name }), n < 2 ? inDays(n) : days(n), T.gold, T.goldSoft]); }
   return { main, out };
 }
 function viewCountdown(w, view, family) {
@@ -363,11 +368,11 @@ function listRow(w, view, p, width, height, exams) {
   r.addSpacer(10);
   const m = stack(r, { v: true, center: false }), n = dayDiff(view.today, p.d);
   txt(m, subject(p).name, F.bold(14), T.text);
-  txt(m, details(`${n < 2 ? dayLabel(p.d, view.today) : dayName(p.d)}, ${hm(p.s)}`, off ? "" : p.room), F.med(11), T.dim, 0.8);
+  txt(m, details(`${n < 2 ? dayLabel(p.d, view.today) : dayName(p.d)}, ${hm(p.s)}`, off ? "" : roomOf(p)), F.med(11), T.dim, 0.8);
   r.addSpacer(6);
   r.addSpacer();
-  if (exams) pill(r, n < 2 ? inDays(n) : `${n} Tage`, T.gold, T.goldSoft, 11);
-  else pill(r, TAGS[p.kind], ...tone(p.kind), 10.5);
+  if (exams) pill(r, n < 2 ? inDays(n) : days(n), T.gold, T.goldSoft, 11);
+  else pill(r, tr(TAGS[p.kind]), ...tone(p.kind), 10.5);
 }
 function viewList(w, view, family, exams) {
   const [W, H] = sizes(family), P = 14;
@@ -379,25 +384,25 @@ function viewList(w, view, family, exams) {
     w.addSpacer();
     icon(w, exams ? "party.popper.fill" : "checkmark.circle.fill", 30, T.green);
     w.addSpacer(8);
-    txt(w, exams ? "Keine Klausur" : "Alles normal", F.heavy(17), T.text);
-    txt(w, exams ? "nichts eingetragen" : "nächste 2 Wochen", F.med(12), T.dim);
+    txt(w, exams ? tr("Keine Klausur") : tr("Alles normal"), F.heavy(17), T.text);
+    txt(w, exams ? tr("nichts eingetragen") : tr("nächste 2 Wochen"), F.med(12), T.dim);
     w.addSpacer();
     return;
   }
   if (family === "small") {
     const n = dayDiff(view.today, first.d), top = stack(w, { w: W - 2 * P }), count = exams ? n : gone.length || list.length;
-    txt(top, exams ? "Klausur" : gone.length ? "Ausfälle" : "Änderungen", F.bold(14), exams ? T.gold : gone.length ? T.red : T.green);
+    txt(top, exams ? tr("Klausur") : gone.length ? tr("Ausfälle") : tr("Änderungen"), F.bold(14), exams ? T.gold : gone.length ? T.red : T.green);
     top.addSpacer();
     tile(top, first, 28);
     w.addSpacer();
-    txt(w, exams && n < 2 ? (n ? "Morgen" : "Heute") : count, F.heavy(exams && n < 2 ? 30 : 42), T.text, 0.6);
-    if (exams && n > 1) txt(w, "Tage", F.semi(12), T.dim);
+    txt(w, exams && n < 2 ? (n ? tr("Morgen") : tr("Heute")) : count, F.heavy(exams && n < 2 ? 30 : 42), T.text, 0.6);
+    if (exams && n > 1) txt(w, tr("Tage"), F.semi(12), T.dim);
     w.addSpacer(3);
     txt(w, subject(first).name, F.bold(15), T.text);
     txt(w, `${n < 2 ? dayLabel(first.d, view.today) : dayName(first.d)}, ${hm(first.s)}`, F.med(12), T.dim);
     return;
   }
-  const medium = family === "medium", head = title(w, exams ? "Klausuren" : medium ? "Ausfälle" : "Ausfälle und Änderungen", "", view);
+  const medium = family === "medium", head = title(w, exams ? tr("Klausuren") : medium ? tr("Ausfälle") : tr("Ausfälle und Änderungen"), "", view);
   if (!exams && gone.length) pill(head, lost(gone.length), T.red, T.redSoft, 11);
   if (!exams && medium) list.sort((a, b) => (b.kind === "cancel") - (a.kind === "cancel"));
   w.addSpacer(9);
@@ -407,7 +412,7 @@ function viewList(w, view, family, exams) {
     examHero(w, view, first, W - 2 * P, hero);
     w.addSpacer(10);
     list.slice(1, 1 + max).forEach((p, i) => { if (i) w.addSpacer(6); listRow(w, view, p, W - 2 * P, rh, true); });
-    if (list.length === 1) centered(w, W - 2 * P, l => txt(l, "Sonst nichts in den nächsten 8 Wochen", F.med(12), T.dim));
+    if (list.length === 1) centered(w, W - 2 * P, l => txt(l, tr("Sonst nichts in den nächsten 8 Wochen"), F.med(12), T.dim));
     w.addSpacer();
     return;
   }
@@ -418,13 +423,13 @@ function viewList(w, view, family, exams) {
 function examHero(w, view, p, width, height) {
   const n = dayDiff(view.today, p.d), h = stack(w, { w: width, h: height, radius: 18, bg: T.goldSoft, pad: [0, 16, 0, 14] });
   const left = stack(h, { v: true, w: n < 2 ? 92 : 66, center: false });
-  txt(left, n < 2 ? (n ? "Morgen" : "Heute") : n, F.heavy(n < 2 ? 24 : 44), T.gold, 0.6);
-  if (n > 1) txt(left, "Tage", F.semi(13), T.gold);
+  txt(left, n < 2 ? (n ? tr("Morgen") : tr("Heute")) : n, F.heavy(n < 2 ? 24 : 44), T.gold, 0.6);
+  if (n > 1) txt(left, tr("Tage"), F.semi(13), T.gold);
   h.addSpacer(10);
   const m = stack(h, { v: true, center: false });
-  txt(m, "Nächste Klausur", F.semi(11.5), T.gold);
+  txt(m, tr("Nächste Klausur"), F.semi(11.5), T.gold);
   txt(m, subject(p).name, F.heavy(20), T.text, 0.6);
-  txt(m, details(`${dayName(p.d)}, ${hm(p.s)}`, p.room), F.med(12), T.dim, 0.75);
+  txt(m, details(`${dayName(p.d)}, ${hm(p.s)}`, roomOf(p)), F.med(12), T.dim, 0.75);
   h.addSpacer(8);
   h.addSpacer();
   tile(h, p, 40);
@@ -433,7 +438,7 @@ function examHero(w, view, p, width, height) {
 // ----- Sperrbildschirm -----
 function lockWidget(w, view, family) {
   const p = view.next, s = subject(p), when = view.day === view.today ? "" : DAYS[weekday(view.day)] + " ";
-  if (family === "accessoryInline") return void w.addText(`${when}${hm(p.s)} ${s.short} ${p.room}`.trim());
+  if (family === "accessoryInline") return void w.addText(`${when}${hm(p.s)} ${s.short} ${roomOf(p)}`.trim());
   const line = (str, f) => { const x = w.addText(str); x.font = f; x.lineLimit = 1; x.minimumScaleFactor = 0.6; return x; };
   if (family === "accessoryCircular") {
     w.addAccessoryWidgetBackground = true;
@@ -443,24 +448,24 @@ function lockWidget(w, view, family) {
   }
   const gone = view.open.filter(q => q.kind === "cancel"), after = active(view.open)[1];
   line(s.name, F.bold(16));
-  line(`${when}${hm(p.s)} bis ${hm(p.e)}  ${p.room}`, F.med(13));
-  line(gone.length ? `${subject(gone[0]).name} entfällt${gone.length > 1 ? ` +${gone.length - 1}` : ""}` : after ? `Dann ${subject(after).name}` : "Danach Schluss", F.med(13));
+  line(`${when}${tr("{a} bis {b}", { a: hm(p.s), b: hm(p.e) })}  ${roomOf(p)}`, F.med(13));
+  line(gone.length ? tr("{n} entfällt", { n: subject(gone[0]).name }) + (gone.length > 1 ? ` +${gone.length - 1}` : "") : after ? tr("Dann {n}", { n: subject(after).name }) : tr("Danach Schluss"), F.med(13));
 }
 
 // Parameter wie "woche ozean" geht vor der Auswahl in der App
 function chosen(family, param) {
   const words = String(param || "").toLowerCase().split(/[\s,]+/), saved = S.views[family] || {};
-  const alias = { "ausfälle": "ausfall", "änderungen": "ausfall", klausuren: "klausur", heute: "tag" };
+  const alias = { "ausfälle": "ausfall", "änderungen": "ausfall", klausuren: "klausur", heute: "tag", now: "jetzt", day: "tag", today: "tag", week: "woche", cancelled: "ausfall", changes: "ausfall", exams: "klausur", exam: "klausur", glass: "glas", custom: "eigen", light: "hell", dark: "dunkel", black: "schwarz" };
   const find = map => words.map(x => alias[x] || x).find(x => Object.keys(map).includes(x));
   return { view: find(VIEWS) || saved.view || DEFAULTS[family] || "tag", theme: find(THEMES) || saved.theme || "auto" };
 }
 function drawWidget(w, view, family, choice) {
   const lock = family.startsWith("accessory");
   setTheme(choice.theme);
-  const message = !hasLogin() || !S.ready && !HTML ? "Öffne Gong in Scriptable, um es einzurichten"
-    : S.blocked ? "Anmeldung abgelehnt. Öffne Gong und melde dich neu an"
-    : !store.ok ? "WebUntis ist gerade nicht erreichbar"
-    : !view.next ? "Kein Unterricht eingetragen" : "";
+  const message = !hasLogin() || !S.ready && !HTML ? tr("Öffne Gong in Scriptable, um es einzurichten")
+    : S.blocked ? tr("Anmeldung abgelehnt. Öffne Gong und melde dich neu an")
+    : !store.ok ? tr("WebUntis ist gerade nicht erreichbar")
+    : !view.next ? tr("Kein Unterricht eingetragen") : "";
   if (message) {
     if (!lock) {
       ground(w);

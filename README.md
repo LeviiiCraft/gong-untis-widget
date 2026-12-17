@@ -12,17 +12,20 @@ Mit Ausfällen, Klausuren und Countdown bis Schluss.
 
 ![Verschiedene Gong-Widgets](docs/widgets.png)
 
-[Installieren](#installieren) · [Ansichten](#ansichten-und-designs) · [Datenschutz](#datenschutz) · [Mitmachen](#mitmachen) · [English](#english)
+[Installieren](#installieren) · [Ansichten](#ansichten-und-designs) · [Mitteilungen](#mitteilungen) · [Siri](#siri) · [Datenschutz](#datenschutz) · [Mitmachen](#mitmachen) · [English](#english)
 
 </div>
 
 ## Was Gong kann
 
 - **Sechs Ansichten** in Klein, Mittel und Groß: Jetzt, Tag, Woche, Countdown, Ausfälle und Klausuren. Dazu Widgets für den Sperrbildschirm.
-- **Acht Designs**, von hell und dunkel bis Abendrot. „Automatisch“ folgt dem Dunkelmodus deines iPhones.
+- **Zehn Designs**, von hell und dunkel bis Abendrot, dazu **Glas** für Liquid Glass und **Eigenes** mit deinen Farben. „Automatisch“ folgt dem Dunkelmodus deines iPhones.
+- **Mehr aus Untis**: Hausaufgaben zum Abhaken, Nachrichten des Tages, dein Posteingang und deine Abwesenheiten mit Statistik.
+- **Siri und Kurzbefehle**: „Hey Siri, nächste Stunde“ und sechs weitere Fragen, auch auf der Apple Watch und im Auto.
+- **Deutsch und Englisch**, automatisch nach der Sprache deines iPhones.
 - **Ausfälle erkennen**, auch wenn deine Schule entfallene Stunden einfach aus dem Plan löscht. Gong vergleicht dafür mit den Wochen davor und danach.
-- **Mitteilungen** bei neuen Änderungen und am Vorabend, wenn am nächsten Schultag etwas anders ist.
-- **Eigene Fächer**: Name, Farbe und Symbol änderst du in der App. Lehrkräfte-Kürzel bekommen auf Wunsch echte Namen.
+- **Mitteilungen** bei Änderungen, am Vorabend, morgens als Übersicht, vor Klausuren und bei neuen Hausaufgaben oder Nachrichten. Mit Ruhezeit, eigenem Ton und Gong-Ansicht beim Gedrückthalten.
+- **Anpassen**: Name, Farbe und Symbol jedes Fachs, Namen für Lehrkräfte-Kürzel, ob Raum, Lehrkraft und vergangene Stunden erscheinen, Samstag in der Woche und die Farbe der App.
 - **Updates in der App**: Gibt es eine neue Version, sagt Gong Bescheid und installiert sie auf Knopfdruck.
 - **Beispieldaten**, falls du Gong erst ohne Konto ansehen willst.
 
@@ -51,17 +54,50 @@ Welche Ansicht pro Größe erscheint, wählst du in der App unter **Widgets**. S
 | `klausur schwarz` | Klausuren im Design Schwarz |
 
 **Ansichten:** `jetzt`, `tag`, `woche`, `countdown`, `ausfall`, `klausur`
-**Designs:** `auto`, `hell`, `dunkel`, `schwarz`, `mitternacht`, `ozean`, `wald`, `abendrot`
+**Designs:** `auto`, `hell`, `dunkel`, `schwarz`, `mitternacht`, `ozean`, `wald`, `abendrot`, `glas`, `eigen`
+
+Englische Namen gehen auch, etwa `week ocean` oder `now glass`.
+
+**Glas** macht das Widget ab iOS 27.2 durchsichtig, iOS legt dann seinen eigenen Glas-Effekt darüber. Auf älteren Versionen siehst du einen dunklen Verlauf. **Eigenes** nutzt die zwei Farben, die du unter Widgets → Design auswählst.
 
 ### Pünktlich am Morgen
 
 iOS entscheidet selbst, wann Widgets neu laden. Für eine feste Zeit legst du in der App Kurzbefehle eine Automation an: „Tageszeit“, „Sofort ausführen“, Aktion „Run Script“ von Scriptable mit Gong und dem Parameter `check`.
 
+## Mitteilungen
+
+Im Tab **Mitteilungen** stellst du ein, wann sich Gong meldet:
+
+- Ausfälle und Änderungen, sobald Gong sie entdeckt
+- Erinnerung am Vorabend, nur wenn am nächsten Schultag etwas anders ist oder Hausaufgaben fällig sind
+- Übersicht am Morgen zu deiner Uhrzeit
+- Klausur-Erinnerung 1, 2, 3 oder 7 Tage vorher
+- neue Hausaufgaben, Nachrichten der Schule und Posteingang
+- Ruhezeit (Mitteilungen kommen erst danach) und Ton
+
+Links in der Mitteilung steht immer das Symbol von Scriptable. Das legt iOS fest, ein eigenes Logo ist für Scripts nicht möglich. Hältst du eine Mitteilung gedrückt, zeigt Gong sie mit Logo und dem passenden Tagesplan. Tippen öffnet direkt den richtigen Tag in der App.
+
+## Siri
+
+Lege in der App **Kurzbefehle** einen Kurzbefehl mit der Aktion „Run Script“ von Scriptable an, wähle Gong und trag bei Parameter eines dieser Wörter ein. Der Name des Kurzbefehls ist das, was du zu Siri sagst.
+
+| Parameter | Frage | Beispiel-Antwort |
+| --- | --- | --- |
+| `naechste` | Was ist meine nächste Stunde? | Gerade hast du Englisch in 204 bis 11:20. Danach Musik um 14:00 in M1. |
+| `heute` | Wie sieht mein Tag aus? | Heute von 08:00 bis 15:30: Chemie, Englisch, Musik. Es entfällt Deutsch. |
+| `morgen` | Was habe ich morgen? | Morgen von 08:00 bis 13:05: Geographie, Mathe, Ethik. |
+| `schluss` | Wann habe ich Schluss? | Noch 5 Std. 25 Min., dann hast du um 15:30 Schluss. |
+| `ausfall` | Fällt etwas aus? | Es entfällt: Deutsch heute um 11:35, … |
+| `klausur` | Wann ist die nächste Klausur? | Klausur Englisch am Di, 22. Dez um 08:00. Das ist in 5 Tagen. |
+| `hausaufgaben` | Was habe ich auf? | Mathe bis morgen: Buch S. 84, Aufgaben 3 bis 6. |
+
+Die gleiche Liste mit deinen echten Antworten steht in Gong unter **Mehr → Siri**. Die Antwort kommt auch als Text aus dem Kurzbefehl, du kannst sie also weiterverwenden.
+
 ## Datenschutz
 
 - Gong hat keinen Server und keine Statistik.
 - Dein Login liegt im Schlüsselbund deines iPhones, der Plan in einer Datei auf dem Gerät.
-- Login und Plan gehen nur an WebUntis: an den Server deiner Schule und an die Schulsuche von Untis.
+- Login und Plan gehen nur an WebUntis: an den Server deiner Schule und an die Schulsuche von Untis. Hausaufgaben, Nachrichten und Abwesenheiten holt Gong von denselben Schnittstellen, die auch die WebUntis-Webseite nutzt.
 - Für Updates lädt die App höchstens zweimal am Tag [`version.json`](version.json) von GitHub, ohne Daten von dir mitzuschicken. Abschaltbar unter Mehr → Updates.
 - Nach einem abgelehnten Login versucht Gong es nicht weiter, damit dein Konto nicht gesperrt wird.
 - Laden mehrere Widgets kurz nacheinander, meldet sich nur eins bei WebUntis an.
@@ -71,6 +107,8 @@ iOS entscheidet selbst, wann Widgets neu laden. Für eine feste Zeit legst du in
 - Schulen, bei denen man sich nur über Microsoft, IServ oder einen anderen Dienst anmeldet, funktionieren noch nicht. Das Gleiche gilt für Konten mit Zwei-Faktor-Anmeldung.
 - Die Ausfall-Erkennung braucht Wochen zum Vergleichen. Kurz nach Schuljahresbeginn oder einem neuen Plan fehlen Ausfälle eventuell.
 - Gong nutzt Schnittstellen der WebUntis-Webseite. Ändert Untis sie, muss Gong angepasst werden.
+- Hausaufgaben, Nachrichten und Abwesenheiten schaltet nicht jede Schule frei. Dann bleiben diese Bereiche leer, der Stundenplan läuft normal weiter.
+- Gong läuft nur auf iPhone und iPad, weil Scriptable nur dort existiert. Auf Android hat die Untis-App eigene Widgets.
 
 ## Mitmachen
 
@@ -88,18 +126,22 @@ npm run preview   # rendert alle Widgets und die App als HTML in preview/
 | Datei | Inhalt |
 | --- | --- |
 | `src/00-config.js` | Version, Farben, Symbole, Fächer-Erkennung (`RULES`), Designs |
-| `src/20-untis.js` | Login und Abruf bei WebUntis, Beispieldaten |
+| `src/05-i18n.js` / `06-en.js` | Sprache wählen, englische Texte |
+| `src/20-untis.js` | Login und Abruf bei WebUntis, Hausaufgaben, Nachrichten, Abwesenheiten, Beispieldaten |
 | `src/30-plan.js` | Ausfall-Erkennung, Tagesplan, Zeitraster |
+| `src/40-notify.js` / `45-siri.js` | Mitteilungen und Antworten für Siri |
 | `src/50-draw.js` / `60-views.js` | Zeichnen der Widgets |
 | `src/70-app.js` / `app.html` | App mit Einrichtung, Plan und Einstellungen |
 
 Wird dein Fach nicht erkannt? Ergänze eine Zeile in `RULES` in `src/00-config.js` und einen Fall im Test „Fächer werden aus Kürzeln erkannt“.
 
+Texte stehen auf Deutsch im Code, in `tr("…")` (Script) oder `t("…")` (App). Die Übersetzung kommt in `src/06-en.js`. Ein Test prüft, dass kein Text fehlt. Für eine weitere Sprache legst du eine Datei wie `06-en.js` an und trägst sie in `LANGS` in `src/05-i18n.js` ein.
+
 Für eine neue Version: Versionsnummer in `src/00-config.js` und `package.json` erhöhen, oben in [`CHANGELOG.md`](CHANGELOG.md) eintragen, `npm test` ausführen und `Gong.js` und `version.json` mit committen. Die Punkte aus dem Changelog erscheinen in der App beim Update.
 
 ## English
 
-Gong is an unofficial [WebUntis](https://webuntis.com) timetable widget for iOS, built for the free app [Scriptable](https://scriptable.app). It shows your current lesson, your day and week, a countdown to the end of school, cancelled lessons and upcoming exams, in three sizes, on the lock screen and in eight themes. It detects cancellations even when a school simply deletes lessons, sends notifications about changes and updates itself from this repository on request. The interface is in German. Install it as described in [Installieren](#installieren): save `Gong.js` into the Scriptable folder, open it once and follow the setup.
+Gong is an unofficial [WebUntis](https://webuntis.com) timetable widget for iOS, built for the free app [Scriptable](https://scriptable.app). It shows your current lesson, your day and week, a countdown to the end of school, cancelled lessons and upcoming exams, in three sizes, on the lock screen and in ten themes, including Glass for iOS Liquid Glass and a custom one. It detects cancellations even when a school simply deletes lessons, shows homework, school messages, your inbox and absences, sends configurable notifications (changes, evening reminder, morning overview, exams, quiet hours) and answers Siri questions such as “next lesson” through Shortcuts (parameter `next`, `today`, `tomorrow`, `end`, `cancelled`, `exam` or `homework`). The app and widgets are in English when your iPhone is set to English. Install it as described in [Installieren](#installieren): save `Gong.js` into the Scriptable folder, open it once and follow the setup.
 
 ---
 

@@ -1,10 +1,12 @@
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "notes": [
-    "Großes Jetzt-Widget zeigt den Rest des Tages, wann Schluss ist und womit der nächste Schultag beginnt.",
-    "Großes Klausuren-Widget hebt die nächste Klausur hervor.",
-    "Mehrere Widgets melden sich nicht mehr einzeln bei WebUntis an, wenn sie kurz nacheinander laden.",
-    "Updates direkt in der App: Gong sagt Bescheid, wenn es eine neue Version gibt, und installiert sie auf Knopfdruck.",
-    "Unter Mehr gibt es jetzt „Problem melden“ und den Link zu GitHub."
+    "Neuer Tab Mitteilungen: Übersicht am Morgen, Klausur-Erinnerung, Ruhezeit, Ton und Hausaufgaben am Vorabend.",
+    "Gedrückt gehaltene Mitteilungen zeigen Gong mit Logo und Tagesplan, Tippen öffnet den richtigen Tag.",
+    "Neuer Tab Schule: Hausaufgaben zum Abhaken, Nachrichten des Tages, Posteingang und Abwesenheiten.",
+    "Siri: „Nächste Stunde“, „Wann ist Schluss“ und mehr über Kurzbefehle, mit Anleitung in der App.",
+    "Design Glas für Liquid Glass ab iOS 27.2 und Design Eigenes mit deinen Farben.",
+    "Mehr Anpassung: Raum, Lehrkraft und vergangene Stunden ausblenden, Samstag in der Woche, Farbe der App.",
+    "Gong spricht jetzt auch Englisch."
   ]
 }

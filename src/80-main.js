@@ -17,13 +17,22 @@ async function refresh(all) {
 
 // Mehrere Widgets laden oft kurz nacheinander. Nur das erste fragt WebUntis, die anderen nehmen den frischen Plan
 const FRESH = 4 * 60e3;
+const question = String(args.shortcutParameter || "").trim().toLowerCase();
 if (config.runsInWidget) {
   const family = config.widgetFamily || "medium";
   if (Date.now() - store.ok > FRESH) await refresh(false);
   Script.setWidget(createWidget(buildView(new Date()), family, chosen(family, args.widgetParameter)));
-} else if (args.shortcutParameter || config.runsWithSiri) {
-  await refresh(false);   // Kurzbefehle-Automation: nur prüfen und melden
+} else if (config.runsInNotification) {
+  await notificationView();
+} else if (question || config.runsWithSiri) {
+  // Kurzbefehle: "check" prüft nur und meldet Änderungen, alles andere ist eine Frage an Gong
+  if (question === "check" || Date.now() - store.ok > FRESH) await refresh(false);
+  if (question !== "check") {
+    const text = siriAnswer(question || "naechste", buildView(new Date()));
+    Script.setShortcutOutput(text);
+    if (config.runsWithSiri) Speech.speak(text);
+  }
 } else {
-  await runApp();
+  await runApp(args.queryParameters || {});
 }
 Script.complete();

@@ -1,5 +1,15 @@
 # Änderungen
 
+## 1.2.0
+
+- Neuer Tab Mitteilungen: Übersicht am Morgen, Klausur-Erinnerung, Ruhezeit, Ton und Hausaufgaben am Vorabend.
+- Gedrückt gehaltene Mitteilungen zeigen Gong mit Logo und Tagesplan, Tippen öffnet den richtigen Tag.
+- Neuer Tab Schule: Hausaufgaben zum Abhaken, Nachrichten des Tages, Posteingang und Abwesenheiten.
+- Siri: „Nächste Stunde“, „Wann ist Schluss“ und mehr über Kurzbefehle, mit Anleitung in der App.
+- Design Glas für Liquid Glass ab iOS 27.2 und Design Eigenes mit deinen Farben.
+- Mehr Anpassung: Raum, Lehrkraft und vergangene Stunden ausblenden, Samstag in der Woche, Farbe der App.
+- Gong spricht jetzt auch Englisch.
+
 ## 1.1.0
 
 - Großes Jetzt-Widget zeigt den Rest des Tages, wann Schluss ist und womit der nächste Schultag beginnt.

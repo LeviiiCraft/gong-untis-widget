@@ -15,8 +15,8 @@ export class StrictWebView {
   }
 }
 
-export function device({ now, files = {}, keys = {}, server = null, width = 393, webView = null, icon = () => "" } = {}) {
-  const log = { notes: [], requests: [], errors: [], opened: [] };
+export function device({ now, files = {}, keys = {}, server = null, width = 393, webView = null, icon = () => "", lang = "de", ios = "18.2" } = {}) {
+  const log = { notes: [], requests: [], errors: [], opened: [], removed: [], spoken: [], output: [] };
   class Plain { constructor(...a) { this.args = a; } }
   class Size { constructor(w, h) { this.width = w; this.height = h; } }
   class Color { constructor(hex, alpha = 1) { if (!/^#[0-9a-f]{6}$/i.test(hex)) throw new Error("Farbe " + hex); this.hex = hex; this.alpha = alpha; } static dynamic(a, b) { return new Color(b.hex); } }
@@ -32,7 +32,12 @@ export function device({ now, files = {}, keys = {}, server = null, width = 393,
   class ListWidget extends Stack { async presentSmall() {} async presentMedium() {} async presentLarge() {} }
   class DrawContext { setStrokeColor() {} setLineWidth() {} strokeEllipse() {} setFillColor() {} fillEllipse() {} getImage() { return {}; } }
   class SFSymbol { static named(name) { const s = new SFSymbol(); s.image = { name }; return s; } applyFont() {} }
-  class Notification { setTriggerDate(d) { this.at = d; } async schedule() { log.notes.push({ id: this.identifier, title: this.title, body: this.body, at: this.at }); } static removePending() {} }
+  class Notification {
+    setTriggerDate(d) { this.at = d; }
+    addAction(title, url) { (this.actions = this.actions || []).push({ title, url }); }
+    async schedule() { log.notes.push({ id: this.identifier, title: this.title, subtitle: this.subtitle, body: this.body, at: this.at, url: this.openURL, actions: this.actions || [], sound: this.sound, info: this.userInfo }); }
+    static async removePending(ids) { log.removed.push(...ids); }
+  }
   class Request {
     constructor(url) { this.url = url; }
     async load() { log.requests.push(this); const r = server ? await server(this) : null; if (r === null || r === undefined) throw new Error("offline"); return r; }
@@ -45,14 +50,15 @@ export function device({ now, files = {}, keys = {}, server = null, width = 393,
   const clock = { now };
 
   // extra: zusätzlicher Code am Ende, um interne Funktionen zu erreichen
-  async function run({ widget = null, param = "", shortcut = null, extra = null } = {}) {
+  async function run({ widget = null, param = "", shortcut = null, extra = null, siri = false, notification = null, query = {} } = {}) {
     let shown = null;
     class FakeDate extends Date { constructor(...a) { if (a.length) super(...a); else super(FakeDate.now()); } static now() { return clock.now ? new Date(clock.now).getTime() : Date.now(); } }
     const env = {
       Date: FakeDate, FileManager: { local: () => manager, iCloud: () => manager }, module: { filename: "scripts/Gong.js" }, Safari: { open: url => log.opened.push(url) }, Keychain, Data, Color, Size, Point: Plain, Rect: Plain, LinearGradient: Plain, DrawContext, ListWidget, SFSymbol, Notification, Request,
-      Font: new Proxy({}, { get: (_, name) => size => ({ name, size }) }), Device: { screenSize: () => new Size(width, 852) }, WebView: webView, Timer: { schedule: (ms, repeats, f) => setTimeout(f, ms) },
+      Font: new Proxy({}, { get: (_, name) => size => ({ name, size }) }), Device: { screenSize: () => new Size(width, 852), language: () => lang, preferredLanguages: () => [lang + "-DE"], systemVersion: () => ios, isUsingDarkAppearance: () => false }, Speech: { speak: t => log.spoken.push(t) }, WebView: webView, Timer: { schedule: (ms, repeats, f) => setTimeout(f, ms) },
       console: { log() {}, warn: m => log.errors.push(m), error: m => log.errors.push(m) },
-      Script: { name: () => "Gong", setWidget: w => { shown = w; }, complete() {} }, config: { runsInWidget: !!widget, widgetFamily: widget }, args: { widgetParameter: param, shortcutParameter: shortcut },
+      Script: { name: () => "Gong", setWidget: w => { shown = w; }, setShortcutOutput: v => log.output.push(v), complete() {} },
+      config: { runsInWidget: !!widget, widgetFamily: widget, runsWithSiri: siri, runsInNotification: !!notification }, args: { widgetParameter: param, shortcutParameter: shortcut, notification, queryParameters: query },
     };
     let code = readFileSync(new URL("../Gong.js", import.meta.url), "utf8");
     if (extra) code = code.slice(0, code.indexOf("if (config.runsInWidget) {")) + extra;

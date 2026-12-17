@@ -7,11 +7,18 @@ const css = (hex, a = 1) => { const n = parseInt(hex.slice(1), 16); return { css
 const paint = (hex, a = 1) => HTML ? css(hex, a) : new Color(hex, a);
 const WHITE = (a = 1) => paint("#FFFFFF", a), DARK = (a = 1) => paint("#2B1D00", a);
 
+// Liquid Glass: ab iOS 27.2 kann das Widget durchsichtig sein, iOS legt sein Glas darüber
+const glassReady = () => !HTML && parseFloat(Device.systemVersion ? Device.systemVersion() : "0") >= GLASS_FROM;
+function themeColors(name) {
+  if (name === "eigen") return ["Eigenes", ...S.look.colors];
+  return THEMES[name] || THEMES.auto;
+}
 function setTheme(name) {
-  const theme = THEMES[name] || THEMES.auto, auto = name === "auto", colorful = !["auto", "hell", "dunkel", "schwarz"].includes(name);
+  const theme = themeColors(name), auto = name === "auto" || !THEMES[name], colorful = !["auto", "hell", "dunkel", "schwarz"].includes(name) && !!THEMES[name];
   const pick = (l, d) => auto ? (HTML ? css(HTML.dark ? d : l) : Color.dynamic(new Color(l), new Color(d))) : paint(name === "hell" ? l : d);
   const on = (a, l, d) => colorful ? WHITE(a) : pick(l, d), black = name === "schwarz";
   T = {
+    name, glass: name === "glas",
     ground: auto ? pick(theme[1], theme[2]) : null, top: paint(theme[1]), bottom: paint(theme[2]), badge: colorful ? paint(theme[2]) : pick("#FFFFFF", "#12151C"),
     text: pick("#12151C", "#FFFFFF"), dim: on(0.68, "#667085", "#98A1B3"), faint: on(0.1, "#E3E7EF", black ? "#1B1D22" : "#262B38"),
     card: on(0.14, "#FFFFFF", black ? "#15171B" : "#232836"),
@@ -39,10 +46,16 @@ function gradient(a, b) {
 }
 const colorsOf = p => PALETTE[subject(p).color] || PALETTE[0];
 const fill = p => gradient(paint(colorsOf(p)[0]), paint(colorsOf(p)[1]));
-const inkOf = p => colorsOf(p)[2] ? DARK : WHITE;
+const inkOf = p => colorsOf(p)[2] && !T.glass ? DARK : WHITE;
+// Was die Widgets zeigen, stellt man in der App unter Widgets ein
+const roomOf = p => S.look.room ? p.room : "";
+const teacherOf = p => S.look.teacher ? teacher(p) : "";
 function ground(w) {
-  if (T.ground) w.backgroundColor = T.ground;
+  if (T.glass && HTML) w.backgroundGradient = { css: "linear-gradient(135deg,rgba(255,255,255,.22),rgba(255,255,255,.06)),linear-gradient(160deg,#6C8CF5,#B46BD8 60%,#F08A6A)" };
+  else if (T.ground) w.backgroundColor = T.ground;
   else w.backgroundGradient = gradient(T.top, T.bottom);
+  // Ohne iOS 27.2 bleibt der Verlauf oben als Ersatz sichtbar
+  if (T.glass && glassReady()) w.backgroundStyle = "transparent";
 }
 
 // Gegenstück zu ListWidget und WidgetStack für die Vorschau

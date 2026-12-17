@@ -5,7 +5,7 @@
 // Gong: Stundenplan-Widgets für WebUntis. Inoffiziell, nicht mit der Untis GmbH verbunden.
 // Diese Datei wird aus src/ gebaut (node build.mjs).
 
-const VERSION = "1.1.0";
+const VERSION = "1.2.0";
 const REPO = "LeviiiCraft/gong-untis-widget";
 
 // Farben für Fächer: [hell, dunkel, dunkle Schrift]
@@ -27,28 +27,28 @@ const RULES = [
   [/hard/, "IT-Hardware", "IT-HW", 14, "cpu.fill"],
   [/soft/, "IT-Software", "IT-SW", 13, "chevron.left.forwardslash.chevron.right"],
   [/gemeinschaftsk|^g-?gk\b|^ggk/, "GGK", "GGK", 10, "building.columns.fill"],
-  [/deutsch|^(d|de|deu)\b/, "Deutsch", "Deutsch", 0, "text.book.closed.fill"],
-  [/mathe|^(m|ma|mat)\b/, "Mathe", "Mathe", 6, "x.squareroot"],
+  [/deutsch|german|^(d|de|deu)\b/, "Deutsch", "Deutsch", 0, "text.book.closed.fill"],
+  [/math|^(m|ma|mat)\b/, "Mathe", "Mathe", 6, "x.squareroot"],
   [/englis|^(e|en|eng)\b/, "Englisch", "Englisch", 2, "globe.europe.africa.fill"],
-  [/franz|^(f|fr|frz)\b/, "Französisch", "Franz.", 7, "quote.bubble.fill"],
-  [/latein|^(l|lat)\b/, "Latein", "Latein", 11, "character.book.closed.fill"],
-  [/spanis|^(spa|span)\b/, "Spanisch", "Spanisch", 1, "quote.bubble.fill"],
-  [/chemie|^(c|ch|che)\b/, "Chemie", "Chemie", 5, "flask.fill"],
-  [/physik|^(ph|phy)\b/, "Physik", "Physik", 8, "atom"],
+  [/franz|french|^(f|fr|frz)\b/, "Französisch", "Franz.", 7, "quote.bubble.fill"],
+  [/latein|latin|^(l|lat)\b/, "Latein", "Latein", 11, "character.book.closed.fill"],
+  [/spanis|spanish|^(spa|span)\b/, "Spanisch", "Spanisch", 1, "quote.bubble.fill"],
+  [/chemie|chemistry|^(c|ch|che)\b/, "Chemie", "Chemie", 5, "flask.fill"],
+  [/physik|physics|^(ph|phy)\b/, "Physik", "Physik", 8, "atom"],
   [/biolog|^(b|bi|bio)\b/, "Biologie", "Bio", 3, "leaf.fill"],
-  [/geschicht|^(g|ge|ges|gesch)\b/, "Geschichte", "Gesch.", 10, "building.columns.fill"],
+  [/geschicht|history|^(hi|his|hist)\b|^(g|ge|ges|gesch)\b/, "Geschichte", "Gesch.", 10, "building.columns.fill"],
   [/geogra|erdkunde|^(geo|ek|gwk)\b/, "Geographie", "Geo", 3, "map.fill"],
-  [/politi|sozialk|^(pol|powi|sk|gk|wbs)\b/, "Politik", "Politik", 1, "person.3.fill"],
-  [/wirtschaft|^(wi|wir|bwl|vwl|rw)\b/, "Wirtschaft", "Wirt.", 13, "eurosign.circle.fill"],
-  [/informatik|^(inf|if|info|it)\b/, "Informatik", "Info", 14, "desktopcomputer"],
-  [/ethik|philos|^(eth|et|pp)\b/, "Ethik", "Ethik", 11, "bubble.left.and.bubble.right.fill"],
+  [/politi|sozialk|civics|citizenship|^(pol|powi|sk|gk|wbs)\b/, "Politik", "Politik", 1, "person.3.fill"],
+  [/wirtschaft|econom|business|^(wi|wir|bwl|vwl|rw)\b/, "Wirtschaft", "Wirt.", 13, "eurosign.circle.fill"],
+  [/informatik|comput|^(cs|ict)\b|^(inf|if|info|it)\b/, "Informatik", "Info", 14, "desktopcomputer"],
+  [/ethik|ethics|philos|^(eth|et|pp)\b/, "Ethik", "Ethik", 11, "bubble.left.and.bubble.right.fill"],
   [/relig|^(rel|rk|rev|ev|kr|er)\b/, "Religion", "Reli", 11, "heart.fill"],
-  [/musik|^(mu|mus)\b/, "Musik", "Musik", 9, "music.note"],
-  [/kunst|^(bk|ku|kun|be)\b/, "Kunst", "Kunst", 9, "paintpalette.fill"],
-  [/sport|^(s|sp|spo|bsp)\b/, "Sport", "Sport", 12, "figure.run"],
+  [/musik|music|^(mu|mus)\b/, "Musik", "Musik", 9, "music.note"],
+  [/kunst|\bart\b|^(bk|ku|kun|be)\b/, "Kunst", "Kunst", 9, "paintpalette.fill"],
+  [/sport|physical ed|^(pe)\b|^(s|sp|spo|bsp)\b/, "Sport", "Sport", 12, "figure.run"],
   [/technik|werken|^(te|nwt|aes)\b/, "Technik", "Technik", 14, "hammer.fill"],
   [/psycho|^(psy|pu)\b/, "Psychologie", "Psycho", 9, "heart.fill"],
-  [/theater|^(dsp|th)\b/, "Theater", "Theater", 0, "theatermasks.fill"],
+  [/theater|theatre|drama|^(dsp|th)\b/, "Theater", "Theater", 0, "theatermasks.fill"],
 ];
 
 const TAGS = { cancel: "Entfällt", exam: "Klausur", room: "Neuer Raum", subst: "Geändert", shift: "Verlegt", add: "Zusatz", event: "Termin" };
@@ -65,16 +65,185 @@ const THEMES = {
   ozean: ["Ozean", "#0E7C9B", "#0A2A4A"],
   wald: ["Wald", "#2F7A56", "#0E2B25"],
   abendrot: ["Abendrot", "#E0564A", "#4A1D4F"],
+  glas: ["Glas", "#5B6475", "#2A303C"],
+  eigen: ["Eigenes", "#FF7A59", "#6A3DE8"],
 };
+// Glas: ab iOS 27.2 zeigt das Widget den Hintergrund durch, iOS legt seinen Glas-Effekt darüber
+const GLASS_FROM = 27.2;
+const SOUNDS = { default: "Standard", popup: "Pop", event: "Ereignis", complete: "Fertig", piano_success: "Klavier", none: "Lautlos" };
 
 const DEFAULT_SETTINGS = {
   school: null, person: null, demo: false, blocked: false, ready: false,
-  subjects: {}, teachers: {}, views: {}, push: { changes: true, evening: true, hour: 19 }, updates: true,
+  subjects: {}, teachers: {}, views: {}, updates: true, lang: "auto",
+  // Mitteilungen: Uhrzeiten als 1930 für 19:30, Ruhezeit von quietFrom bis quietTo, exams = Tage vorher (0 = aus)
+  push: { changes: true, evening: true, hour: 19, morning: false, morningAt: 630, exams: 2, homework: true, news: true, inbox: true, quiet: true, quietFrom: 2200, quietTo: 630, sound: "default", rich: true },
+  // Anpassungen: was die Widgets zeigen, eigene Designfarben, Akzentfarbe der App
+  look: { teacher: true, room: true, past: true, saturday: "auto", colors: ["#FF7A59", "#6A3DE8"], accent: "#FFC93C" },
+};
+
+// ---------- Sprachen ----------
+// Texte stehen im Code auf Deutsch. tr() sucht die Übersetzung, fehlt sie, bleibt es Deutsch.
+// Platzhalter in geschweiften Klammern: tr("in {n} Tagen", { n: 3 })
+// Neue Sprache: ein Objekt wie EN anlegen, in LANGS eintragen, fertig. Der Test prüft, dass nichts fehlt.
+const LANGS = { de: ["Deutsch", null], en: ["English", () => EN] };
+let LANG = "de", DICT = null;
+let DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+let MONTHS = ["Jan", "Feb", "März", "Apr", "Mai", "Juni", "Juli", "Aug", "Sep", "Okt", "Nov", "Dez"];
+const DATE_NAMES = {
+  de: [DAYS, MONTHS],
+  en: [["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], ["Jan", "Feb", "Mar", "Apr", "May", "June", "July", "Aug", "Sep", "Oct", "Nov", "Dec"]],
+};
+function tr(text, vars) {
+  let out = (DICT && DICT[text]) || text;
+  if (vars) out = out.replace(/\{(\w+)\}/g, (m, k) => k in vars ? vars[k] : m);
+  return out;
+}
+// "auto" folgt der Sprache des iPhones
+function setLang(choice) {
+  let lang = choice && LANGS[choice] ? choice : "de";
+  if (!choice || choice === "auto") {
+    const pref = (typeof Device !== "undefined" && Device.preferredLanguages ? Device.preferredLanguages() : []).concat([Device.language ? Device.language() : "de"]);
+    lang = pref.map(l => String(l).slice(0, 2).toLowerCase()).find(l => LANGS[l]) || "en";
+  }
+  LANG = lang;
+  DICT = LANGS[lang][1] ? LANGS[lang][1]() : null;
+  [DAYS, MONTHS] = DATE_NAMES[lang] || DATE_NAMES.en;
+}
+
+// ---------- English ----------
+// Schlüssel sind die deutschen Texte aus dem Code. Fehlt einer, zeigt Gong Deutsch, der Test meldet es.
+const EN = {
+  // Datum und Zeit
+  "Heute": "Today", "Morgen": "Tomorrow", "heute": "today", "morgen": "tomorrow", "in {n} Tagen": "in {n} days", "am {d}": "on {d}",
+  "1 Tag": "1 day", "{n} Tage": "{n} days", "Tage": "days", "{m} Min.": "{m} min", "{h} Std.": "{h} h", "bis": "to", "KW {n}": "Week {n}",
+  "{a} bis {b}": "{a} to {b}", "bis {t}": "until {t}", "bis {d}": "until {d}", "in {d}": "in {d}", "{d} ab {t}": "{d} from {t}",
+  // Ansichten, Designs, Markierungen
+  "Jetzt": "Now", "Tag": "Day", "Woche": "Week", "Countdown": "Countdown", "Ausfälle": "Cancelled", "Klausuren": "Exams",
+  "Automatisch": "Automatic", "Hell": "Light", "Dunkel": "Dark", "Schwarz": "Black", "Mitternacht": "Midnight", "Ozean": "Ocean", "Wald": "Forest", "Abendrot": "Sunset", "Glas": "Glass", "Eigenes": "Custom",
+  "Entfällt": "Cancelled", "Klausur": "Exam", "Neuer Raum": "New room", "Geändert": "Changed", "Verlegt": "Moved", "Zusatz": "Extra", "Termin": "Event",
+  "Standard": "Default", "Pop": "Pop", "Ereignis": "Event", "Fertig": "Done", "Klavier": "Piano", "Lautlos": "Silent",
+  "Klein": "Small", "Mittel": "Medium", "Groß": "Large", "Immer": "Always", "Nie": "Never",
+  "1 Ausfall": "1 cancellation", "{n} Ausfälle": "{n} cancellations", "Stunde": "lesson", "Stunden": "lessons",
+  // Fächer
+  "Chemie Labor": "Chemistry Lab", "Labor": "Lab", "IT-Hardware": "IT Hardware", "IT-HW": "IT-HW", "IT-Software": "IT Software", "IT-SW": "IT-SW", "GGK": "GGK",
+  "Deutsch": "German", "Mathe": "Maths", "Englisch": "English", "Französisch": "French", "Franz.": "French", "Latein": "Latin", "Spanisch": "Spanish",
+  "Chemie": "Chemistry", "Physik": "Physics", "Biologie": "Biology", "Bio": "Bio", "Geschichte": "History", "Gesch.": "History", "Geographie": "Geography", "Geo": "Geo",
+  "Politik": "Politics", "Wirtschaft": "Economics", "Wirt.": "Econ", "Informatik": "Computing", "Info": "Computing", "Ethik": "Ethics", "Religion": "Religion", "Reli": "RE",
+  "Musik": "Music", "Kunst": "Art", "Sport": "PE", "Technik": "Technology", "Psychologie": "Psychology", "Psycho": "Psych", "Theater": "Drama",
+  // Widgets
+  "Stand {t}": "As of {t}", "Gleich, in {m} Min.": "Soon, in {m} min", "noch {m} Min.": "{m} min left", "Schluss": "Done for the day", "Danach Schluss": "Then you're done",
+  "entfällt": "cancelled", "frei": "free", "Ferien": "Holidays", "Raum neu": "New room", "bis Schluss": "until done", "bis Beginn": "until start", "Frei": "Free",
+  "Wochenende": "Weekend", "Keine Klausur": "No exams", "Alles normal": "All normal", "nichts eingetragen": "nothing scheduled", "nächste 2 Wochen": "next 2 weeks",
+  "Änderungen": "Changes", "Ausfälle und Änderungen": "Cancellations and changes", "Sonst nichts in den nächsten 8 Wochen": "Nothing else in the next 8 weeks",
+  "Nächste Klausur": "Next exam", "Dann {n}": "Then {n}", "Klausur {n}": "{n} exam", "{n} entfällt": "{n} cancelled",
+  "Öffne Gong in Scriptable, um es einzurichten": "Open Gong in Scriptable to set it up", "Anmeldung abgelehnt. Öffne Gong und melde dich neu an": "Login rejected. Open Gong and sign in again",
+  "WebUntis ist gerade nicht erreichbar": "WebUntis can't be reached right now", "Kein Unterricht eingetragen": "No lessons scheduled",
+  // Mitteilungen
+  "{n} in {r}": "{n} in {r}", "{n} verlegt auf {t}": "{n} moved to {t}", "{n} zusätzlich": "{n} added", "{n} geändert": "{n} changed",
+  "1 Änderung": "1 change", "{n} Änderungen": "{n} changes", "Plan ansehen": "View plan", "Es ist kein Unterricht mehr eingetragen.": "No lessons are scheduled any more.",
+  "{d}: doch Unterricht": "{d}: lesson is back on", "{t} {n} findet statt.": "{t} {n} is happening.", "Neue Hausaufgabe: {n}": "New homework: {n}", "Alle Hausaufgaben": "All homework",
+  "Nachricht der Schule": "Message from school", "Nachricht von {n}": "Message from {n}", "Neue Nachricht": "New message", "Hausaufgaben: {l}": "Homework: {l}",
+  "{d} {a} bis {b}": "{d} {a} to {b}", "{n} entfällt heute": "{n} cancelled today", "Alles nach Plan.": "Everything as planned.", "Klausur {n} um {t}": "{n} exam at {t}",
+  "Heute {a} bis {b}, zuerst {n}": "Today {a} to {b}, first {n}", "Klausur {n} {w}": "{n} exam {w}", "Hausaufgaben": "Homework", "Nachrichten der Schule": "School messages",
+  "Posteingang": "Inbox", "Nichts eingetragen": "Nothing scheduled", "Gong ist bereit": "Gong is ready",
+  "So sehen deine Mitteilungen aus. Halte sie gedrückt für die Gong-Ansicht.": "This is what your notifications look like. Press and hold for the Gong view.",
+  // Siri
+  "Was ist meine nächste Stunde?": "What's my next lesson?", "Nächste Stunde": "Next lesson", "Wie sieht mein Tag aus?": "What does my day look like?", "Mein Tag": "My day",
+  "Was habe ich morgen?": "What do I have tomorrow?", "Morgen in der Schule": "School tomorrow", "Wann habe ich Schluss?": "When am I done?", "Wann ist Schluss": "When am I done",
+  "Fällt etwas aus?": "Is anything cancelled?", "Fällt was aus": "Anything cancelled", "Wann ist die nächste Klausur?": "When is my next exam?", "Was habe ich auf?": "What homework do I have?", "Meine Hausaufgaben": "My homework",
+  " in {r}": " in {r}", "{d} sind Ferien: {n}.": "{d} is a holiday: {n}.", "{d} ist kein Unterricht.": "{d} there are no lessons.", "{d} von {a} bis {b}: {l}.": "{d} from {a} to {b}: {l}.",
+  "Es entfällt {l}.": "Cancelled: {l}.", "Gong ist noch nicht eingerichtet. Öffne Gong in Scriptable.": "Gong isn't set up yet. Open Gong in Scriptable.",
+  "Noch {d}, dann hast du um {t} Schluss.": "{d} to go, you're done at {t}.", "Heute ist schon Schluss. {d} geht es um {t} los.": "You're done for today. {d} you start at {t}.",
+  "Heute ist kein Unterricht.": "There are no lessons today.", "In den nächsten zwei Wochen fällt nichts aus.": "Nothing is cancelled in the next two weeks.", "Es entfällt: {l}.": "Cancelled: {l}.",
+  "{n} {d} um {t}": "{n} {d} at {t}", "Und {n} weitere.": "And {n} more.", "Klausur {n} {d} um {t}.": "{n} exam {d} at {t}.", "Das ist {w}.": "That's {w}.",
+  "In den nächsten Wochen ist keine Klausur eingetragen.": "No exams are scheduled for the next few weeks.", "Du hast keine offenen Hausaufgaben.": "You have no open homework.",
+  "{n} bis {d}: {x}": "{n} due {d}: {x}", "Es ist kein Unterricht eingetragen.": "No lessons are scheduled.", "Gerade hast du {n}{r} bis {e}.": "You have {n}{r} until {e}.",
+  "Danach {n} um {t}{r}.": "Then {n} at {t}{r}.", "Danach hast du Schluss.": "Then you're done.", "{d} um {t}: {n}{r}.": "{d} at {t}: {n}{r}.",
+  // Untis
+  "Kein persönlicher Stundenplan gefunden": "No personal timetable found", "Untis hat keinen Stundenplan geschickt": "Untis didn't send a timetable",
+  "Buch S. 84, Aufgaben 3 bis 6": "Book p. 84, exercises 3 to 6", "Vokabeln Unit 4 lernen": "Learn vocabulary for unit 4", "Erörterung fertig schreiben": "Finish the essay",
+  "Wandertag": "School trip", "Am Freitag ist Wandertag. Treffpunkt 8:00 am Haupteingang.": "School trip on Friday. Meet at 8:00 at the main entrance.",
+  "Elternsprechtag": "Parents' evening", "Die Anmeldung für den Elternsprechtag ist jetzt offen.": "Booking for parents' evening is now open.",
+  "Krankheit": "Illness", "entschuldigt": "excused", "Arzttermin": "Doctor's appointment", "offen": "open",
+  // App
+  "Weiter geht es {d} um {t}": "Back {d} at {t}", "Beginn in {d}": "Starts in {d}", "Schluss in {d}": "Done in {d}",
+  "Benutzername oder Passwort stimmt nicht.": "Wrong username or password.", "Diese Schule kennt der Untis-Server nicht. Prüfe die Adresse.": "The Untis server doesn't know this school. Check the address.",
+  "Keine Verbindung zu WebUntis. Prüfe dein Internet und versuch es noch mal.": "Can't reach WebUntis. Check your connection and try again.",
+  "Das ist keine WebUntis-Adresse. Sie sieht etwa so aus: schule.webuntis.com": "That's not a WebUntis address. It looks like this: school.webuntis.com",
+  "Unbekannter Server.": "Unknown server.", "Unbekannte Aktion": "Unknown action", "Gong wurde unterbrochen": "Gong was interrupted",
+  "Starte das Script noch mal. Passiert es wieder, melde diesen Text bitte auf GitHub:": "Run the script again. If it happens again, please report this text on GitHub:",
+  "Das Update kam nicht vollständig an. Versuch es später noch mal.": "The update didn't download completely. Try again later.", "Du hast schon die neueste Version.": "You already have the latest version.",
+  "Zurück": "Back", "Dein Untis-Stundenplan auf dem Home-Bildschirm. Mit Ausfällen, Klausuren und Countdown bis Schluss.": "Your Untis timetable on your Home Screen. With cancellations, exams and a countdown to the end of the day.",
+  "Einrichten": "Set up", "Erst mal mit Beispieldaten ansehen": "Try it with sample data first", "Einen Moment": "One moment", "Auf welche Schule gehst du?": "Which school do you go to?",
+  "Such nach Name oder Ort.": "Search by name or town.", "z. B. Goethe-Gymnasium": "e.g. Goethe-Gymnasium", "Schule suchen": "Search schools", "Adresse stattdessen eingeben": "Enter the address instead",
+  "Noch etwas genauer, mindestens 3 Buchstaben.": "A bit more, at least 3 letters.", "Suche …": "Searching …", "Du kannst auch die Adresse eingeben.": "You can also enter the address.",
+  "Zu viele Treffer. Gib noch den Ort dazu ein.": "Too many results. Add the town.", "Nichts gefunden. Versuch es nur mit dem Ort oder gib die Adresse ein.": "Nothing found. Try just the town or enter the address.",
+  "Adresse eingeben": "Enter address", "Öffne WebUntis im Browser und kopier die Adresse hierher.": "Open WebUntis in your browser and copy the address here.", "Adresse": "Address", "Weiter": "Continue",
+  "Melde dich an": "Sign in", "Mit den gleichen Daten wie bei WebUntis.": "With the same details as on WebUntis.", "Benutzername": "Username", "Passwort": "Password", "Passwort anzeigen": "Show password",
+  "Dein Passwort bleibt im Schlüsselbund dieses iPhones. Gong schickt es nur an {s}.": "Your password stays in this iPhone's keychain. Gong only sends it to {s}.",
+  "Anmelden": "Sign in", "Gib Benutzername und Passwort ein.": "Enter your username and password.", "Hole deinen Stundenplan": "Getting your timetable", "Das dauert beim ersten Mal ein paar Sekunden.": "The first time takes a few seconds.",
+  "Angemeldet": "Signed in", "Deine Fächer": "Your subjects", "Noch keine Fächer": "No subjects yet",
+  "Gong hat Namen, Farben und Symbole vorgeschlagen. Tippe auf ein Fach, um es zu ändern.": "Gong suggested names, colours and symbols. Tap a subject to change it.",
+  "In deinem Plan steht gerade nichts. Sobald Stunden eingetragen sind, tauchen sie hier auf.": "Your timetable is empty right now. Lessons show up here once they're scheduled.",
+  "Passt so": "Looks good", "Fach": "Subject", "Name": "Name", "Kurz, für kleine Widgets": "Short, for small widgets", "Kurzname": "Short name", "Farbe {n}": "Colour {n}", "Symbol {n}": "Symbol {n}",
+  "Speichern": "Save", "Vorschlag wiederherstellen": "Restore suggestion", "Früher": "Earlier", "Später": "Later", "1 Tag vorher": "1 day before", "{n} Tage vorher": "{n} days before", "Aus": "Off",
+  "Sobald Gong etwas Neues entdeckt": "As soon as Gong spots something new", "Erinnerung am Vorabend": "Reminder the evening before",
+  "Nur wenn am nächsten Schultag etwas anders ist oder Hausaufgaben anstehen": "Only when the next school day is different or homework is due", "Uhrzeit": "Time",
+  "Übersicht am Morgen": "Morning overview", "Jeden Schultag: wann es losgeht, was ausfällt, was ansteht": "Every school day: when you start, what's cancelled, what's coming up",
+  "Klausur-Erinnerung": "Exam reminder", "Aus Untis": "From Untis", "Neue Hausaufgaben": "New homework", "Die Nachrichten des Tages aus WebUntis": "Messages of the day from WebUntis",
+  "Neue Nachrichten an dich": "New messages to you", "Ruhezeit": "Quiet hours", "Nachts nicht stören": "Don't disturb at night", "Mitteilungen kommen dann erst am Ende der Ruhezeit": "Notifications arrive when quiet hours end",
+  "Von": "From", "Bis": "To", "Ton": "Sound", "Aussehen": "Appearance", "Gong-Ansicht beim Gedrückthalten": "Gong view on press and hold", "Zeigt Logo und Tagesplan direkt in der Mitteilung": "Shows the logo and day plan right in the notification",
+  "Morgen: 1 Änderung": "Tomorrow: 1 change", "jetzt": "now", "08:00 Mathe entfällt": "08:00 Maths cancelled", "Weißt du Bescheid, bevor du losfährst?": "Know before you leave?",
+  "Gong meldet sich nur, wenn sich wirklich etwas ändert.": "Gong only notifies you when something actually changes.", "Mehr Arten, Ruhezeit und Töne findest du später im Tab Mitteilungen.": "More types, quiet hours and sounds are in the Notifications tab later.",
+  "Mitteilungen erlauben": "Allow notifications", "Weiter ohne Mitteilungen": "Continue without notifications", "Mitteilungen": "Notifications",
+  "Gong meldet sich, wenn sich in deinem Plan etwas ändert, und erinnert dich an das, was ansteht.": "Gong lets you know when your timetable changes and reminds you of what's coming up.",
+  "Links steht immer das Symbol von Scriptable, das legt iOS fest. Halte eine Mitteilung gedrückt, dann zeigt Gong sie mit Logo und Plan. Tippen öffnet den passenden Tag.": "The icon on the left is always Scriptable's, iOS decides that. Press and hold a notification and Gong shows it with its logo and your plan. Tapping opens the right day.",
+  "Stundenplan": "Timetable", "Test-Mitteilung schicken": "Send a test notification", "Mitteilung ist unterwegs": "Notification is on its way",
+  "So legst du eine Frage an": "How to add a question", "Öffne die App Kurzbefehle und tippe auf +.": "Open the Shortcuts app and tap +.", "Füge „Run Script“ von Scriptable hinzu und wähle Gong.": "Add “Run Script” from Scriptable and choose Gong.",
+  "Trag bei Parameter das Wort aus der Liste ein, zum Beispiel {c}.": "Enter the word from the list as the parameter, for example {c}.",
+  "Nenn den Kurzbefehl wie die Frage, zum Beispiel „Nächste Stunde“. Dann reicht: „Hey Siri, Nächste Stunde“.": "Name the shortcut like the question, for example “Next lesson”. Then just say: “Hey Siri, Next lesson”.",
+  "Kurzbefehle öffnen": "Open Shortcuts", "Frag Siri nach deinem Plan": "Ask Siri about your timetable",
+  "Mit Kurzbefehlen beantwortet Gong Fragen, auch auf der Apple Watch und im Auto. Das geht jederzeit später unter Mehr.": "With Shortcuts, Gong answers questions, on Apple Watch and in the car too. You can do this any time later under More.",
+  "Mehr": "More", "Mit Kurzbefehlen beantwortet Gong Fragen, auch auf der Apple Watch und im Auto.": "With Shortcuts, Gong answers questions, on Apple Watch and in the car too.",
+  "Größe": "Size", "Design": "Theme", "Ab iOS {v} wird das Widget durchsichtig und iOS legt seinen Glas-Effekt darüber. Vorher siehst du einen dunklen Verlauf.": "From iOS {v} the widget becomes see-through and iOS adds its glass effect. Before that you see a dark gradient.",
+  "Oben": "Top", "Unten": "Bottom", "Aktiv für {s}": "Active for {s}", "{v} für {s} verwenden": "Use {v} for {s}", "Gespeichert für {s}": "Saved for {s}",
+  "Halte deinen Home-Bildschirm gedrückt, tippe oben auf „Bearbeiten“ und dann auf „Widget hinzufügen“.": "Press and hold your Home Screen, tap “Edit” at the top, then “Add Widget”.",
+  "Such nach Scriptable und wähle eine Größe.": "Search for Scriptable and pick a size.", "Halte das neue Widget gedrückt, tippe auf „Widget bearbeiten“ und wähle bei Script „Gong“.": "Press and hold the new widget, tap “Edit Widget” and choose “Gong” as the script.",
+  "Such dir deinen Look aus": "Pick your look", "Wisch durch die Ansichten. Jede Größe kann anders aussehen.": "Swipe through the views. Each size can look different.",
+  "Fast geschafft": "Almost done", "Jetzt noch das Widget auf den Home-Bildschirm legen:": "Now put the widget on your Home Screen:", "Zu meinem Stundenplan": "Go to my timetable",
+  "Bereiche": "Sections", "Erledigt": "Done", "Noch kein Plan": "No timetable yet", "Sobald deine Schule Stunden einträgt, stehen sie hier.": "Lessons show up here once your school adds them.",
+  "Aktualisieren": "Refresh", "Gong {v} ist da": "Gong {v} is here", "Ansehen": "View", "Das sind Beispieldaten.": "This is sample data.", "Kein Unterricht": "No lessons",
+  "Genieß die freie Zeit.": "Enjoy the time off.", "Für diesen Tag steht nichts im Plan.": "Nothing is scheduled for this day.", "Hausaufgaben für diesen Tag": "Homework due this day",
+  "Noch nicht geladen": "Not loaded yet", "Aktualisiert": "Refreshed", "Noch nichts geladen": "Nothing loaded yet",
+  "Zieh im Plan einmal Aktualisieren. Manche Schulen schalten das in WebUntis nicht frei.": "Tap Refresh in the plan once. Some schools don't enable this in WebUntis.",
+  "Alles erledigt.": "All done.", "Erledigt und vorbei": "Done and past", "Keine Hausaufgaben": "No homework", "In WebUntis ist gerade nichts eingetragen.": "Nothing is entered in WebUntis right now.",
+  "Ungelesen": "Unread", "Nachrichten": "Messages", "Nachrichten des Tages": "Messages of the day", "Ganze Nachrichten und Antworten gibt es in der Untis-App.": "Full messages and replies are in the Untis app.",
+  "Keine Nachrichten": "No messages", "Heute gibt es nichts Neues von der Schule.": "Nothing new from school today.", "Abwesenheiten": "Absences", "nicht entschuldigt": "not excused",
+  "Stunden, ungefähr": "lessons, roughly", "Abwesend": "Absent", "Keine Abwesenheiten": "No absences", "In diesem Schuljahr ist nichts eingetragen.": "Nothing recorded this school year.",
+  "Plan": "Plan", "Schule": "School", "Widgets": "Widgets", "Bereich": "Section", "Was die Widgets zeigen": "What widgets show", "Raum": "Room", "Lehrkraft": "Teacher",
+  "Vergangene Stunden": "Past lessons", "In der Tagesansicht": "In the day view", "Samstag in der Woche": "Saturday in the week", "Hinzufügen": "Add",
+  "Mehrere Ansichten gleichzeitig": "Several views at once", "Schreib bei „Widget bearbeiten“ ins Feld Parameter, was genau dieses Widget zeigen soll. Für deine Auswahl:": "Under “Edit Widget”, type into Parameter what this widget should show. For your choice:",
+  "Fächer": "Subjects", "Tippe auf ein Fach für Name, Farbe und Symbol.": "Tap a subject for its name, colour and symbol.", "Lehrkräfte": "Teachers",
+  "Gib den Kürzeln Namen, dann stehen sie auch in den Widgets.": "Give the initials names and they show in your widgets too.", "Name für {c}": "Name for {c}",
+  "Konto": "Account", "Beispieldaten": "Sample data", "Kein Konto verbunden": "No account connected", "Ändern": "Change", "Anpassen": "Customise",
+  "Fächer und Lehrkräfte": "Subjects and teachers", "Namen, Farben und Symbole": "Names, colours and symbols", "Frag nach deiner nächsten Stunde": "Ask about your next lesson",
+  "Sprache": "Language", "Farbe der App": "App colour", "Pünktlich am Morgen": "On time in the morning",
+  "iOS entscheidet selbst, wann Widgets neu laden. Mit einer Automation prüft Gong den Plan zu einer festen Zeit:": "iOS decides when widgets reload. With an automation, Gong checks your plan at a fixed time:",
+  "Öffne die App Kurzbefehle und tippe auf „Automation“.": "Open the Shortcuts app and tap “Automation”.", "Wähle „Tageszeit“, zum Beispiel 6:30, und „Sofort ausführen“.": "Choose “Time of Day”, for example 6:30, and “Run Immediately”.",
+  "Füge „Run Script“ von Scriptable hinzu, wähle Gong und trage als Parameter {c} ein.": "Add “Run Script” from Scriptable, choose Gong and enter {c} as the parameter.",
+  "Updates": "Updates", "Version {v} ist verfügbar": "Version {v} is available", "Du hast die neueste Version": "You have the latest version", "Nach Updates suchen": "Check for updates",
+  "Automatisch nachsehen": "Check automatically", "Fragt höchstens zweimal am Tag bei GitHub nach": "Asks GitHub at most twice a day", "Datenschutz": "Privacy",
+  "Gong hat keinen Server. Dein Login liegt im Schlüsselbund, dein Plan nur auf diesem iPhone. Dein Plan und dein Login gehen ausschließlich an WebUntis. Für Updates fragt Gong bei GitHub nach der neuesten Versionsnummer, ohne Daten von dir mitzuschicken.": "Gong has no server. Your login is in the keychain and your plan only on this iPhone. Your plan and login only go to WebUntis. For updates, Gong asks GitHub for the latest version number without sending any of your data.",
+  "Problem melden": "Report a problem", "Gong auf GitHub": "Gong on GitHub", "Beispieldaten löschen": "Delete sample data", "Abmelden und alles löschen": "Sign out and delete everything",
+  "Gong {v}. Inoffiziell, nicht mit der Untis GmbH verbunden.": "Gong {v}. Unofficial, not affiliated with Untis GmbH.", "Wirklich alles löschen?": "Really delete everything?",
+  "Login, Fächer, Designs und der gespeicherte Plan werden von diesem iPhone entfernt.": "Your login, subjects, themes and saved plan are removed from this iPhone.", "Alles löschen": "Delete everything", "Abbrechen": "Cancel",
+  "Du hast {v}. Deine Einstellungen und dein Login bleiben erhalten.": "You have {v}. Your settings and login are kept.", "Jetzt installieren": "Install now", "Alle Änderungen ansehen": "See all changes",
+  "Lädt …": "Loading …", "Noch mal versuchen": "Try again", "Installiert": "Installed",
+  "Schließ Gong und öffne es neu, dann läuft Version {v}. Deine Widgets nehmen sie beim nächsten Laden von selbst.": "Close Gong and open it again to run version {v}. Your widgets pick it up on their next reload.",
+  "WebUntis hat die Anmeldung abgelehnt. Hast du dein Passwort geändert?": "WebUntis rejected the login. Did you change your password?",
 };
 
 // ---------- Datum ----------
-const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
-const MONTHS = ["Jan", "Feb", "März", "Apr", "Mai", "Juni", "Juli", "Aug", "Sep", "Okt", "Nov", "Dez"];
 const toInt = d => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
 const toDate = (i, t = 1200) => new Date(Math.floor(i / 10000), Math.floor(i / 100) % 100 - 1, i % 100, Math.floor(t / 100), t % 100);
 const addDays = (i, n) => { const d = toDate(i); d.setDate(d.getDate() + n); return toInt(d); };
@@ -90,32 +259,44 @@ function isoWeek(i) {
   const first = new Date(d.getFullYear(), 0, 4, 12);
   return 1 + Math.round(((d - first) / 864e5 - 3 + (first.getDay() + 6) % 7) / 7);
 }
-const dayName = i => `${DAYS[weekday(i)]}, ${i % 100}. ${MONTHS[Math.floor(i / 100) % 100 - 1]}`;
+const dayName = i => LANG === "de" ? `${DAYS[weekday(i)]}, ${i % 100}. ${MONTHS[Math.floor(i / 100) % 100 - 1]}` : `${DAYS[weekday(i)]}, ${MONTHS[Math.floor(i / 100) % 100 - 1]} ${i % 100}`;
+const shortDate = i => LANG === "de" ? `${i % 100}.${Math.floor(i / 100) % 100}.` : `${Math.floor(i / 100) % 100}/${i % 100}`;
 function dayLabel(i, today) {
   const n = dayDiff(today, i);
-  return n === 0 ? "Heute" : n === 1 ? "Morgen" : dayName(i);
+  return n === 0 ? tr("Heute") : n === 1 ? tr("Morgen") : dayName(i);
 }
-const inDays = n => n === 0 ? "heute" : n === 1 ? "morgen" : `in ${n} Tagen`;
-const duration = m => m < 60 ? `${m} Min.` : `${Math.floor(m / 60)} Std.${m % 60 ? ` ${m % 60} Min.` : ""}`;
+const inDays = n => n === 0 ? tr("heute") : n === 1 ? tr("morgen") : tr("in {n} Tagen", { n });
+const days = n => n === 1 ? tr("1 Tag") : tr("{n} Tage", { n });
+const duration = m => m < 60 ? tr("{m} Min.", { m }) : tr("{h} Std.", { h: Math.floor(m / 60) }) + (m % 60 ? " " + tr("{m} Min.", { m: m % 60 }) : "");
 const clip = (str, n) => str.length > n ? str.slice(0, n - 1).trim() + "…" : str;
 const details = (...l) => l.filter(Boolean).join(" · ");
-const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const plural = (n, one, many) => `${n} ${n === 1 ? tr(one) : tr(many)}`;
 
 // ---------- Speicher ----------
 // Login liegt im iOS-Schlüsselbund, Einstellungen und geladener Plan als Dateien nur auf diesem Gerät
 const KEY_USER = "gong-user", KEY_PASS = "gong-pass";
 const fm = FileManager.local();
 const file = name => fm.joinPath(fm.documentsDirectory(), name);
-const FILES = { settings: file("gong-settings.json"), cache: file("gong-cache.json") };
+const FILES = { settings: file("gong-settings.json"), cache: file("gong-cache.json"), extra: file("gong-extra.json") };
 function readJSON(path, fallback) {
   try { if (fm.fileExists(path)) return { ...fallback, ...JSON.parse(fm.readString(path)) }; } catch (e) { console.warn(String(e)); }
   return { ...fallback };
 }
 const emptyCache = () => ({ weeks: {}, names: {}, holidays: [], seen: null, full: {}, ok: 0, holidaysAt: 0 });
-let S = readJSON(FILES.settings, JSON.parse(JSON.stringify(DEFAULT_SETTINGS)));
+// Hausaufgaben, Nachrichten und Abwesenheiten liegen getrennt, damit der Plan-Cache klein bleibt
+const emptyExtra = () => ({ homework: [], news: [], inbox: [], absences: [], at: {}, seen: null });
+const defaults = () => JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+function loadSettings() {
+  const s = readJSON(FILES.settings, defaults()), d = defaults();
+  for (const k of ["push", "look"]) s[k] = { ...d[k], ...(s[k] || {}) };
+  return s;
+}
+let S = loadSettings();
 let store = readJSON(FILES.cache, emptyCache());
+let extra = readJSON(FILES.extra, emptyExtra());
+setLang(S.lang);
 const saveSettings = () => fm.writeString(FILES.settings, JSON.stringify(S));
-const saveCache = () => fm.writeString(FILES.cache, JSON.stringify(store));
+const saveCache = () => { fm.writeString(FILES.cache, JSON.stringify(store)); fm.writeString(FILES.extra, JSON.stringify(extra)); };
 const hasLogin = () => S.demo || (Keychain.contains(KEY_USER) && Keychain.contains(KEY_PASS) && !!S.school);
 
 // ---------- WebUntis ----------
@@ -171,22 +352,25 @@ async function login(user, pass) {
   return { sid, ...person };
 }
 // Für Eltern und Schulen ohne JSON-RPC: eigene oder erste Kinder-ID aus den App-Daten lesen
-async function whoAmI(sid) {
+// Manche Schnittstellen wollen zusätzlich einen Token, den es für die laufende Sitzung gibt
+async function bearer(sid) {
   const r = new Request(`${base()}/api/token/new`);
   r.timeoutInterval = 15;
   r.headers = { Cookie: cookie(sid) };
-  const token = await r.loadString();
-  const d = await get(`${base()}/api/rest/view/v1/app/data`, { Cookie: cookie(sid), Authorization: `Bearer ${token}` });
+  return await r.loadString();
+}
+async function whoAmI(sid) {
+  const d = await get(`${base()}/api/rest/view/v1/app/data`, { Cookie: cookie(sid), Authorization: `Bearer ${await bearer(sid)}` });
   const u = d.user || {}, child = (u.students || [])[0];
   if (child && child.id) return { id: child.id, type: 5 };
   if (u.person && u.person.id) return { id: u.person.id, type: (u.roles || []).includes("TEACHER") ? 2 : 5 };
-  throw new Error("Kein persönlicher Stundenplan gefunden");
+  throw new Error(tr("Kein persönlicher Stundenplan gefunden"));
 }
 
 async function fetchWeek(session, mon) {
   const j = await get(`${base()}/api/public/timetable/weekly/data?elementType=${session.type}&elementId=${session.id}&date=${iso(mon)}&formatId=1`, { Cookie: cookie(session.sid) });
   const data = j && j.data && j.data.result && j.data.result.data;
-  if (!data || !data.elementPeriods) throw new Error("Untis hat keinen Stundenplan geschickt");
+  if (!data || !data.elementPeriods) throw new Error(tr("Untis hat keinen Stundenplan geschickt"));
   return parseWeek(data, session.id);
 }
 
@@ -237,8 +421,49 @@ async function update(today, all, ready) {
     } catch (e) {}
     store.holidaysAt = stamp;
   }
+  if (session) await fetchExtras(session, today, all);
+  else if (S.demo && all) extra = { ...demoExtras(today), seen: extra.seen };
   store.ok = stamp;
   if (session) { try { await rpc("logout", {}, session.sid); } catch (e) {} }
+}
+
+// ---------- Mehr aus Untis ----------
+// Hausaufgaben, Nachrichten des Tages, Posteingang und Abwesenheiten. Jede Abfrage darf scheitern,
+// denn nicht jede Schule schaltet alles frei. Dann bleibt der letzte Stand.
+const strip = html => String(html || "").replace(/<br\s*\/?>|<\/p>|<\/li>/gi, "\n").replace(/<[^>]+>/g, "")
+  .replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&")
+  .replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+const EXTRA_EVERY = { homework: 30 * 60e3, news: 30 * 60e3, inbox: 30 * 60e3, absences: 12 * 36e5 };
+function parseHomework(d) {
+  if (!d || !Array.isArray(d.homeworks)) return [];
+  const lessons = {};
+  for (const l of d.lessons || []) lessons[l.id] = l;
+  return d.homeworks.filter(h => h && h.dueDate).map(h => ({
+    id: h.id, date: h.date || 0, due: h.dueDate, subj: String((lessons[h.lessonId] || {}).subject || ""),
+    text: clip(strip(h.text), 400), remark: clip(strip(h.remark), 200), done: !!h.completed,
+  })).sort((a, b) => a.due - b.due).slice(0, 40);
+}
+const parseNews = d => ((d && d.messagesOfDay) || []).slice(0, 10).map(m => ({ id: m.id, subject: clip(strip(m.subject), 80), text: clip(strip(m.text), 600) }));
+const parseInbox = d => ((d && d.incomingMessages) || []).slice(0, 20).map(m => ({
+  id: m.id, subject: clip(strip(m.subject), 80), preview: clip(strip(m.contentPreview), 200), from: (m.sender && m.sender.displayName) || "", at: String(m.sentDateTime || ""), read: !!m.isMessageRead,
+}));
+const parseAbsences = d => ((d && d.absences) || []).map(a => ({
+  a: a.startDate, b: a.endDate, s: a.startTime, e: a.endTime, reason: clip(strip(a.reason), 40), text: clip(strip(a.text), 120), ok: !!a.isExcused, status: clip(strip(a.excuseStatus), 30),
+})).sort((x, y) => y.a - x.a || y.s - x.s).slice(0, 60);
+
+async function fetchExtras(session, today, all) {
+  const h = { Cookie: cookie(session.sid) }, now = Date.now();
+  const jobs = {
+    homework: async () => { extra.homework = parseHomework((await get(`${base()}/api/homeworks/lessons?startDate=${addDays(today, -7)}&endDate=${addDays(today, 28)}`, h)).data); },
+    news: async () => { extra.news = parseNews((await get(`${base()}/api/public/news/newsWidgetData?date=${today}`, h)).data); },
+    inbox: async () => { extra.inbox = parseInbox(await get(`${base()}/api/rest/view/v1/messages`, { ...h, Authorization: `Bearer ${await bearer(session.sid)}` })); },
+    absences: async () => {
+      if (session.type !== 5) return;
+      extra.absences = parseAbsences((await get(`${base()}/api/classreg/absences/students?startDate=${addDays(today, -300)}&endDate=${today}&studentId=${session.id}&excuseStatusId=-1`, h)).data);
+    },
+  };
+  await Promise.all(Object.entries(jobs).filter(([k]) => all || now - (extra.at[k] || 0) > EXTRA_EVERY[k])
+    .map(([k, run]) => run().then(() => { extra.at[k] = now; }, e => console.warn(`${k}: ${e}`))));
 }
 
 // ---------- Demo ----------
@@ -272,7 +497,29 @@ function demoWeek(mon, cur) {
   }
   return { elementPeriods: { 1: out }, elements };
 }
-const demoHolidays = cur => [{ startDate: addDays(cur, 19), endDate: addDays(cur, 34), longName: "Ferien" }];
+const demoHolidays = cur => [{ startDate: addDays(cur, 19), endDate: addDays(cur, 34), longName: tr("Ferien") }];
+function demoExtras(today) {
+  const day = n => nextSchoolDayFrom(today, n), t = Date.now();
+  return {
+    homework: [
+      { id: 1, date: addDays(today, -2), due: day(1), subj: "M", text: tr("Buch S. 84, Aufgaben 3 bis 6"), remark: "", done: false },
+      { id: 2, date: addDays(today, -1), due: day(3), subj: "E", text: tr("Vokabeln Unit 4 lernen"), remark: "", done: false },
+      { id: 3, date: addDays(today, -6), due: addDays(today, -1), subj: "D", text: tr("Erörterung fertig schreiben"), remark: "", done: true },
+    ],
+    news: [{ id: 1, subject: tr("Wandertag"), text: tr("Am Freitag ist Wandertag. Treffpunkt 8:00 am Haupteingang.") }],
+    inbox: [{ id: 1, subject: tr("Elternsprechtag"), preview: tr("Die Anmeldung für den Elternsprechtag ist jetzt offen."), from: "Sekretariat", at: new Date(t - 36e5).toISOString(), read: false }],
+    absences: [
+      { a: addDays(today, -23), b: addDays(today, -23), s: 800, e: 1305, reason: tr("Krankheit"), text: "", ok: true, status: tr("entschuldigt") },
+      { a: addDays(today, -9), b: addDays(today, -9), s: 950, e: 1120, reason: tr("Arzttermin"), text: "", ok: false, status: tr("offen") },
+    ],
+    at: {},
+  };
+}
+// Werktag in n Schultagen ohne Wochenende, nur für Beispieldaten
+function nextSchoolDayFrom(d, n) {
+  while (n > 0) { d = addDays(d, 1); if (weekday(d) % 6) n--; }
+  return d;
+}
 
 // ---------- Fächer ----------
 function guessSubject(code) {
@@ -288,9 +535,10 @@ function subject(p) {
     const name = p.text || "Termin";
     return { name: clip(name, 22), short: clip(name.split(/[ -]/)[0], 9), color: 8, icon: "star.fill" };
   }
-  return { ...guessSubject(p.subj), ...(S.subjects[p.subj] || {}) };
+  const guess = guessSubject(p.subj);
+  return { ...guess, name: tr(guess.name), short: tr(guess.short), ...(S.subjects[p.subj] || {}) };
 }
-const teacher = p => p.teacher.split(", ").map(t => S.teachers[t] || t).join(", ");
+const teacher = p => (p.teacher || "").split(", ").map(t => S.teachers[t] || t).join(", ");
 
 // ---------- Plan eines Tages ----------
 const overlaps = (a, b) => a.s < b.e && b.s < a.e;
@@ -402,25 +650,50 @@ function timeGrid() {
 }
 
 // ---------- Mitteilungen ----------
-async function push(title, body, id, date) {
-  const n = new Notification();
+// Tippen öffnet Gong beim passenden Tag. Gedrückt halten zeigt eine Gong-Ansicht mit dem Plan (siehe notificationView).
+// Ein eigenes App-Symbol geht nicht: iOS zeigt bei Scriptable-Mitteilungen immer das Scriptable-Symbol.
+const openLink = ({ day, tab } = {}) => `scriptable:///run/${encodeURIComponent(Script.name())}?${tab ? `tab=${tab}` : `day=${day || ""}`}`;
+
+// Liegt jetzt in der Ruhezeit, kommt die Mitteilung erst zu deren Ende
+function quietEnd(now) {
+  const { quiet, quietFrom: a, quietTo: b } = S.push;
+  if (!quiet || a === b) return null;
+  const t = now.getHours() * 100 + now.getMinutes(), inside = a > b ? t >= a || t < b : t >= a && t < b;
+  if (!inside) return null;
+  const end = toDate(toInt(now), b);
+  if (end <= now) end.setDate(end.getDate() + 1);
+  return end;
+}
+async function push(title, body, { id = null, at = null, day = 0, tab = "", subtitle = "", action = "" } = {}) {
+  const n = new Notification(), link = openLink({ day, tab });
   n.title = title;
   n.body = body;
-  n.threadIdentifier = "gong";
-  n.scriptName = Script.name();
+  if (subtitle) n.subtitle = subtitle;
+  n.threadIdentifier = tab ? "gong-" + tab : "gong";
+  n.sound = S.push.sound === "none" ? null : S.push.sound || "default";
+  n.openURL = link;
+  if (action) n.addAction(action, link, false);
+  if (S.push.rich) {
+    n.scriptName = Script.name();
+    n.userInfo = { day, tab };
+    n.preferredContentHeight = 380;
+  }
   if (id) n.identifier = id;
-  if (date) n.setTriggerDate(date);
+  const when = at || quietEnd(new Date());
+  if (when) n.setTriggerDate(when);
   await n.schedule();
 }
 function describe(p) {
   const n = subject(p).name;
-  return p.kind === "cancel" ? `${n} entfällt`
-    : p.kind === "exam" ? `Klausur ${n}`
-    : p.kind === "room" ? `${n} in ${p.room}`
-    : p.kind === "shift" ? `${n} verlegt auf ${hm(p.s)}`
-    : p.kind === "add" ? `${n} zusätzlich${p.room ? ", " + p.room : ""}`
-    : p.kind === "event" ? n : `${n} geändert${p.room ? ", " + p.room : ""}`;
+  return p.kind === "cancel" ? tr("{n} entfällt", { n })
+    : p.kind === "exam" ? tr("Klausur {n}", { n })
+    : p.kind === "room" ? tr("{n} in {r}", { n, r: p.room })
+    : p.kind === "shift" ? tr("{n} verlegt auf {t}", { n, t: hm(p.s) })
+    : p.kind === "add" ? tr("{n} zusätzlich", { n }) + (p.room ? ", " + p.room : "")
+    : p.kind === "event" ? n : tr("{n} geändert", { n }) + (p.room ? ", " + p.room : "");
 }
+const changes = n => n === 1 ? tr("1 Änderung") : tr("{n} Änderungen", { n });
+const homeworkFor = d => extra.homework.filter(h => h.due === d && !h.done && !(S.done || []).includes(h.id));
 
 async function notify(view) {
   const { today, t } = view, first = !store.seen, seen = store.seen || {}, fresh = {}, full = {}, end = addDays(monday(today), 13);
@@ -434,27 +707,171 @@ async function notify(view) {
       if (!seen[key]) lines.push(`${hm(p.s)} ${describe(p)}${p.text && p.kind !== "event" ? ` (${p.text})` : ""}`);
     }
     if (first || !S.push.changes) continue;
-    if (!list.length && store.full[d]) await push(dayName(d), "Es ist kein Unterricht mehr eingetragen.");
-    else if (lines.length) await push(`${dayLabel(d, today)}: ${lines.length === 1 ? "1 Änderung" : `${lines.length} Änderungen`}`, lines.join("\n"));
+    const opts = { day: d, action: tr("Plan ansehen") };
+    if (!list.length && store.full[d]) await push(dayName(d), tr("Es ist kein Unterricht mehr eingetragen."), opts);
+    else if (lines.length) await push(`${dayLabel(d, today)}: ${changes(lines.length)}`, lines.join("\n"), opts);
     for (const key of Object.keys(seen)) {
       const [kd, ks, code, kind] = key.split("|");
       if (Number(kd) !== d || kind !== "cancel" || fresh[key]) continue;
       if (list.some(p => p.kind !== "cancel" && p.subj === code && p.s <= Number(ks) && p.e > Number(ks) && (d !== today || p.e > t)))
-        await push(`${dayLabel(d, today)}: doch Unterricht`, `${hm(Number(ks))} ${subject({ subj: code }).name} findet statt.`);
+        await push(tr("{d}: doch Unterricht", { d: dayLabel(d, today) }), tr("{t} {n} findet statt.", { t: hm(Number(ks)), n: subject({ subj: code }).name }), opts);
     }
   }
   store.seen = fresh;
   store.full = full;
-  await planEvening(view);
+  await notifyExtras(view);
+  await schedule(view);
 }
-// Erinnerung am Vorabend, nur wenn am nächsten Schultag etwas anders ist
+
+// Neue Hausaufgaben, Nachrichten des Tages und Nachrichten im Posteingang
+async function notifyExtras(view) {
+  const was = extra.seen, ids = { homework: extra.homework.map(h => h.id), news: extra.news.map(m => m.id), inbox: extra.inbox.filter(m => !m.read).map(m => m.id) };
+  extra.seen = ids;
+  if (!was) return;
+  const isNew = (k, id) => !(was[k] || []).includes(id);
+  if (S.push.homework) for (const h of extra.homework.filter(h => !h.done && h.due >= view.today && isNew("homework", h.id)).slice(0, 3))
+    await push(tr("Neue Hausaufgabe: {n}", { n: subject({ subj: h.subj }).name }), h.text, { subtitle: tr("bis {d}", { d: dayLabel(h.due, view.today) }), tab: "homework", action: tr("Alle Hausaufgaben") });
+  if (S.push.news) for (const m of extra.news.filter(m => isNew("news", m.id)).slice(0, 2))
+    await push(m.subject || tr("Nachricht der Schule"), m.text, { subtitle: m.subject ? tr("Nachricht der Schule") : "", tab: "news" });
+  if (S.push.inbox) for (const m of extra.inbox.filter(m => !m.read && isNew("inbox", m.id)).slice(0, 3))
+    await push(m.from ? tr("Nachricht von {n}", { n: m.from }) : tr("Neue Nachricht"), m.preview || m.subject, { subtitle: m.subject, tab: "inbox" });
+}
+
+// Geplante Erinnerungen: Vorabend, Morgenübersicht und Klausuren. Sie werden bei jedem Laden neu gesetzt.
+async function schedule(view) {
+  const old = ["gong-abend", "gong-morgen", ...(store.planned || [])];
+  await Notification.removePending(old);
+  store.planned = [];
+  await planEvening(view);
+  await planMorning(view);
+  await planExams(view);
+}
 async function planEvening(view) {
   await Notification.removePending(["gong-abend"]);
   const next = nextSchoolDay(addDays(view.today, 1));
   if (!S.push.evening || !next) return;
-  const special = planDay(next).filter(p => p.kind !== "std"), real = active(planDay(next)), at = toDate(addDays(next, -1), S.push.hour * 100);
-  if (special.length && at > view.now)
-    await push(`Morgen ${hm(real[0].s)} bis ${hm(Math.max(...real.map(p => p.e)))}`, special.map(describe).join(", "), "gong-abend", at);
+  const special = planDay(next).filter(p => p.kind !== "std"), real = active(planDay(next)), hw = homeworkFor(next);
+  const at = toDate(addDays(next, -1), S.push.hour * 100), lines = special.map(describe);
+  if (hw.length) lines.push(tr("Hausaufgaben: {l}", { l: hw.map(h => subject({ subj: h.subj }).name).join(", ") }));
+  if (lines.length && at > view.now)
+    await push(tr("{d} {a} bis {b}", { d: dayLabel(next, addDays(next, -1)), a: hm(real[0].s), b: hm(Math.max(...real.map(p => p.e))) }), lines.join("\n"), { id: "gong-abend", at, day: next, action: tr("Plan ansehen") });
+}
+// Morgens eine kurze Übersicht über den Schultag, auch wenn sich nichts geändert hat
+async function planMorning(view) {
+  if (!S.push.morning) return;
+  const t = S.push.morningAt, d = view.t < t && active(planDay(view.today)).length ? view.today : nextSchoolDay(addDays(view.today, 1));
+  if (!d) return;
+  const real = active(planDay(d)), gone = planDay(d).filter(p => p.kind === "cancel").length, exam = planDay(d).find(p => p.kind === "exam"), hw = homeworkFor(d);
+  const body = [
+    gone ? tr("{n} entfällt heute", { n: plural(gone, "Stunde", "Stunden") }) : tr("Alles nach Plan."),
+    exam ? tr("Klausur {n} um {t}", { n: subject(exam).name, t: hm(exam.s) }) : "",
+    hw.length ? tr("Hausaufgaben: {l}", { l: hw.map(h => subject({ subj: h.subj }).name).join(", ") }) : "",
+  ].filter(Boolean).join("\n");
+  await push(tr("Heute {a} bis {b}, zuerst {n}", { a: hm(real[0].s), b: hm(Math.max(...real.map(p => p.e))), n: subject(real[0]).name }), body,
+    { id: "gong-morgen", at: toDate(d, t), day: d, action: tr("Plan ansehen") });
+}
+async function planExams(view) {
+  const n = S.push.exams;
+  if (!n) return;
+  for (const p of upcoming(view.today, view.t, 45, p => p.kind === "exam")) {
+    const at = toDate(addDays(p.d, -n), S.push.hour * 100), id = `gong-klausur-${p.d}-${p.s}`;
+    if (at <= view.now) continue;
+    store.planned.push(id);
+    await push(tr("Klausur {n} {w}", { n: subject(p).name, w: inDays(n) }), details(`${dayName(p.d)}, ${hm(p.s)}`, p.room), { id, at, day: p.d, action: tr("Plan ansehen") });
+  }
+}
+
+// ---------- Ansicht in der Mitteilung ----------
+// Beim Gedrückthalten läuft Gong in der Mitteilung und zeigt Logo, Tagesplan oder die passende Liste
+const BELL = `<svg viewBox="0 0 24 24" width="22" height="22" fill="#2B1D00" aria-hidden="true"><path d="M12 2.2a1.6 1.6 0 0 0-1.6 1.6v.5A6.2 6.2 0 0 0 5.8 10.4v3.7l-1.7 2.5a1 1 0 0 0 .8 1.6h14.2a1 1 0 0 0 .8-1.6l-1.7-2.5v-3.7a6.2 6.2 0 0 0-4.6-6.1v-.5A1.6 1.6 0 0 0 12 2.2zM9.4 19.4a2.6 2.6 0 0 0 5.2 0z"/></svg>`;
+function notificationHTML(day, tab, dark) {
+  const today = toInt(new Date()), e = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const row = (left, title, sub, tag = "", color = "") => `<div class="r">${left}<div class="g"><b>${e(title)}</b><small>${e(sub)}</small></div>${tag ? `<span class="tag" style="${color}">${e(tag)}</span>` : ""}</div>`;
+  const tile = p => { const c = colorsOf(p); return p.kind === "cancel" ? `<i class="x">×</i>` : `<i style="background:linear-gradient(135deg,${c[0]},${c[1]});color:${c[2] ? "#2B1D00" : "#fff"}">${e(subject(p).short.slice(0, 2))}</i>`; };
+  let title, body;
+  if (tab === "homework") {
+    title = tr("Hausaufgaben");
+    body = extra.homework.filter(h => !h.done && h.due >= today).slice(0, 6).map(h => row(tile({ subj: h.subj }), subject({ subj: h.subj }).name, h.text, dayLabel(h.due, today))).join("");
+  } else if (tab === "news" || tab === "inbox") {
+    title = tab === "news" ? tr("Nachrichten der Schule") : tr("Posteingang");
+    body = (tab === "news" ? extra.news : extra.inbox).slice(0, 4).map(m => `<div class="m"><b>${e(m.subject || m.from)}</b><p>${e(m.text || m.preview)}</p></div>`).join("");
+  } else {
+    const d = day || buildView(new Date()).day || today;
+    title = dayLabel(d, today);
+    body = planDay(d).map(p => row(`<time>${hm(p.s)}</time>${tile(p)}`, subject(p).name, p.kind === "cancel" ? tr("entfällt") : details(p.room, teacher(p), p.kind === "event" ? "" : p.text), TAGS[p.kind] ? tr(TAGS[p.kind]) : "",
+      p.kind === "cancel" ? "background:#FFE3E5;color:#C81E3A" : p.kind === "exam" ? "background:#FFEFC4;color:#805300" : "background:#DDF4E6;color:#0B7F48")).join("");
+  }
+  return `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+:root{color-scheme:light dark}body{margin:0;padding:14px 16px;font:500 15px/1.3 ui-rounded,-apple-system,sans-serif;background:${dark ? "#151922" : "#F4F6FA"};color:${dark ? "#fff" : "#14161B"}}
+header{display:flex;align-items:center;gap:10px;margin-bottom:12px}.logo{width:34px;height:34px;border-radius:11px;background:${S.look.accent};display:grid;place-items:center}
+h1{font-size:19px;margin:0}header small{display:block;color:#8a919e;font-size:12px}
+.r{display:flex;align-items:center;gap:10px;padding:7px 0}.g{flex:1;min-width:0}.g b,.g small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.g small{color:#8a919e;font-size:12.5px}
+time{width:40px;font-size:13px;font-weight:700;color:#8a919e}i{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font:800 12px ui-rounded,sans-serif;font-style:normal;flex-shrink:0}i.x{background:#FFE3E5;color:#C81E3A;font-size:20px}
+.tag{font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:8px}.m{padding:8px 0}.m p{margin:4px 0 0;color:#8a919e;font-size:13.5px}
+</style><header><div class="logo">${BELL}</div><div><h1>${e(title)}</h1><small>Gong</small></div></header>${body || `<p style="color:#8a919e">${e(tr("Nichts eingetragen"))}</p>`}`;
+}
+async function notificationView() {
+  const info = (args.notification && args.notification.userInfo) || {}, web = new WebView();
+  await web.loadHTML(notificationHTML(Number(info.day) || 0, info.tab || "", Device.isUsingDarkAppearance ? Device.isUsingDarkAppearance() : false));
+  await web.present(false);
+}
+
+// ---------- Siri und Kurzbefehle ----------
+// Ein Kurzbefehl mit der Aktion „Script ausführen“ (Scriptable), Script Gong und einem dieser Parameter.
+// Siri liest die Antwort vor, in der Kurzbefehle-App kommt sie als Text zurück.
+const QUESTIONS = [
+  ["naechste", "Was ist meine nächste Stunde?", "Nächste Stunde"],
+  ["heute", "Wie sieht mein Tag aus?", "Mein Tag"],
+  ["morgen", "Was habe ich morgen?", "Morgen in der Schule"],
+  ["schluss", "Wann habe ich Schluss?", "Wann ist Schluss"],
+  ["ausfall", "Fällt etwas aus?", "Fällt was aus"],
+  ["klausur", "Wann ist die nächste Klausur?", "Nächste Klausur"],
+  ["hausaufgaben", "Was habe ich auf?", "Meine Hausaufgaben"],
+];
+const QUESTION_ALIAS = { next: "naechste", nächste: "naechste", today: "heute", tomorrow: "morgen", end: "schluss", cancelled: "ausfall", ausfälle: "ausfall", exam: "klausur", exams: "klausur", homework: "hausaufgaben" };
+const where = p => p.room ? tr(" in {r}", { r: p.room }) : "";
+// Mitten im Satz: "heute", "morgen" oder "am Mo, 21. Dez"
+const spoken = (d, today) => { const n = dayDiff(today, d); return n === 0 ? tr("heute") : n === 1 ? tr("morgen") : tr("am {d}", { d: dayName(d) }); };
+const until = (d, today) => { const n = dayDiff(today, d); return n === 0 ? tr("heute") : n === 1 ? tr("morgen") : dayName(d); };
+function dayText(d, today) {
+  const list = planDay(d), real = active(list), label = dayLabel(d, today), hol = holidayOn(d);
+  if (!real.length) return hol ? tr("{d} sind Ferien: {n}.", { d: label, n: hol.name }) : tr("{d} ist kein Unterricht.", { d: label });
+  const gone = list.filter(p => p.kind === "cancel").map(p => subject(p).name), names = [...new Set(real.map(p => subject(p).name))];
+  return [tr("{d} von {a} bis {b}: {l}.", { d: label, a: hm(real[0].s), b: hm(Math.max(...real.map(p => p.e))), l: names.join(", ") }),
+    gone.length ? tr("Es entfällt {l}.", { l: gone.join(", ") }) : ""].filter(Boolean).join(" ");
+}
+function siriAnswer(question, view) {
+  const q = QUESTION_ALIAS[question] || question, { today, t } = view;
+  if (!hasLogin()) return tr("Gong ist noch nicht eingerichtet. Öffne Gong in Scriptable.");
+  if (q === "heute") return dayText(today, today);
+  if (q === "morgen") return dayText(addDays(today, 1), today);
+  if (q === "schluss") {
+    const real = active(planDay(today)), last = real.length ? Math.max(...real.map(p => p.e)) : 0;
+    if (last > t) return tr("Noch {d}, dann hast du um {t} Schluss.", { t: hm(last), d: duration(mins(last) - mins(t)) });
+    return view.next ? tr("Heute ist schon Schluss. {d} geht es um {t} los.", { d: dayLabel(view.day, today), t: hm(view.next.s) }) : tr("Heute ist kein Unterricht.");
+  }
+  if (q === "ausfall") {
+    const gone = upcoming(today, t, 14, p => p.kind === "cancel");
+    if (!gone.length) return tr("In den nächsten zwei Wochen fällt nichts aus.");
+    return tr("Es entfällt: {l}.", { l: gone.slice(0, 4).map(p => tr("{n} {d} um {t}", { n: subject(p).name, d: spoken(p.d, today), t: hm(p.s) })).join(", ") }) + (gone.length > 4 ? " " + tr("Und {n} weitere.", { n: gone.length - 4 }) : "");
+  }
+  if (q === "klausur") {
+    const p = view.exam;
+    return p ? tr("Klausur {n} {d} um {t}.", { n: subject(p).name, d: spoken(p.d, today), t: hm(p.s) }) + (dayDiff(today, p.d) > 1 ? " " + tr("Das ist {w}.", { w: inDays(dayDiff(today, p.d)) }) : "") : tr("In den nächsten Wochen ist keine Klausur eingetragen.");
+  }
+  if (q === "hausaufgaben") {
+    const open = extra.homework.filter(h => !h.done && h.due >= today);
+    if (!open.length) return tr("Du hast keine offenen Hausaufgaben.");
+    return open.slice(0, 3).map(h => tr("{n} bis {d}: {x}", { n: subject({ subj: h.subj }).name, d: until(h.due, today), x: clip(h.text, 120).replace(/[.!]$/, "") })).join(". ") + ".";
+  }
+  // naechste und alles Unbekannte
+  const p = view.next;
+  if (!p) return tr("Es ist kein Unterricht eingetragen.");
+  if (view.running) {
+    const after = active(view.open)[1];
+    return tr("Gerade hast du {n}{r} bis {e}.", { n: subject(p).name, r: where(p), e: hm(p.e) }) + (after ? " " + tr("Danach {n} um {t}{r}.", { n: subject(after).name, t: hm(after.s), r: where(after) }) : " " + tr("Danach hast du Schluss."));
+  }
+  return tr("{d} um {t}: {n}{r}.", { d: dayLabel(view.day, today), t: hm(p.s), n: subject(p).name, r: where(p) });
 }
 
 // ---------- Zeichnen ----------
@@ -466,11 +883,18 @@ const css = (hex, a = 1) => { const n = parseInt(hex.slice(1), 16); return { css
 const paint = (hex, a = 1) => HTML ? css(hex, a) : new Color(hex, a);
 const WHITE = (a = 1) => paint("#FFFFFF", a), DARK = (a = 1) => paint("#2B1D00", a);
 
+// Liquid Glass: ab iOS 27.2 kann das Widget durchsichtig sein, iOS legt sein Glas darüber
+const glassReady = () => !HTML && parseFloat(Device.systemVersion ? Device.systemVersion() : "0") >= GLASS_FROM;
+function themeColors(name) {
+  if (name === "eigen") return ["Eigenes", ...S.look.colors];
+  return THEMES[name] || THEMES.auto;
+}
 function setTheme(name) {
-  const theme = THEMES[name] || THEMES.auto, auto = name === "auto", colorful = !["auto", "hell", "dunkel", "schwarz"].includes(name);
+  const theme = themeColors(name), auto = name === "auto" || !THEMES[name], colorful = !["auto", "hell", "dunkel", "schwarz"].includes(name) && !!THEMES[name];
   const pick = (l, d) => auto ? (HTML ? css(HTML.dark ? d : l) : Color.dynamic(new Color(l), new Color(d))) : paint(name === "hell" ? l : d);
   const on = (a, l, d) => colorful ? WHITE(a) : pick(l, d), black = name === "schwarz";
   T = {
+    name, glass: name === "glas",
     ground: auto ? pick(theme[1], theme[2]) : null, top: paint(theme[1]), bottom: paint(theme[2]), badge: colorful ? paint(theme[2]) : pick("#FFFFFF", "#12151C"),
     text: pick("#12151C", "#FFFFFF"), dim: on(0.68, "#667085", "#98A1B3"), faint: on(0.1, "#E3E7EF", black ? "#1B1D22" : "#262B38"),
     card: on(0.14, "#FFFFFF", black ? "#15171B" : "#232836"),
@@ -498,10 +922,16 @@ function gradient(a, b) {
 }
 const colorsOf = p => PALETTE[subject(p).color] || PALETTE[0];
 const fill = p => gradient(paint(colorsOf(p)[0]), paint(colorsOf(p)[1]));
-const inkOf = p => colorsOf(p)[2] ? DARK : WHITE;
+const inkOf = p => colorsOf(p)[2] && !T.glass ? DARK : WHITE;
+// Was die Widgets zeigen, stellt man in der App unter Widgets ein
+const roomOf = p => S.look.room ? p.room : "";
+const teacherOf = p => S.look.teacher ? teacher(p) : "";
 function ground(w) {
-  if (T.ground) w.backgroundColor = T.ground;
+  if (T.glass && HTML) w.backgroundGradient = { css: "linear-gradient(135deg,rgba(255,255,255,.22),rgba(255,255,255,.06)),linear-gradient(160deg,#6C8CF5,#B46BD8 60%,#F08A6A)" };
+  else if (T.ground) w.backgroundColor = T.ground;
   else w.backgroundGradient = gradient(T.top, T.bottom);
+  // Ohne iOS 27.2 bleibt der Verlauf oben als Ersatz sichtbar
+  if (T.glass && glassReady()) w.backgroundStyle = "transparent";
 }
 
 // Gegenstück zu ListWidget und WidgetStack für die Vorschau
@@ -629,10 +1059,10 @@ function title(w, main, sub, view) {
     txt(h, sub, F.med(12), T.dim);
   }
   h.addSpacer();
-  if (view.now.getTime() - store.ok > 3 * 36e5) pill(h, "Stand " + stand(view), T.red, T.redSoft, 10);
+  if (view.now.getTime() - store.ok > 3 * 36e5) pill(h, tr("Stand {t}", { t: stand(view) }), T.red, T.redSoft, 10);
   return h;
 }
-const lost = n => plural(n, "Ausfall", "Ausfälle");
+const lost = n => n === 1 ? tr("1 Ausfall") : tr("{n} Ausfälle", { n });
 
 // ----- Jetzt -----
 function nowBlock(parent, view, width, badge, big = false) {
@@ -642,22 +1072,22 @@ function nowBlock(parent, view, width, badge, big = false) {
   icon(t, s.icon, Math.round(badge * 0.54), ink());
   t.addSpacer();
   top.addSpacer();
-  const note = TAGS[p.kind] || (gone ? lost(gone) : "");
+  const note = TAGS[p.kind] ? tr(TAGS[p.kind]) : gone ? lost(gone) : "";
   if (note) pill(top, note, ink(), ink(0.2), 11);
   parent.addSpacer();
   const wait = view.day === view.today && !view.running ? mins(p.s) - mins(view.t) : 0;
-  txt(parent, view.running ? "Jetzt" : wait && wait <= 60 ? `Gleich, in ${wait} Min.` : dayLabel(view.day, view.today), F.semi(12), ink(0.8));
+  txt(parent, view.running ? tr("Jetzt") : wait && wait <= 60 ? tr("Gleich, in {m} Min.", { m: wait }) : dayLabel(view.day, view.today), F.semi(12), ink(0.8));
   txt(parent, s.name, F.heavy(big ? 36 : 23), ink(), 0.5);
-  txt(parent, details(p.room, teacher(p)) || p.text || " ", F.med(13), ink(0.9), 0.7);
+  txt(parent, details(roomOf(p), teacherOf(p)) || p.text || " ", F.med(13), ink(0.9), 0.7);
   parent.addSpacer(8);
   if (view.running) {
     bar(parent, width, (mins(view.t) - mins(p.s)) / (mins(p.e) - mins(p.s)), ink(0.95), ink(0.25));
     parent.addSpacer(5);
   }
   const b = stack(parent);
-  txt(b, view.running ? `noch ${mins(p.e) - mins(view.t)} Min.` : hm(p.s), F.semi(12), ink());
+  txt(b, view.running ? tr("noch {m} Min.", { m: mins(p.e) - mins(view.t) }) : hm(p.s), F.semi(12), ink());
   b.addSpacer();
-  txt(b, `bis ${hm(p.e)}`, F.med(12), ink(0.8));
+  txt(b, tr("bis {t}", { t: hm(p.e) }), F.med(12), ink(0.8));
 }
 // Zeile unter dem großen Jetzt-Block: Stunde, Schluss oder Vorschau auf den nächsten Schultag
 function nowRow(parent, ink, width, height, { sym, name, sub, right, dim = false, strong = false }) {
@@ -673,13 +1103,13 @@ function nowRow(parent, ink, width, height, { sym, name, sub, right, dim = false
 }
 function nowRows(view, max) {
   const rows = [], lesson = (q, label) => q.kind === "cancel"
-    ? { sym: "xmark", name: subject(q).name, sub: details(label, "entfällt"), right: hm(q.s), dim: true }
-    : { sym: subject(q).icon, name: subject(q).name, sub: details(label, q.room || clip(q.text, 18), teacher(q)), right: hm(q.s) };
+    ? { sym: "xmark", name: subject(q).name, sub: details(label, tr("entfällt")), right: hm(q.s), dim: true }
+    : { sym: subject(q).icon, name: subject(q).name, sub: details(label, roomOf(q) || clip(q.text, 18), teacherOf(q)), right: hm(q.s) };
   for (const q of view.open.filter(q => q !== view.next)) rows.push(lesson(q));
   if (rows.length >= max) return rows.slice(0, max);
   const held = active(view.list), last = held.length ? Math.max(...held.map(q => q.e)) : view.next.e;
   const left = view.day === view.today ? mins(last) - mins(view.t) : 0;
-  rows.push({ sym: "checkmark.circle.fill", name: "Schluss", sub: left > 0 ? `in ${duration(left)}` : dayLabel(view.day, view.today), right: hm(last), strong: true });
+  rows.push({ sym: "checkmark.circle.fill", name: tr("Schluss"), sub: left > 0 ? tr("in {d}", { d: duration(left) }) : dayLabel(view.day, view.today), right: hm(last), strong: true });
   const d = nextSchoolDay(addDays(view.day, 1));
   if (d) for (const q of active(planDay(d))) {
     if (rows.length >= max) break;
@@ -689,7 +1119,7 @@ function nowRows(view, max) {
 }
 function viewNow(w, view, family) {
   const p = view.next, ink = inkOf(p), [W, H] = sizes(family), badge = H < 150 ? 24 : 34;
-  w.backgroundGradient = fill(p);
+  if (T.glass) ground(w); else w.backgroundGradient = fill(p);
   w.setPadding(14, 14, 14, 14);
   if (family === "small") return nowBlock(w, view, W - 28, badge);
   if (family !== "medium") {
@@ -711,8 +1141,8 @@ function viewNow(w, view, family) {
     right.addSpacer();
     icon(right, "checkmark.circle.fill", 26, ink());
     right.addSpacer(6);
-    txt(right, "Danach Schluss", F.bold(15), ink());
-    if (d) txt(right, `${dayLabel(d, view.today)} ab ${hm(active(planDay(d))[0].s)}`, F.med(12), ink(0.8));
+    txt(right, tr("Danach Schluss"), F.bold(15), ink());
+    if (d) txt(right, tr("{d} ab {t}", { d: dayLabel(d, view.today), t: hm(active(planDay(d))[0].s) }), F.med(12), ink(0.8));
     right.addSpacer();
     return;
   }
@@ -724,7 +1154,7 @@ function viewNow(w, view, family) {
     r.addSpacer(8);
     const m = stack(r, { v: true, center: false });
     txt(m, subject(q).short, F.semi(13), ink(off ? 0.65 : 1));
-    txt(m, off ? "entfällt" : q.room || clip(q.text, 14) || " ", F.med(10.5), ink(off ? 0.65 : 0.8));
+    txt(m, off ? tr("entfällt") : roomOf(q) || clip(q.text, 14) || " ", F.med(10.5), ink(off ? 0.65 : 0.8));
     r.addSpacer();
     txt(r, hm(q.s), F.semi(12), ink(off ? 0.6 : 0.9));
   });
@@ -735,7 +1165,7 @@ function viewNow(w, view, family) {
 function viewDay(w, view, family) {
   const [W, H] = sizes(family), P = 14, real = active(view.list), near = dayDiff(view.today, view.day) < 2;
   // Bei vielen Einzelstunden fallen zuerst die vergangenen weg
-  const keep = family === "medium" ? 6 : 8, list = view.list.length > keep ? view.list.slice(Math.min(view.list.length - keep, view.list.filter(p => isPast(view, p)).length)).slice(0, keep) : view.list;
+  const all = S.look.past ? view.list : view.open, keep = family === "medium" ? 6 : 8, list = all.length > keep ? all.slice(Math.min(all.length - keep, all.filter(p => isPast(view, p)).length)).slice(0, keep) : all;
   ground(w);
   w.setPadding(P, P, P, P);
   if (family === "small") {
@@ -747,12 +1177,12 @@ function viewDay(w, view, family) {
       r.addSpacer(7);
       txt(r, subject(p).short, F.semi(13), off ? T.dim : T.text);
       r.addSpacer();
-      txt(r, off ? "entfällt" : hm(p.s), F.med(11.5), off ? T.red : T.dim);
+      txt(r, off ? tr("entfällt") : hm(p.s), F.med(11.5), off ? T.red : T.dim);
     }
     w.addSpacer();
     return;
   }
-  const head = title(w, near ? dayLabel(view.day, view.today) : dayName(view.day), `${hm(real[0].s)} bis ${hm(Math.max(...real.map(p => p.e)))}`, view);
+  const head = title(w, near ? dayLabel(view.day, view.today) : dayName(view.day), tr("{a} bis {b}", { a: hm(real[0].s), b: hm(Math.max(...real.map(p => p.e))) }), view);
   const gone = view.list.filter(p => p.kind === "cancel").length;
   if (gone) pill(head, lost(gone), T.red, T.redSoft, 11);
   w.addSpacer(family === "medium" ? 10 : 12);
@@ -770,7 +1200,7 @@ function viewDay(w, view, family) {
       if (!off && TAGS[p.kind]) stack(top, { w: 7, h: 7, radius: 3.5, bg: main }).addSpacer();
       c.addSpacer();
       txt(c, subject(p).short, F.bold(12.5), main, 0.65);
-      txt(c, off ? "entfällt" : p.room || " ", F.med(11), off ? T.red : sub, 0.6);
+      txt(c, off ? tr("entfällt") : roomOf(p) || " ", F.med(11), off ? T.red : sub, 0.6);
       c.addSpacer(3);
       txt(c, hm(p.s), F.semi(10.5), sub, 0.8);
     });
@@ -786,10 +1216,10 @@ function viewDay(w, view, family) {
     r.addSpacer(11);
     const m = stack(r, { v: true, center: false });
     txt(m, subject(p).name, F.bold(two ? 15 : 14), now ? ink() : off || past ? T.dim : T.text);
-    if (two) txt(m, off ? `${hm(p.s)} bis ${hm(p.e)}` : clip(details(p.room, teacher(p), p.kind === "event" ? "" : p.text), TAGS[p.kind] ? 21 : 36) || " ", F.med(11.5), now ? ink(0.88) : T.dim, 0.85);
+    if (two) txt(m, off ? tr("{a} bis {b}", { a: hm(p.s), b: hm(p.e) }) : clip(details(roomOf(p), teacherOf(p), p.kind === "event" ? "" : p.text), TAGS[p.kind] ? 21 : 36) || " ", F.med(11.5), now ? ink(0.88) : T.dim, 0.85);
     r.addSpacer(8);
     r.addSpacer();
-    if (TAGS[p.kind]) pill(r, TAGS[p.kind], ...(now ? [ink(), ink(0.22)] : tone(p.kind)), 10.5);
+    if (TAGS[p.kind]) pill(r, tr(TAGS[p.kind]), ...(now ? [ink(), ink(0.22)] : tone(p.kind)), 10.5);
     if (off && two) return;
     r.addSpacer(9);
     const z = stack(r, { v: true, center: false });
@@ -800,15 +1230,20 @@ function viewDay(w, view, family) {
 }
 
 // ----- Woche -----
-const weekDays = view => { const mon = monday(view.day || view.today); return [0, 1, 2, 3, 4].map(i => addDays(mon, i)); };
+// Samstag kommt dazu, wenn er eingestellt ist oder (automatisch) in dieser Woche Unterricht hat
+function weekDays(view) {
+  const mon = monday(view.day || view.today), sat = addDays(mon, 5), mode = S.look.saturday;
+  const show = mode === "on" || (mode === "auto" && active(planDay(sat)).length > 0);
+  return [0, 1, 2, 3, 4, ...(show ? [5] : [])].map(i => addDays(mon, i));
+}
 function freeBlock(parent, w, h, radius, d, words) {
   const b = stack(parent, { w, h, radius, bg: T.faint });
   b.addSpacer();
-  if (words) txt(b, holidayOn(d) ? "Ferien" : "frei", F.med(11), T.dim, 0.7);
+  if (words) txt(b, holidayOn(d) ? tr("Ferien") : tr("frei"), F.med(11), T.dim, 0.7);
   b.addSpacer();
 }
 function weekGrid(parent, view, width, height) {
-  const axis = 30, g = 4, cw = Math.floor((width - axis - 4 * g) / 5), head = 40, body = height - head, grid = timeGrid(), y = m => Math.round(grid.place(m) * body);
+  const cols = weekDays(view).length, axis = 30, g = 4, cw = Math.floor((width - axis - (cols - 1) * g) / cols), head = 40, body = height - head, grid = timeGrid(), y = m => Math.round(grid.place(m) * body);
   const row = stack(parent, { center: false }), ax = stack(row, { v: true, w: axis, h: height, center: false });
   ax.addSpacer(head + 2);
   const marks = grid.marks.filter((m, i, l) => !i || y(m) - y(l[i - 1]) >= 12);
@@ -824,7 +1259,7 @@ function weekGrid(parent, view, width, height) {
     hd.addSpacer();
     const badge = stack(hd, { v: true, w: 34, h: 35, radius: 11, bg: today ? T.text : null });
     badge.addSpacer();
-    centered(badge, 34, l => txt(l, DAYS[i + 1], F.semi(9.5), today ? T.badge : T.dim));
+    centered(badge, Math.min(34, cw), l => txt(l, DAYS[weekday(d)], F.semi(9.5), today ? T.badge : T.dim));
     centered(badge, 34, l => txt(l, d % 100, F.heavy(14), today ? T.badge : T.text));
     badge.addSpacer();
     hd.addSpacer();
@@ -846,8 +1281,8 @@ function weekGrid(parent, view, width, height) {
       l.addSpacer();
       if (!off && TAGS[p.kind] && !tall) { stack(l, { w: 5, h: 5, radius: 2.5, bg: ink() }).addSpacer(); l.addSpacer(2); }
       if (tall) {
-        txt(b, off ? "entfällt" : clip(p.room, 10) || " ", F.med(9.5), off ? T.red : ink(past ? 0.7 : 0.9), 0.6);
-        if (!off && TAGS[p.kind] && h >= 41) txt(b, p.kind === "room" ? "Raum neu" : TAGS[p.kind], F.bold(9), ink(past ? 0.7 : 0.95), 0.6);
+        txt(b, off ? tr("entfällt") : clip(roomOf(p), 10) || " ", F.med(9.5), off ? T.red : ink(past ? 0.7 : 0.9), 0.6);
+        if (!off && TAGS[p.kind] && h >= 41) txt(b, p.kind === "room" ? tr("Raum neu") : tr(TAGS[p.kind]), F.bold(9), ink(past ? 0.7 : 0.95), 0.6);
       }
       b.addSpacer();
     }
@@ -856,13 +1291,13 @@ function weekGrid(parent, view, width, height) {
 }
 // Kompakte Woche als Tabelle, kurze Stunden stehen nebeneinander
 function weekTable(parent, view, width, height, words) {
-  const g = words ? 4 : 3, cw = Math.floor((width - 4 * g) / 5), head = words ? 17 : 14, { rows } = timeGrid(), n = rows.length;
+  const cols = weekDays(view).length, g = words ? 4 : 3, cw = Math.floor((width - (cols - 1) * g) / cols), head = words ? 17 : 14, { rows } = timeGrid(), n = rows.length;
   const rh = Math.floor((height - head - (n - 1) * g) / n), row = stack(parent, { center: false });
   weekDays(view).forEach((d, i) => {
     if (i) row.addSpacer(g);
     const today = d === view.today, list = planDay(d), c = stack(row, { v: true, w: cw, h: height, center: false }), hd = stack(c, { w: cw, h: head }), size = words ? 11 : 9.5;
     hd.addSpacer();
-    txt(hd, words ? `${DAYS[i + 1]} ${d % 100}` : DAYS[i + 1], (today ? F.heavy : F.semi)(size), today ? T.text : T.dim);
+    txt(hd, words ? `${DAYS[weekday(d)]} ${d % 100}` : DAYS[weekday(d)], (today ? F.heavy : F.semi)(size), today ? T.text : T.dim);
     hd.addSpacer();
     const whole = list.find(p => mins(p.e) - mins(p.s) > 240), full = n * rh + (n - 1) * g;
     if (!list.length) return freeBlock(c, cw, full, words ? 9 : 5, d, words);
@@ -893,20 +1328,20 @@ function weekTable(parent, view, width, height, words) {
   });
 }
 function viewWeek(w, view, family) {
-  const [W, H] = sizes(family), P = family === "small" ? 12 : 13, days = weekDays(view), [mon, , , , fri] = days;
-  const gone = days.flatMap(planDay).filter(p => p.kind === "cancel").length;
+  const [W, H] = sizes(family), P = family === "small" ? 12 : 13, week = weekDays(view), mon = week[0], fri = week[week.length - 1];
+  const gone = week.flatMap(planDay).filter(p => p.kind === "cancel").length;
   ground(w);
   w.setPadding(P, P, P, P);
   if (family === "small") {
     const h = stack(w, { w: W - 2 * P });
-    txt(h, `KW ${isoWeek(mon)}`, F.heavy(14), T.text);
+    txt(h, tr("KW {n}", { n: isoWeek(mon) }), F.heavy(14), T.text);
     h.addSpacer();
     if (gone) pill(h, `${gone}×`, T.red, T.redSoft, 10);
     w.addSpacer(6);
     weekTable(w, view, W - 2 * P, H - 2 * P - 26, false);
   } else if (family === "medium") weekTable(w, view, W - 2 * P, H - 2 * P, true);
   else {
-    const h = title(w, `KW ${isoWeek(mon)}`, `${mon % 100}. bis ${fri % 100}. ${MONTHS[Math.floor(fri / 100) % 100 - 1]}`, view), foot = view.exam ? 30 : 0;
+    const h = title(w, tr("KW {n}", { n: isoWeek(mon) }), LANG === "de" ? `${mon % 100}. bis ${fri % 100}. ${MONTHS[Math.floor(fri / 100) % 100 - 1]}` : `${MONTHS[Math.floor(mon / 100) % 100 - 1]} ${mon % 100} – ${fri % 100}`, view), foot = view.exam ? 30 : 0;
     if (gone) pill(h, lost(gone), T.red, T.redSoft, 11);
     w.addSpacer(8);
     weekGrid(w, view, W - 2 * P, H - 2 * P - 30 - (foot ? foot + 8 : 0));
@@ -915,7 +1350,7 @@ function viewWeek(w, view, family) {
       const f = stack(w, { w: W - 2 * P, h: foot, radius: 10, bg: T.goldSoft, pad: [0, 10, 0, 10] });
       icon(f, "pencil.and.list.clipboard", 13, T.gold);
       f.addSpacer(7);
-      txt(f, `Klausur ${subject(view.exam).name}`, F.bold(12), T.gold);
+      txt(f, tr("Klausur {n}", { n: subject(view.exam).name }), F.bold(12), T.gold);
       f.addSpacer();
       txt(f, `${inDays(dayDiff(view.today, view.exam.d))}, ${hm(view.exam.s)}`, F.semi(12), T.gold);
     }
@@ -930,15 +1365,15 @@ function countdownFacts(view, family) {
   let main;
   if (list.length && t < last) {
     const started = t >= first, left = mins(started ? last : first) - mins(t);
-    main = { share: started ? (mins(t) - mins(first)) / (mins(last) - mins(first)) : 0, value: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`, unit: "Std.", label: started ? "bis Schluss" : "bis Beginn", note: hm(started ? last : first) };
+    main = { share: started ? (mins(t) - mins(first)) / (mins(last) - mins(first)) : 0, value: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`, unit: "", label: started ? tr("bis Schluss") : tr("bis Beginn"), note: hm(started ? last : first) };
   } else {
     const d = view.day, n = d ? dayDiff(today, d) : 0;
-    main = { share: 1, value: "Frei", unit: "", label: d ? `bis ${n === 1 ? "morgen" : dayName(d)}` : "", note: d ? hm(active(planDay(d))[0].s) : "" };
+    main = { share: 1, value: tr("Frei"), unit: "", label: d ? tr("bis {d}", { d: n === 1 ? tr("morgen") : dayName(d) }) : "", note: d ? hm(active(planDay(d))[0].s) : "" };
   }
   const wd = weekday(today), hol = view.holiday;
-  if (wd > 0 && wd < 6 && !(hol && hol.a <= addDays(today, 6 - wd))) out.push(["sun.max.fill", "Wochenende", 6 - wd === 1 ? "morgen" : `${6 - wd} Tage`, T.green, T.greenSoft]);
-  if (hol) out.push(["airplane", family === "medium" ? "Ferien" : clip(hol.name, 20), hol.a <= today ? `bis ${hol.b % 100}.${Math.floor(hol.b / 100) % 100}.` : dayDiff(today, hol.a) === 1 ? "morgen" : `${dayDiff(today, hol.a)} Tage`, T.violet, T.violetSoft]);
-  if (view.exam) { const n = dayDiff(today, view.exam.d); out.push(["pencil.and.list.clipboard", family === "medium" ? "Klausur" : `Klausur ${subject(view.exam).name}`, n < 2 ? inDays(n) : `${n} Tage`, T.gold, T.goldSoft]); }
+  if (wd > 0 && wd < 6 && !(hol && hol.a <= addDays(today, 6 - wd))) out.push(["sun.max.fill", tr("Wochenende"), 6 - wd === 1 ? tr("morgen") : days(6 - wd), T.green, T.greenSoft]);
+  if (hol) out.push(["airplane", family === "medium" ? tr("Ferien") : clip(hol.name, 20), hol.a <= today ? tr("bis {d}", { d: shortDate(hol.b) }) : dayDiff(today, hol.a) === 1 ? tr("morgen") : days(dayDiff(today, hol.a)), T.violet, T.violetSoft]);
+  if (view.exam) { const n = dayDiff(today, view.exam.d); out.push(["pencil.and.list.clipboard", family === "medium" ? tr("Klausur") : tr("Klausur {n}", { n: subject(view.exam).name }), n < 2 ? inDays(n) : days(n), T.gold, T.goldSoft]); }
   return { main, out };
 }
 function viewCountdown(w, view, family) {
@@ -981,11 +1416,11 @@ function listRow(w, view, p, width, height, exams) {
   r.addSpacer(10);
   const m = stack(r, { v: true, center: false }), n = dayDiff(view.today, p.d);
   txt(m, subject(p).name, F.bold(14), T.text);
-  txt(m, details(`${n < 2 ? dayLabel(p.d, view.today) : dayName(p.d)}, ${hm(p.s)}`, off ? "" : p.room), F.med(11), T.dim, 0.8);
+  txt(m, details(`${n < 2 ? dayLabel(p.d, view.today) : dayName(p.d)}, ${hm(p.s)}`, off ? "" : roomOf(p)), F.med(11), T.dim, 0.8);
   r.addSpacer(6);
   r.addSpacer();
-  if (exams) pill(r, n < 2 ? inDays(n) : `${n} Tage`, T.gold, T.goldSoft, 11);
-  else pill(r, TAGS[p.kind], ...tone(p.kind), 10.5);
+  if (exams) pill(r, n < 2 ? inDays(n) : days(n), T.gold, T.goldSoft, 11);
+  else pill(r, tr(TAGS[p.kind]), ...tone(p.kind), 10.5);
 }
 function viewList(w, view, family, exams) {
   const [W, H] = sizes(family), P = 14;
@@ -997,25 +1432,25 @@ function viewList(w, view, family, exams) {
     w.addSpacer();
     icon(w, exams ? "party.popper.fill" : "checkmark.circle.fill", 30, T.green);
     w.addSpacer(8);
-    txt(w, exams ? "Keine Klausur" : "Alles normal", F.heavy(17), T.text);
-    txt(w, exams ? "nichts eingetragen" : "nächste 2 Wochen", F.med(12), T.dim);
+    txt(w, exams ? tr("Keine Klausur") : tr("Alles normal"), F.heavy(17), T.text);
+    txt(w, exams ? tr("nichts eingetragen") : tr("nächste 2 Wochen"), F.med(12), T.dim);
     w.addSpacer();
     return;
   }
   if (family === "small") {
     const n = dayDiff(view.today, first.d), top = stack(w, { w: W - 2 * P }), count = exams ? n : gone.length || list.length;
-    txt(top, exams ? "Klausur" : gone.length ? "Ausfälle" : "Änderungen", F.bold(14), exams ? T.gold : gone.length ? T.red : T.green);
+    txt(top, exams ? tr("Klausur") : gone.length ? tr("Ausfälle") : tr("Änderungen"), F.bold(14), exams ? T.gold : gone.length ? T.red : T.green);
     top.addSpacer();
     tile(top, first, 28);
     w.addSpacer();
-    txt(w, exams && n < 2 ? (n ? "Morgen" : "Heute") : count, F.heavy(exams && n < 2 ? 30 : 42), T.text, 0.6);
-    if (exams && n > 1) txt(w, "Tage", F.semi(12), T.dim);
+    txt(w, exams && n < 2 ? (n ? tr("Morgen") : tr("Heute")) : count, F.heavy(exams && n < 2 ? 30 : 42), T.text, 0.6);
+    if (exams && n > 1) txt(w, tr("Tage"), F.semi(12), T.dim);
     w.addSpacer(3);
     txt(w, subject(first).name, F.bold(15), T.text);
     txt(w, `${n < 2 ? dayLabel(first.d, view.today) : dayName(first.d)}, ${hm(first.s)}`, F.med(12), T.dim);
     return;
   }
-  const medium = family === "medium", head = title(w, exams ? "Klausuren" : medium ? "Ausfälle" : "Ausfälle und Änderungen", "", view);
+  const medium = family === "medium", head = title(w, exams ? tr("Klausuren") : medium ? tr("Ausfälle") : tr("Ausfälle und Änderungen"), "", view);
   if (!exams && gone.length) pill(head, lost(gone.length), T.red, T.redSoft, 11);
   if (!exams && medium) list.sort((a, b) => (b.kind === "cancel") - (a.kind === "cancel"));
   w.addSpacer(9);
@@ -1025,7 +1460,7 @@ function viewList(w, view, family, exams) {
     examHero(w, view, first, W - 2 * P, hero);
     w.addSpacer(10);
     list.slice(1, 1 + max).forEach((p, i) => { if (i) w.addSpacer(6); listRow(w, view, p, W - 2 * P, rh, true); });
-    if (list.length === 1) centered(w, W - 2 * P, l => txt(l, "Sonst nichts in den nächsten 8 Wochen", F.med(12), T.dim));
+    if (list.length === 1) centered(w, W - 2 * P, l => txt(l, tr("Sonst nichts in den nächsten 8 Wochen"), F.med(12), T.dim));
     w.addSpacer();
     return;
   }
@@ -1036,13 +1471,13 @@ function viewList(w, view, family, exams) {
 function examHero(w, view, p, width, height) {
   const n = dayDiff(view.today, p.d), h = stack(w, { w: width, h: height, radius: 18, bg: T.goldSoft, pad: [0, 16, 0, 14] });
   const left = stack(h, { v: true, w: n < 2 ? 92 : 66, center: false });
-  txt(left, n < 2 ? (n ? "Morgen" : "Heute") : n, F.heavy(n < 2 ? 24 : 44), T.gold, 0.6);
-  if (n > 1) txt(left, "Tage", F.semi(13), T.gold);
+  txt(left, n < 2 ? (n ? tr("Morgen") : tr("Heute")) : n, F.heavy(n < 2 ? 24 : 44), T.gold, 0.6);
+  if (n > 1) txt(left, tr("Tage"), F.semi(13), T.gold);
   h.addSpacer(10);
   const m = stack(h, { v: true, center: false });
-  txt(m, "Nächste Klausur", F.semi(11.5), T.gold);
+  txt(m, tr("Nächste Klausur"), F.semi(11.5), T.gold);
   txt(m, subject(p).name, F.heavy(20), T.text, 0.6);
-  txt(m, details(`${dayName(p.d)}, ${hm(p.s)}`, p.room), F.med(12), T.dim, 0.75);
+  txt(m, details(`${dayName(p.d)}, ${hm(p.s)}`, roomOf(p)), F.med(12), T.dim, 0.75);
   h.addSpacer(8);
   h.addSpacer();
   tile(h, p, 40);
@@ -1051,7 +1486,7 @@ function examHero(w, view, p, width, height) {
 // ----- Sperrbildschirm -----
 function lockWidget(w, view, family) {
   const p = view.next, s = subject(p), when = view.day === view.today ? "" : DAYS[weekday(view.day)] + " ";
-  if (family === "accessoryInline") return void w.addText(`${when}${hm(p.s)} ${s.short} ${p.room}`.trim());
+  if (family === "accessoryInline") return void w.addText(`${when}${hm(p.s)} ${s.short} ${roomOf(p)}`.trim());
   const line = (str, f) => { const x = w.addText(str); x.font = f; x.lineLimit = 1; x.minimumScaleFactor = 0.6; return x; };
   if (family === "accessoryCircular") {
     w.addAccessoryWidgetBackground = true;
@@ -1061,24 +1496,24 @@ function lockWidget(w, view, family) {
   }
   const gone = view.open.filter(q => q.kind === "cancel"), after = active(view.open)[1];
   line(s.name, F.bold(16));
-  line(`${when}${hm(p.s)} bis ${hm(p.e)}  ${p.room}`, F.med(13));
-  line(gone.length ? `${subject(gone[0]).name} entfällt${gone.length > 1 ? ` +${gone.length - 1}` : ""}` : after ? `Dann ${subject(after).name}` : "Danach Schluss", F.med(13));
+  line(`${when}${tr("{a} bis {b}", { a: hm(p.s), b: hm(p.e) })}  ${roomOf(p)}`, F.med(13));
+  line(gone.length ? tr("{n} entfällt", { n: subject(gone[0]).name }) + (gone.length > 1 ? ` +${gone.length - 1}` : "") : after ? tr("Dann {n}", { n: subject(after).name }) : tr("Danach Schluss"), F.med(13));
 }
 
 // Parameter wie "woche ozean" geht vor der Auswahl in der App
 function chosen(family, param) {
   const words = String(param || "").toLowerCase().split(/[\s,]+/), saved = S.views[family] || {};
-  const alias = { "ausfälle": "ausfall", "änderungen": "ausfall", klausuren: "klausur", heute: "tag" };
+  const alias = { "ausfälle": "ausfall", "änderungen": "ausfall", klausuren: "klausur", heute: "tag", now: "jetzt", day: "tag", today: "tag", week: "woche", cancelled: "ausfall", changes: "ausfall", exams: "klausur", exam: "klausur", glass: "glas", custom: "eigen", light: "hell", dark: "dunkel", black: "schwarz" };
   const find = map => words.map(x => alias[x] || x).find(x => Object.keys(map).includes(x));
   return { view: find(VIEWS) || saved.view || DEFAULTS[family] || "tag", theme: find(THEMES) || saved.theme || "auto" };
 }
 function drawWidget(w, view, family, choice) {
   const lock = family.startsWith("accessory");
   setTheme(choice.theme);
-  const message = !hasLogin() || !S.ready && !HTML ? "Öffne Gong in Scriptable, um es einzurichten"
-    : S.blocked ? "Anmeldung abgelehnt. Öffne Gong und melde dich neu an"
-    : !store.ok ? "WebUntis ist gerade nicht erreichbar"
-    : !view.next ? "Kein Unterricht eingetragen" : "";
+  const message = !hasLogin() || !S.ready && !HTML ? tr("Öffne Gong in Scriptable, um es einzurichten")
+    : S.blocked ? tr("Anmeldung abgelehnt. Öffne Gong und melde dich neu an")
+    : !store.ok ? tr("WebUntis ist gerade nicht erreichbar")
+    : !view.next ? tr("Kein Unterricht eingetragen") : "";
   if (message) {
     if (!lock) {
       ground(w);
@@ -1110,13 +1545,14 @@ function previewHTML(view, family, choice, dark) {
   } finally { HTML = null; }
 }
 
-const APP_HTML = "<!doctype html>\n<html lang=\"de\"><head><meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover\">\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline' 'unsafe-eval';img-src data:\">\n<title>Gong</title>\n<style>/*ICONS*/</style>\n<style>\n:root{color-scheme:light dark;--bg:#F3F4F0;--card:#FFFFFF;--text:#14161B;--dim:#666C78;--line:#E2E4DE;--soft:#E9EBE5;--accent:#FFC93C;--on:#2B1D00;--red:#C81E3A;--redsoft:#FFE3E6;--green:#0B7F48;--greensoft:#DDF4E6;--gold:#805300;--goldsoft:#FFEFC4;--violet:#6A35DB;--violetsoft:#EBE1FF;--sheet:#FFFFFF;--spring:cubic-bezier(.2,.9,.25,1.15)}\n@media(prefers-color-scheme:dark){:root{--bg:#0E1014;--card:#1A1D24;--text:#FFFFFF;--dim:#9BA2B0;--line:#2A2E38;--soft:#242832;--red:#FF7A82;--redsoft:#41212A;--green:#4ADE91;--greensoft:#17382A;--gold:#FFD15C;--goldsoft:#41341A;--violet:#C3A6FF;--violetsoft:#33275A;--sheet:#1D2028}}\n*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}\nhtml,body{height:100%;background:var(--bg);overflow:hidden}\nbody{font:500 16px/1.35 ui-rounded,\"SF Pro Rounded\",-apple-system,system-ui,\"Nunito Variable\",sans-serif;color:var(--text);-webkit-user-select:none;user-select:none}\nbutton,input{font:inherit;color:inherit;border:0;background:none;outline-offset:3px}\nbutton{cursor:pointer}input{-webkit-user-select:text;user-select:text}\n:focus-visible{outline:3px solid var(--accent)}\n.sf{display:inline-block;flex-shrink:0;-webkit-mask:center/contain no-repeat;mask:center/contain no-repeat;background:currentColor;width:20px;height:20px}\n#app{height:100%;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}\nmain{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:22px 20px 32px}\nh1{font-size:34px;line-height:1.1;font-weight:800;letter-spacing:-.4px;text-wrap:balance}\nh2{font-size:19px;font-weight:700;margin:28px 0 10px}\np{color:var(--dim);text-wrap:pretty}h1+p{margin-top:8px}\n.in{animation:in .42s var(--spring) both}@keyframes in{from{opacity:0;transform:translateY(14px)}}\n.cta{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:54px;border-radius:18px;background:var(--accent);color:var(--on);font-weight:700;font-size:17px;transition:transform .18s var(--spring)}\n.cta:active,.tap:active{transform:scale(.97)}.cta[disabled]{opacity:.45}\n.ghost{background:none;color:var(--text);min-height:48px}\n.foot{padding:10px 20px calc(14px + env(safe-area-inset-bottom))}\n.card{background:var(--card);border-radius:22px;padding:16px}.card+.card{margin-top:10px}\n.row{display:flex;align-items:center;gap:12px}.grow{flex:1;min-width:0}.cut{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.small{font-size:13.5px;color:var(--dim)}.b{font-weight:700}\n.tile{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;color:#fff;flex-shrink:0}.tile .sf{width:22px;height:22px}\n.tag{font-size:12.5px;font-weight:700;padding:4px 9px;border-radius:10px;white-space:nowrap}\n.k-cancel{background:var(--redsoft);color:var(--red)}.k-exam{background:var(--goldsoft);color:var(--gold)}.k-event{background:var(--violetsoft);color:var(--violet)}.k-room,.k-subst,.k-shift,.k-add{background:var(--greensoft);color:var(--green)}\n.err{background:var(--redsoft);color:var(--red);border-radius:16px;padding:12px 14px;font-weight:600;font-size:15px;margin-top:12px}\n/* Willkommen */\n.hero{position:relative;height:min(46vh,380px);margin:-22px -20px 24px;overflow:hidden;-webkit-mask:linear-gradient(#000 72%,transparent);mask:linear-gradient(#000 72%,transparent)}\n.hero div{position:absolute;inset:-30px -40px auto;display:grid;grid-template-columns:repeat(5,1fr);gap:9px;transform:rotate(-9deg) scale(1.08)}\n.hero i{display:block;border-radius:15px;animation:drop .7s var(--spring) both}@keyframes drop{from{opacity:0;transform:translateY(-70px) scale(.8)}}\n.logo{width:68px;height:68px;border-radius:21px;background:var(--accent);color:var(--on);display:grid;place-items:center;margin-bottom:16px}.logo .sf{width:36px;height:36px;transform-origin:50% 12%}\n.ringing .sf{animation:ring 1.1s ease-in-out infinite}@keyframes ring{0%,100%{transform:rotate(0)}20%{transform:rotate(16deg)}45%{transform:rotate(-13deg)}70%{transform:rotate(7deg)}}\n/* Assistent */\n.steps{display:flex;align-items:center;gap:6px;padding:14px 20px 0}.steps button{width:40px;height:40px;margin-left:-10px;display:grid;place-items:center}\n.steps span{flex:1;height:6px;border-radius:3px;background:var(--soft);overflow:hidden}.steps span:after{content:\"\";display:block;height:100%;width:0;background:var(--accent);border-radius:3px;transition:width .5s var(--spring)}.steps span.on:after{width:100%}\n.field{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:18px;padding:0 16px;margin-top:10px;border:2px solid transparent}.field:focus-within{border-color:var(--accent)}\n.field input{flex:1;min-width:0;height:54px;outline:none;font-size:17px;font-weight:600}.field input::placeholder{color:var(--dim);font-weight:500}.field .sf{color:var(--dim)}\n.list{display:flex;flex-direction:column;gap:8px;margin-top:14px}.item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border-radius:18px;padding:12px 14px;transition:transform .18s var(--spring)}\n.load{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px}\n/* Schalter */\n.sw{width:54px;height:32px;border-radius:16px;background:var(--line);position:relative;flex-shrink:0;transition:background .25s}.sw:after{content:\"\";position:absolute;width:26px;height:26px;border-radius:13px;background:#fff;top:3px;left:3px;transition:transform .28s var(--spring)}.sw[aria-checked=true]{background:#2FBF71}.sw[aria-checked=true]:after{transform:translateX(22px)}\n.step{width:40px;height:40px;border-radius:13px;background:var(--soft);display:grid;place-items:center}.step .sf{width:16px;height:16px}\n/* Segmente */\n.seg{display:flex;background:var(--soft);border-radius:15px;padding:4px;margin:16px 0}.seg button{flex:1;min-height:38px;border-radius:11px;font-weight:700;font-size:15px;color:var(--dim)}.seg button[aria-pressed=true]{background:var(--card);color:var(--text)}\n/* Plan */\n.days{display:flex;gap:6px;overflow-x:auto;margin:18px -20px 18px;padding:2px 20px;scrollbar-width:none;scroll-snap-type:x proximity}.days::-webkit-scrollbar,.car::-webkit-scrollbar,.sws::-webkit-scrollbar{display:none}\n.day{flex:0 0 52px;height:66px;border-radius:17px;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;scroll-snap-align:center;transition:transform .18s var(--spring)}.day small{font-size:12px;font-weight:600;color:var(--dim)}.day strong{font-size:19px;font-weight:800;line-height:1.2}\n.day[aria-pressed=true]{background:var(--text);color:var(--bg)}.day[aria-pressed=true] small{color:inherit;opacity:.7}.day:after{content:\"\";width:6px;height:6px;border-radius:3px;position:absolute;bottom:6px}.day.c:after{background:var(--red)}.day.x:after{background:#E8A400}.day.m:after{background:#2FBF71}\n.day.gap{margin-left:14px}\n.les{display:flex;gap:12px;margin-bottom:8px}.les time{width:44px;flex-shrink:0;padding-top:13px;font-weight:700;font-size:14.5px;font-variant-numeric:tabular-nums;text-align:right}.les time small{display:block;font-weight:500;font-size:12.5px;color:var(--dim)}\n.les .card{flex:1;min-width:0;padding:12px 14px;border-radius:19px}.les.past{opacity:.5}.les.run .card{color:#fff;background:linear-gradient(135deg,var(--a),var(--b))}.les.run.dk .card{color:#2B1D00}.les.run .small,.les.run .tag{color:inherit;opacity:.92}.les.run .tag{background:rgba(255,255,255,.24)}.les.run .tile{background:rgba(255,255,255,.22)!important;color:inherit}\n.les.off .name{text-decoration:line-through;text-decoration-thickness:2px;color:var(--dim)}.les.off .card{background:none;border:2px dashed var(--line);padding:10px 12px}\n.pbar{height:6px;border-radius:3px;background:rgba(255,255,255,.28);margin-top:12px;overflow:hidden}.pbar i{display:block;height:100%;border-radius:3px;background:currentColor}.gaprow{margin:0 0 8px 56px;font-size:13px;color:var(--dim);font-weight:600}\n.empty{text-align:center;padding:54px 20px}.empty .sf{width:46px;height:46px;color:var(--green);margin-bottom:12px}\n.ban{display:flex;gap:10px;align-items:center;background:var(--goldsoft);color:var(--gold);border-radius:17px;padding:12px 14px;font-weight:700;margin-bottom:14px}\n.ban.new{width:100%;background:var(--greensoft);color:var(--green)}.notes{margin-top:14px;padding-left:20px;color:var(--dim)}.notes li{padding:3px 0}\n/* Widget-Vorschau */\n.car{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -20px;padding:6px 20px 10px;scrollbar-width:none}.car figure{scroll-snap-align:center;flex-shrink:0}.car figcaption{text-align:center;font-weight:700;margin-top:10px;color:var(--dim)}.car figure[aria-current=true] figcaption{color:var(--text)}\n.shot{overflow:hidden;border-radius:26px;box-shadow:0 8px 22px rgba(10,14,25,.16)}\n.widget,.widget u{display:flex;min-width:0;text-decoration:none;box-sizing:border-box}.widget{transform-origin:0 0;overflow:hidden;border-radius:24px}.widget s{display:block;text-decoration:none;min-width:0;min-height:0}.widget .t{white-space:nowrap;flex-shrink:0;line-height:1.2;font-family:ui-rounded,\"SF Pro Rounded\",-apple-system,\"Nunito Variable\",sans-serif}.widget .fix{overflow:hidden}\n.sws{display:flex;gap:10px;overflow-x:auto;margin:0 -20px;padding:4px 20px;scrollbar-width:none}.swatch{flex:0 0 66px;text-align:center;font-size:12px;font-weight:600;color:var(--dim)}.swatch i{display:block;height:50px;border-radius:16px;margin-bottom:5px;border:3px solid var(--bg);outline:2px solid var(--line)}.swatch[aria-pressed=true]{color:var(--text)}.swatch[aria-pressed=true] i{outline:3px solid var(--accent)}\ncode{font:600 14px ui-monospace,Menlo,monospace;background:var(--soft);padding:3px 8px;border-radius:8px;-webkit-user-select:all;user-select:all}\nol{padding:0;list-style:none;counter-reset:n}ol li{counter-increment:n;display:flex;gap:12px;padding:9px 0}ol li:before{content:counter(n);flex:0 0 28px;height:28px;border-radius:10px;background:var(--accent);color:var(--on);display:grid;place-items:center;font-weight:800;font-size:14px}\n/* Tabs und Blatt */\nnav{display:flex;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}nav button{flex:1;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11.5px;font-weight:700;color:var(--dim)}nav button .sf{width:23px;height:23px}nav button[aria-current=page]{color:var(--text)}nav button[aria-current=page] .sf{background:var(--text)}\n.veil{position:fixed;inset:0;background:rgba(5,8,14,.5);display:flex;align-items:flex-end;animation:fade .2s both;z-index:9}@keyframes fade{from{opacity:0}}\n.sheet{width:100%;max-height:88%;overflow-y:auto;background:var(--sheet);border-radius:30px 30px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));animation:up .4s var(--spring) both}@keyframes up{from{transform:translateY(60%)}}\n.sheet .field{background:var(--soft)}.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:9px;margin-top:10px}.cols button{aspect-ratio:1;border-radius:14px;display:grid;place-items:center;background:var(--soft)}.cols button[aria-pressed=true]{outline:3px solid var(--text);outline-offset:2px}\n.toast{position:fixed;left:20px;right:20px;bottom:calc(92px + env(safe-area-inset-bottom));background:var(--text);color:var(--bg);border-radius:17px;padding:14px 16px;font-weight:700;text-align:center;animation:in .35s var(--spring) both;z-index:12}\n.danger{color:var(--red);font-weight:700}\n@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}\n</style></head><body><div id=\"app\"></div>\n<script>\n// Brücke zum Script: call() schickt eine Aktion, die Antwort kommt über Gong.reply\nconst queue=[],pending={};let waiter=null,ids=0;\nwindow.Gong={next(cb){queue.length?cb(queue.shift()):waiter=cb},reply(id,data){const f=pending[id];delete pending[id];f&&f(data)}};\nconst call=(t,data={})=>new Promise(r=>{const id=++ids;pending[id]=r;const m=JSON.stringify({...data,id,t});if(waiter){const w=waiter;waiter=null;w(m)}else queue.push(m)});\nconst $=(s,e=document)=>e.querySelector(s),$$=(s,e=document)=>[...e.querySelectorAll(s)],app=$(\"#app\");\nconst esc=s=>String(s??\"\").replace(/[&<>\"']/g,c=>\"&#\"+c.charCodeAt(0)+\";\");\nconst ico=n=>{const v=\"--sf-\"+n.replace(/\\./g,\"-\");return `<i class=\"sf\" aria-hidden=\"true\" style=\"-webkit-mask-image:var(${v});mask-image:var(${v})\"></i>`};\nconst grad=(a,b)=>`background:linear-gradient(135deg,${a},${b})`;\nconst isDark=()=>matchMedia(\"(prefers-color-scheme:dark)\").matches;\nlet A=null,tab=\"plan\",day=0,step=\"\",pick={school:null,user:\"\",family:\"medium\",view:\"tag\",theme:\"auto\"},timer=0;\nconst on=(sel,fn,ev=\"click\")=>$$(sel).forEach(e=>e.addEventListener(ev,x=>fn(e,x)));\nconst toast=t=>{$(\".toast\")?.remove();const e=document.createElement(\"div\");e.className=\"toast\";e.setAttribute(\"role\",\"status\");e.textContent=t;document.body.append(e);setTimeout(()=>e.remove(),2600)};\n/* ---------- Assistent ---------- */\nconst STEPS=[\"school\",\"login\",\"subjects\",\"push\",\"widget\",\"done\"];\nconst bar=(back)=>`<div class=\"steps\"><button id=\"back\" aria-label=\"Zurück\">${ico(\"chevron.left\")}</button>${STEPS.map(s=>`<span class=\"${STEPS.indexOf(s)<=STEPS.indexOf(step)?\"on\":\"\"}\"></span>`).join(\"\")}</div>`;\nfunction go(s){step=s;({welcome,school,login,subjects:wizSubjects,push:wizPush,widget:wizWidget,done})[s]();const m=$(\"main\");if(m)m.scrollTop=0}\nfunction wizard(body,foot,back){app.innerHTML=bar()+`<main class=\"in\">${body}</main><div class=\"foot\">${foot}</div>`;on(\"#back\",()=>go(back))}\nfunction welcome(){\nconst c=A.palette,order=[5,6,2,0,4,0,9,5,3,6,2,4,8,10,1,6,3,0,5,12,1,7,4,2,9];\napp.innerHTML=`<main><div class=\"hero\" aria-hidden=\"true\"><div>${order.map((n,i)=>`<i style=\"height:${[92,60,92,74,60][(i*3+(i/5|0))%5]}px;${grad(...c[n])};animation-delay:${i*32}ms\"></i>`).join(\"\")}</div></div>\n<div class=\"in\" style=\"animation-delay:.35s\"><div class=\"logo\">${ico(\"bell.fill\")}</div><h1>Gong</h1><p style=\"font-size:18px\">Dein Untis-Stundenplan auf dem Home-Bildschirm. Mit Ausfällen, Klausuren und Countdown bis Schluss.</p></div></main>\n<div class=\"foot\"><button class=\"cta\" id=\"start\">Einrichten</button><button class=\"cta ghost\" id=\"demo\">Erst mal mit Beispieldaten ansehen</button></div>`;\non(\"#start\",()=>go(\"school\"));\non(\"#demo\",async()=>{loading(\"Einen Moment\");A=await call(\"demo\");A=await call(\"finish\");tab=\"plan\";day=0;home()});\n}\nfunction loading(text,sub=\"\"){app.innerHTML=`<div class=\"load\"><div class=\"logo ringing\">${ico(\"bell.fill\")}</div><h1 style=\"font-size:26px\">${text}</h1><p>${sub}</p></div>`}\nfunction school(){\nwizard(`<h1>Auf welche Schule gehst du?</h1><p>Such nach Name oder Ort.</p>\n<label class=\"field\">${ico(\"magnifyingglass\")}<input id=\"q\" type=\"search\" placeholder=\"z. B. Goethe-Gymnasium\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"Schule suchen\"></label>\n<div id=\"res\" class=\"list\" aria-live=\"polite\"></div><button class=\"cta ghost\" id=\"url\" style=\"margin-top:8px\">${ico(\"link\")} Adresse stattdessen eingeben</button>`,\"\",\"welcome\");\n$(\".foot\").remove();\nconst show=list=>{$(\"#res\").innerHTML=list.map((s,i)=>`<button class=\"item tap in\" data-i=\"${i}\" style=\"animation-delay:${i*25}ms\"><span class=\"tile\" style=\"${grad(...A.palette[6])}\">${ico(\"building.2.fill\")}</span><span class=\"grow\"><span class=\"b\" style=\"display:block\">${esc(s.name)}</span><span class=\"small\">${esc(s.address)}</span></span>${ico(\"chevron.right\")}</button>`).join(\"\");on(\"#res .item\",e=>{pick.school=list[e.dataset.i];go(\"login\")})};\nconst note=t=>$(\"#res\").innerHTML=`<p style=\"padding:8px 4px\">${t}</p>`;\nlet last=0;\non(\"#q\",e=>{clearTimeout(timer);const q=e.value.trim();if(q.length<3)return note(q?\"Noch etwas genauer, mindestens 3 Buchstaben.\":\"\");\ntimer=setTimeout(async()=>{const n=++last;note(\"Suche …\");const r=await call(\"search\",{q});if(n!==last||step!==\"school\")return;\nr.error?note(esc(r.error)+\" Du kannst auch die Adresse eingeben.\"):r.many?note(\"Zu viele Treffer. Gib noch den Ort dazu ein.\"):r.list.length?show(r.list):note(\"Nichts gefunden. Versuch es nur mit dem Ort oder gib die Adresse ein.\")},450)},\"input\");\non(\"#url\",()=>sheet(`<h1 style=\"font-size:26px\">Adresse eingeben</h1><p>Öffne WebUntis im Browser und kopier die Adresse hierher.</p><label class=\"field\">${ico(\"link\")}<input id=\"u\" placeholder=\"schule.webuntis.com\" autocapitalize=\"off\" autocorrect=\"off\" inputmode=\"url\" aria-label=\"Adresse\"></label><div id=\"ue\"></div><button class=\"cta\" id=\"ok\" style=\"margin-top:16px\">Weiter</button>`,()=>{\non(\"#ok\",async()=>{const r=await call(\"url\",{q:$(\"#u\").value});if(r.error)return $(\"#ue\").innerHTML=`<div class=\"err\">${esc(r.error)}</div>`;pick.school=r;closeSheet();go(\"login\")})}));\n}\nfunction login(error){\nconst s=pick.school;\nwizard(`<h1>Melde dich an</h1><p>Mit den gleichen Daten wie bei WebUntis.</p>\n<div class=\"item\" style=\"margin-top:16px\"><span class=\"tile\" style=\"${grad(...A.palette[6])}\">${ico(\"building.2.fill\")}</span><span class=\"grow\"><span class=\"b\">${esc(s.name)}</span><br><span class=\"small\">${esc(s.server)}</span></span></div>\n<form id=\"f\"><label class=\"field\">${ico(\"person.crop.circle.fill\")}<input id=\"user\" placeholder=\"Benutzername\" autocapitalize=\"off\" autocorrect=\"off\" autocomplete=\"username\" value=\"${esc(pick.user)}\" aria-label=\"Benutzername\"></label>\n<label class=\"field\">${ico(\"lock.fill\")}<input id=\"pass\" type=\"password\" placeholder=\"Passwort\" autocomplete=\"current-password\" aria-label=\"Passwort\"><button type=\"button\" id=\"eye\" aria-label=\"Passwort anzeigen\">${ico(\"eye.fill\")}</button></label><button hidden></button></form>\n${typeof error===\"string\"?`<div class=\"err\" role=\"alert\">${esc(error)}</div>`:\"\"}\n<p class=\"small\" style=\"margin-top:16px\">Dein Passwort bleibt im Schlüsselbund dieses iPhones. Gong schickt es nur an ${esc(s.server)}.</p>`,`<button class=\"cta\" id=\"ok\">Anmelden</button>`,\"school\");\non(\"#eye\",e=>{const p=$(\"#pass\"),h=p.type===\"password\";p.type=h?\"text\":\"password\";e.innerHTML=ico(h?\"eye.slash.fill\":\"eye.fill\")});\nconst run=async()=>{const user=$(\"#user\").value.trim(),pass=$(\"#pass\").value;if(!user||!pass)return login(\"Gib Benutzername und Passwort ein.\");pick.user=user;\nloading(\"Hole deinen Stundenplan\",\"Das dauert beim ersten Mal ein paar Sekunden.\");const r=await call(\"login\",{school:s,user,pass});\nif(r.error)return login(r.error);A=r;if(A.ready){home();toast(\"Angemeldet\")}else go(\"subjects\")};\non(\"#ok\",run);on(\"#f\",(e,x)=>{x.preventDefault();run()},\"submit\");\n}\nconst subjectRow=s=>{const c=A.palette[s.color]||A.palette[0];return `<button class=\"item tap\" data-code=\"${esc(s.code)}\"><span class=\"tile\" style=\"${grad(c[0],c[1])};${c[2]?\"color:#2B1D00\":\"\"}\">${ico(s.icon)}</span><span class=\"grow\"><span class=\"b cut\" style=\"display:block\">${esc(s.name)}</span><span class=\"small\">${esc(s.code)}</span></span>${ico(\"chevron.right\")}</button>`};\nconst bindSubjects=after=>on(\"[data-code]\",e=>editSubject(A.subjects.find(s=>s.code===e.dataset.code),after));\nfunction wizSubjects(){\nwizard(`<h1>${A.subjects.length?\"Deine Fächer\":\"Noch keine Fächer\"}</h1><p>${A.subjects.length?\"Gong hat Namen, Farben und Symbole vorgeschlagen. Tippe auf ein Fach, um es zu ändern.\":\"In deinem Plan steht gerade nichts. Sobald Stunden eingetragen sind, tauchen sie hier auf.\"}</p><div class=\"list\">${A.subjects.map(subjectRow).join(\"\")}</div>`,`<button class=\"cta\" id=\"ok\">Passt so</button>`,\"login\");\nbindSubjects(()=>{const y=$(\"main\").scrollTop;wizSubjects();$(\"main\").scrollTop=y});on(\"#ok\",()=>go(\"push\"));\n}\nfunction editSubject(s,after){\nconst d={...s};\nconst draw=()=>{const c=A.palette[d.color];sheet(`<div class=\"row\"><span class=\"tile\" style=\"width:60px;height:60px;border-radius:19px;${grad(c[0],c[1])};${c[2]?\"color:#2B1D00\":\"\"}\">${ico(d.icon)}</span><div class=\"grow\"><h1 class=\"cut\" style=\"font-size:26px\">${esc(d.name)||\"Fach\"}</h1><p class=\"cut\">${esc(s.code)}${s.long!==s.code?\", \"+esc(s.long):\"\"}</p></div></div>\n<label class=\"field\"><input id=\"n\" value=\"${esc(d.name)}\" maxlength=\"24\" placeholder=\"Name\" aria-label=\"Name\"></label><label class=\"field\"><input id=\"k\" value=\"${esc(d.short)}\" maxlength=\"9\" placeholder=\"Kurz, für kleine Widgets\" aria-label=\"Kurzname\"></label>\n<div class=\"cols\">${A.palette.map((p,i)=>`<button data-c=\"${i}\" aria-label=\"Farbe ${i+1}\" aria-pressed=\"${i===d.color}\" style=\"${grad(p[0],p[1])}\"></button>`).join(\"\")}</div>\n<div class=\"cols\" style=\"margin-top:18px\">${A.icons.map(n=>`<button data-i=\"${n}\" aria-label=\"Symbol ${n}\" aria-pressed=\"${n===d.icon}\">${ico(n)}</button>`).join(\"\")}</div>\n<button class=\"cta\" id=\"save\" style=\"margin-top:20px\">Speichern</button>${s.own?`<button class=\"cta ghost\" id=\"reset\">Vorschlag wiederherstellen</button>`:\"\"}`,()=>{\nconst keep=()=>{d.name=$(\"#n\").value;d.short=$(\"#k\").value};\non(\"[data-c]\",e=>{keep();d.color=+e.dataset.c;const y=$(\".sheet\").scrollTop;draw();$(\".sheet\").scrollTop=y});on(\"[data-i]\",e=>{keep();d.icon=e.dataset.i;const y=$(\".sheet\").scrollTop;draw();$(\".sheet\").scrollTop=y});\nconst save=async name=>{A=await call(\"saveSubject\",{code:s.code,name,short:d.short.trim(),color:d.color,icon:d.icon});closeSheet();after()};\non(\"#save\",()=>{keep();save(d.name.trim()||s.name)});on(\"#reset\",()=>save(\"\"))},!!$(\".sheet\"))};\ndraw();\n}\nconst toggle=(id,title,sub,val)=>`<div class=\"card row\"><div class=\"grow\"><div class=\"b\">${title}</div><div class=\"small\">${sub}</div></div><button class=\"sw\" role=\"switch\" aria-checked=\"${val}\" aria-label=\"${title}\" data-k=\"${id}\"></button></div>`;\nconst pushHTML=()=>`${toggle(\"changes\",\"Ausfälle und Änderungen\",\"Sobald dein Widget etwas Neues entdeckt\",A.push.changes)}${toggle(\"evening\",\"Erinnerung am Vorabend\",\"Nur wenn am nächsten Schultag etwas anders ist\",A.push.evening)}\n${A.push.evening?`<div class=\"card row\"><div class=\"grow b\">Uhrzeit</div><button class=\"step\" data-h=\"-1\" aria-label=\"Früher\">${ico(\"minus\")}</button><div class=\"b\" style=\"width:58px;text-align:center\">${A.push.hour}:00</div><button class=\"step\" data-h=\"1\" aria-label=\"Später\">${ico(\"plus\")}</button></div>`:\"\"}`;\nfunction bindPush(after){on(\"[data-k]\",async e=>{A=await call(\"savePush\",{...A.push,[e.dataset.k]:e.getAttribute(\"aria-checked\")!==\"true\"});after()});on(\"[data-h]\",async e=>{A=await call(\"savePush\",{...A.push,hour:A.push.hour+ +e.dataset.h});after()})}\nfunction wizPush(){\nwizard(`<h1>Weißt du Bescheid, bevor du losfährst?</h1><p>Gong meldet sich nur, wenn sich wirklich etwas ändert.</p>\n<div class=\"card row\" style=\"margin:18px 0\"><span class=\"tile\" style=\"background:var(--accent);color:var(--on)\">${ico(\"bell.fill\")}</span><div class=\"grow\"><div class=\"b\">Morgen: 1 Änderung</div><div class=\"small\">08:00 Mathe entfällt</div></div></div>${pushHTML()}`,`<button class=\"cta\" id=\"ok\">${A.push.changes||A.push.evening?\"Mitteilungen erlauben\":\"Weiter ohne Mitteilungen\"}</button>`,\"subjects\");\nbindPush(wizPush);on(\"#ok\",async()=>{if(A.push.changes||A.push.evening)await call(\"testPush\");go(\"widget\")});\n}\n/* ---------- Widget-Galerie ---------- */\nconst SIZES={small:\"Klein\",medium:\"Mittel\",large:\"Groß\"};\nconst galleryHTML=use=>`<div class=\"seg\" role=\"group\" aria-label=\"Größe\">${Object.entries(SIZES).map(([k,v])=>`<button data-f=\"${k}\" aria-pressed=\"${k===pick.family}\">${v}</button>`).join(\"\")}</div><div class=\"car\" id=\"car\"></div>${use?`<button class=\"cta\" id=\"use\" style=\"margin-top:10px\"></button>`:\"\"}\n<h2 style=\"margin-top:${use?24:14}px\">Design</h2><div class=\"sws\">${Object.entries(A.names.themes).map(([k,[n,a,b]])=>`<button class=\"swatch\" data-t=\"${k}\" aria-pressed=\"${k===pick.theme}\"><i style=\"${k===\"auto\"?`background:linear-gradient(115deg,${a} 50%,${b} 50%)`:grad(a,b)}\"></i>${n}</button>`).join(\"\")}</div>`;\nfunction fit(root){$$(\".t\",root).forEach(t=>{const f=t.closest(\".fix,.widget\"),lim=()=>{const r=f.getBoundingClientRect(),z=r.width/f.offsetWidth||1;return t.getBoundingClientRect().right>r.right-parseFloat(getComputedStyle(f).paddingRight)*z+.5||f.scrollWidth>f.clientWidth+.5};const s0=parseFloat(t.style.fontSize),min=s0*t.dataset.m;let s=s0;while(s>min&&lim())t.style.fontSize=(s=Math.max(min,s*.96))+\"px\"})}\nasync function drawCar(keep){\nconst list=await call(\"gallery\",{family:pick.family,theme:pick.theme,dark:isDark()}),car=$(\"#car\");if(!car)return;\nconst room=Math.min(innerWidth-56,420),z=pick.family===\"small\"?1.12:Math.min(1.08,room/list[0].w),x=car.scrollLeft;\ncar.innerHTML=list.map(p=>`<figure data-v=\"${p.view}\" aria-current=\"${p.view===pick.view}\"><div class=\"shot\" style=\"width:${p.w*z}px;height:${p.h*z}px;border-radius:${24*z}px\"><div style=\"transform:scale(${z});transform-origin:0 0;width:${p.w}px\">${p.html}</div></div><figcaption>${A.names.views[p.view]}</figcaption></figure>`).join(\"\");\nfit(car);\nconst cur=$(`[data-v=${pick.view}]`,car);if(keep)car.scrollLeft=x;else if(cur)car.scrollLeft=cur.offsetLeft-(car.clientWidth-cur.offsetWidth)/2;\nlet w=0;car.onscroll=()=>{cancelAnimationFrame(w);w=requestAnimationFrame(()=>{const m=car.scrollLeft+car.clientWidth/2;let b=null,d=1e9;$$(\"figure\",car).forEach(f=>{const k=Math.abs(f.offsetLeft+f.offsetWidth/2-m);if(k<d){d=k;b=f}});\nconst end=car.scrollLeft+car.clientWidth>=car.scrollWidth-4,start=car.scrollLeft<=4,all=$$(\"figure\",car);if(end)b=all[all.length-1];else if(start)b=all[0];select(b)})};\n$$(\"figure\",car).forEach(f=>f.onclick=()=>{f.scrollIntoView({behavior:\"smooth\",inline:\"center\",block:\"nearest\"});select(f)});\nfunction select(f){if(!f||f.dataset.v===pick.view)return;pick.view=f.dataset.v;$$(\"figure\",car).forEach(g=>g.setAttribute(\"aria-current\",g===f));refreshPick()}\nrefreshPick();\n}\nfunction refreshPick(){const s=A.views[pick.family],same=s.view===pick.view&&s.theme===pick.theme,b=$(\"#use\");if(b){b.textContent=same?`Aktiv für ${SIZES[pick.family]}`:`${A.names.views[pick.view]} für ${SIZES[pick.family]} verwenden`;b.disabled=same}else if(!same){clearTimeout(timer);const{family,view,theme}=pick;s.view=view;s.theme=theme;timer=setTimeout(async()=>{A=await call(\"saveView\",{family,view,theme})},250)}const c=$(\"#param\");if(c)c.textContent=pick.view+(pick.theme===\"auto\"?\"\":\" \"+pick.theme)}\nfunction bindGallery(){\non(\"[data-f]\",async e=>{if(!$(\"#use\")&&timer){clearTimeout(timer);A=await call(\"saveView\",{family:pick.family,view:pick.view,theme:pick.theme})}pick.family=e.dataset.f;Object.assign(pick,A.views[pick.family]);$$(\"[data-f]\").forEach(b=>b.setAttribute(\"aria-pressed\",b===e));$$(\"[data-t]\").forEach(b=>b.setAttribute(\"aria-pressed\",b.dataset.t===pick.theme));drawCar()});\non(\"[data-t]\",e=>{pick.theme=e.dataset.t;$$(\"[data-t]\").forEach(b=>b.setAttribute(\"aria-pressed\",b===e));drawCar(true)});\non(\"#use\",async()=>{A=await call(\"saveView\",{family:pick.family,view:pick.view,theme:pick.theme});refreshPick();toast(`Gespeichert für ${SIZES[pick.family]}`)});\ndrawCar();\n}\nconst HOWTO=`<ol><li><span>Halte deinen Home-Bildschirm gedrückt, tippe oben auf „Bearbeiten“ und dann auf „Widget hinzufügen“.</span></li><li><span>Such nach Scriptable und wähle eine Größe.</span></li><li><span>Halte das neue Widget gedrückt, tippe auf „Widget bearbeiten“ und wähle bei Script „Gong“.</span></li></ol>`;\nfunction wizWidget(){\nObject.assign(pick,A.views[pick.family]);\nwizard(`<h1>Such dir deinen Look aus</h1><p>Wisch durch die Ansichten. Jede Größe kann anders aussehen.</p>${galleryHTML()}`,`<button class=\"cta\" id=\"ok\">Weiter</button>`,\"push\");\nbindGallery();on(\"#ok\",async()=>{A=await call(\"saveView\",{family:pick.family,view:pick.view,theme:pick.theme});go(\"done\")});\n}\nfunction done(){wizard(`<div class=\"logo ringing\" style=\"margin-top:12px\">${ico(\"bell.fill\")}</div><h1>Fast geschafft</h1><p>Jetzt noch das Widget auf den Home-Bildschirm legen:</p><div class=\"card\" style=\"margin-top:16px\">${HOWTO}</div>`,`<button class=\"cta\" id=\"ok\">Zu meinem Stundenplan</button>`,\"widget\");on(\"#ok\",async()=>{A=await call(\"finish\");tab=\"plan\";home()})}\n/* ---------- App ---------- */\nconst TABS={plan:[\"Plan\",\"calendar\"],widgets:[\"Widgets\",\"square.grid.2x2.fill\"],subjects:[\"Fächer\",\"book.fill\"],more:[\"Mehr\",\"gearshape.fill\"]};\nfunction home(){\nstep=\"\";clearTimeout(timer);\napp.innerHTML=`<main></main><nav aria-label=\"Bereiche\">${Object.entries(TABS).map(([k,[n,i]])=>`<button data-tab=\"${k}\" ${k===tab?'aria-current=\"page\"':\"\"}>${ico(i)}${n}</button>`).join(\"\")}</nav>`;\non(\"[data-tab]\",e=>{tab=e.dataset.tab;$(\".toast\")?.remove();home()});\n({plan,widgets,subjects,more})[tab]();\n}\nconst kindOf=d=>d.list.some(p=>p.kind===\"cancel\")?\"c\":d.list.some(p=>p.kind===\"exam\")?\"x\":d.list.some(p=>p.tag)?\"m\":\"\";\nfunction plan(){\nif(!A.days.some(d=>d.d===day))day=A.day;\nconst d=A.days.find(x=>x.d===day)||A.days[0],m=$(\"main\"),min=t=>+t.slice(0,2)*60+ +t.slice(3);\nif(!d){m.innerHTML=`<div class=\"empty\">${ico(\"calendar\")}<h1 style=\"font-size:26px\">Noch kein Plan</h1><p>Sobald deine Schule Stunden einträgt, stehen sie hier.</p></div>`;return}\nlet prev=0;const held=d.list.filter(p=>p.kind!==\"cancel\"),span=held.length?`${held[0].s} bis ${held.map(p=>p.e).sort().pop()}`:\"\";const rows=d.list.map((p,i)=>{const off=p.kind===\"cancel\",gap=prev&&!off?min(p.s)-prev:0;if(!off)prev=Math.max(prev,min(p.e));\nreturn (gap>=40?`<div class=\"gaprow\">${gap>=60?Math.floor(gap/60)+\" Std. \":\"\"}${gap%60?gap%60+\" Min. \":\"\"}frei</div>`:\"\")+`<div class=\"les in ${p.past?\"past\":\"\"} ${off?\"off\":\"\"} ${p.run>=0?\"run\":\"\"} ${p.dark?\"dk\":\"\"}\" style=\"--a:${p.c1};--b:${p.c2};animation-delay:${i*35}ms\"><time>${p.s}<small>${p.e}</small></time><div class=\"card\"><div class=\"row\"><span class=\"tile\" style=\"${off?\"background:var(--redsoft);color:var(--red)\":grad(p.c1,p.c2)+(p.dark?\";color:#2B1D00\":\"\")}\">${ico(off?\"xmark\":p.icon)}</span><div class=\"grow\"><div class=\"b cut name\" style=\"font-size:17px\">${esc(p.name)}</div><div class=\"small cut\">${esc([p.room,p.teacher].filter(Boolean).join(\" · \"))}</div></div>${p.tag?`<span class=\"tag k-${p.kind}\">${p.tag}</span>`:\"\"}</div>${p.text?`<div class=\"small\" style=\"margin-top:8px\">${esc(p.text)}</div>`:\"\"}${p.run>=0?`<div class=\"pbar\"><i style=\"width:${p.run*100}%\"></i></div><div class=\"small\" style=\"margin-top:6px\">noch ${p.left} Min.</div>`:\"\"}</div></div>`}).join(\"\");\nm.innerHTML=`<div class=\"row\"><div class=\"grow\"><h1>${esc(d.title)}</h1><p>${esc(d.d===A.today&&A.facts?A.facts:[span,d.full.split(\" · \")[d.title===d.full.split(\" · \")[0]?1:0]].filter(Boolean).join(\" · \"))}</p></div><button class=\"step\" id=\"re\" aria-label=\"Aktualisieren\" style=\"width:46px;height:46px;background:var(--card)\">${ico(\"arrow.clockwise\")}</button></div>\n<div class=\"days\">${A.days.map((x,i)=>`<button class=\"day tap ${kindOf(x)} ${i&&x.label===\"Mo\"?\"gap\":\"\"}\" data-d=\"${x.d}\" aria-pressed=\"${x.d===d.d}\" aria-label=\"${esc(x.full)}\"><small>${x.label}</small><strong>${x.n}</strong></button>`).join(\"\")}</div>\n${A.update?`<button class=\"ban new tap\" id=\"upd\">${ico(\"sparkles\")}<span class=\"grow\" style=\"text-align:left\">Gong ${esc(A.update.version)} ist da</span><span class=\"b\" style=\"text-decoration:underline\">Ansehen</span></button>`:\"\"}\n${A.demo?`<div class=\"ban\">${ico(\"sparkles\")}<span class=\"grow\">Das sind Beispieldaten.</span><button class=\"b\" id=\"real\" style=\"text-decoration:underline\">Anmelden</button></div>`:\"\"}${A.exam?`<div class=\"ban\">${ico(\"pencil.and.list.clipboard\")}<span>${esc(A.exam)}</span></div>`:\"\"}\n${rows||`<div class=\"empty in\">${ico(d.holiday?\"airplane\":\"checkmark.circle.fill\")}<h1 style=\"font-size:26px\">${esc(d.holiday||\"Kein Unterricht\")}</h1><p>${d.holiday?\"Genieß die freie Zeit.\":\"Für diesen Tag steht nichts im Plan.\"}</p></div>`}\n<p class=\"small\" style=\"text-align:center;margin-top:18px\">${A.stand?\"Stand \"+esc(A.stand):\"Noch nicht geladen\"}</p>`;\nconst cur=$(\".day[aria-pressed=true]\"),strip=$(\".days\");if(cur)strip.scrollLeft=cur.offsetLeft-strip.clientWidth/2+26;\non(\"[data-d]\",e=>{const x=strip.scrollLeft;day=+e.dataset.d;plan();const t=$(\".days\"),c=$(\".day[aria-pressed=true]\");t.scrollLeft=Math.max(Math.min(x,c.offsetLeft-20),c.offsetLeft+72-t.clientWidth)});\non(\"#real\",()=>go(\"school\"));on(\"#upd\",updateSheet);\non(\"#re\",async e=>{e.firstChild.style.animation=\"spin 1s linear infinite\";const r=await call(\"refresh\");A=r;if(tab===\"plan\"&&!step)plan();toast(r.error||\"Aktualisiert\")});\n}\nfunction widgets(){\nObject.assign(pick,A.views[pick.family]);\n$(\"main\").innerHTML=`<h1>Widgets</h1>${galleryHTML(true)}\n<h2>Hinzufügen</h2><div class=\"card\">${HOWTO}</div><h2>Mehrere Ansichten gleichzeitig</h2><div class=\"card\"><p>Schreib bei „Widget bearbeiten“ ins Feld Parameter, was genau dieses Widget zeigen soll. Für deine Auswahl:</p><p style=\"margin-top:10px\"><code id=\"param\"></code></p></div>`;\nbindGallery();\n}\nfunction subjects(){\n$(\"main\").innerHTML=`<h1>Fächer</h1><p>Tippe auf ein Fach für Name, Farbe und Symbol.</p><div class=\"list\">${A.subjects.map(subjectRow).join(\"\")}</div>${A.teachers.length?`<h2>Lehrkräfte</h2><p>Gib den Kürzeln Namen, dann stehen sie auch in den Widgets.</p><div class=\"list\">${A.teachers.map(t=>`<label class=\"field\" style=\"margin:0\"><span class=\"b\" style=\"width:52px\">${esc(t.code)}</span><input data-p=\"${esc(t.code)}\" value=\"${esc(t.name)}\" placeholder=\"Name\" maxlength=\"24\" aria-label=\"Name für ${esc(t.code)}\"></label>`).join(\"\")}</div>`:\"\"}`;\nconst again=()=>{const y=$(\"main\").scrollTop;subjects();$(\"main\").scrollTop=y};bindSubjects(again);\non(\"[data-p]\",async e=>{A=await call(\"saveTeacher\",{code:e.dataset.p,name:e.value.trim()})},\"change\");\n}\nfunction more(){\n$(\"main\").innerHTML=`<h1>Mehr</h1><h2>Konto</h2><div class=\"card row\"><span class=\"tile\" style=\"${grad(...A.palette[6])}\">${ico(\"building.2.fill\")}</span><div class=\"grow\"><div class=\"b cut\">${A.demo?\"Beispieldaten\":esc(A.school?.name)}</div><div class=\"small cut\">${A.demo?\"Kein Konto verbunden\":esc(A.user)}</div></div><button class=\"b\" id=\"re\" style=\"padding:10px\">${A.demo?\"Anmelden\":\"Ändern\"}</button></div>\n<h2>Mitteilungen</h2><div id=\"ph\">${pushHTML()}</div><button class=\"cta ghost\" id=\"test\">${ico(\"bell.fill\")} Test-Mitteilung schicken</button>\n<h2>Pünktlich am Morgen</h2><div class=\"card\"><p>iOS entscheidet selbst, wann Widgets neu laden. Mit einer Automation prüft Gong den Plan zu einer festen Zeit:</p><ol style=\"margin-top:8px\"><li><span>Öffne die App Kurzbefehle und tippe auf „Automation“.</span></li><li><span>Wähle „Tageszeit“, zum Beispiel 6:30, und „Sofort ausführen“.</span></li><li><span>Füge „Run Script“ von Scriptable hinzu, wähle Gong und trage als Parameter <code>check</code> ein.</span></li></ol></div>\n<h2>Updates</h2><div class=\"card row\"><span class=\"tile\" style=\"background:var(--accent);color:var(--on)\">${ico(\"bell.fill\")}</span><div class=\"grow\"><div class=\"b\">Gong ${esc(A.version)}</div><div class=\"small\">${A.update?`Version ${esc(A.update.version)} ist verfügbar`:\"Du hast die neueste Version\"}</div></div>${A.update?`<button class=\"b\" id=\"upd\" style=\"padding:10px\">Ansehen</button>`:`<button class=\"step\" id=\"look\" aria-label=\"Nach Updates suchen\" style=\"background:var(--soft)\">${ico(\"arrow.clockwise\")}</button>`}</div>\n${toggle(\"updates\",\"Automatisch nachsehen\",\"Fragt höchstens zweimal am Tag bei GitHub nach\",A.updates).replace('data-k=\"updates\"','data-u=\"1\"')}\n<h2>Datenschutz</h2><div class=\"card\"><p>Gong hat keinen Server. Dein Login liegt im Schlüsselbund, dein Plan nur auf diesem iPhone. Dein Plan und dein Login gehen ausschließlich an WebUntis. Für Updates fragt Gong bei GitHub nach der neuesten Versionsnummer, ohne Daten von dir mitzuschicken.</p></div>\n<div class=\"list\"><button class=\"item tap\" id=\"bug\">${ico(\"questionmark.circle.fill\")}<span class=\"grow b\">Problem melden</span>${ico(\"chevron.right\")}</button><button class=\"item tap\" id=\"gh\">${ico(\"star.fill\")}<span class=\"grow b\">Gong auf GitHub</span>${ico(\"chevron.right\")}</button></div>\n<button class=\"cta ghost danger\" id=\"out\" style=\"margin-top:18px\">${ico(\"trash.fill\")} ${A.demo?\"Beispieldaten löschen\":\"Abmelden und alles löschen\"}</button><p class=\"small\" style=\"text-align:center;margin-top:10px\">Gong ${esc(A.version)}. Inoffiziell, nicht mit der Untis GmbH verbunden.</p>`;\nconst again=()=>{const y=$(\"main\").scrollTop;more();$(\"main\").scrollTop=y};bindPush(again);\non(\"#upd\",updateSheet);on(\"#bug\",()=>call(\"open\",{what:\"issue\"}));on(\"#gh\",()=>call(\"open\",{what:\"home\"}));\non(\"[data-u]\",async e=>{A=await call(\"saveUpdates\",{on:e.getAttribute(\"aria-checked\")!==\"true\"});again()});\non(\"#look\",async e=>{e.firstChild.style.animation=\"spin 1s linear infinite\";const r=await call(\"checkUpdate\",{force:true});A=r;if(tab===\"more\"&&!step)again();toast(r.error||(A.update?`Gong ${A.update.version} ist verfügbar`:\"Du hast die neueste Version\"))});\non(\"#test\",async()=>{await call(\"testPush\");toast(\"Mitteilung ist unterwegs\")});\non(\"#re\",()=>{if(A.demo||!A.school)return go(\"school\");pick.school=A.school;pick.user=A.user;go(\"login\")});\non(\"#out\",()=>sheet(`<h1 style=\"font-size:26px\">Wirklich alles löschen?</h1><p>Login, Fächer, Designs und der gespeicherte Plan werden von diesem iPhone entfernt.</p><button class=\"cta\" id=\"yes\" style=\"margin-top:18px;background:var(--red);color:var(--bg)\">Alles löschen</button><button class=\"cta ghost\" id=\"no\">Abbrechen</button>`,()=>{on(\"#no\",closeSheet);on(\"#yes\",async()=>{A=await call(\"logout\");closeSheet();go(\"welcome\")})}));\n}\nfunction updateSheet(){\nconst u=A.update;if(!u)return;\nsheet(`<div class=\"logo\">${ico(\"sparkles\")}</div><h1 style=\"font-size:26px\">Gong ${esc(u.version)}</h1><p>Du hast ${esc(A.version)}. Deine Einstellungen und dein Login bleiben erhalten.</p>\n${u.notes.length?`<ul class=\"notes\">${u.notes.map(n=>`<li>${esc(n)}</li>`).join(\"\")}</ul>`:\"\"}<div id=\"ue\"></div>\n<button class=\"cta\" id=\"go\" style=\"margin-top:18px\">Jetzt installieren</button><button class=\"cta ghost\" id=\"log\">Alle Änderungen ansehen</button>`,()=>{\non(\"#log\",()=>call(\"open\",{what:\"changes\"}));\non(\"#go\",async e=>{e.disabled=true;e.textContent=\"Lädt …\";const r=await call(\"install\");\nif(r.error){e.disabled=false;e.textContent=\"Noch mal versuchen\";return $(\"#ue\").innerHTML=`<div class=\"err\">${esc(r.error)}</div>`}\nsheet(`<div class=\"logo ringing\">${ico(\"checkmark\")}</div><h1 style=\"font-size:26px\">Installiert</h1><p>Schließ Gong und öffne es neu, dann läuft Version ${esc(r.installed)}. Deine Widgets nehmen sie beim nächsten Laden von selbst.</p><button class=\"cta\" id=\"ok\" style=\"margin-top:18px\">OK</button>`,()=>on(\"#ok\",closeSheet),true)})});\n}\nfunction sheet(html,bind,still){$(\".veil\")?.remove();const v=document.createElement(\"div\");v.className=\"veil\";v.innerHTML=`<div class=\"sheet\" role=\"dialog\" aria-modal=\"true\" ${still?'style=\"animation:none\"':\"\"}>${html}</div>`;if(still)v.style.animation=\"none\";v.onclick=e=>e.target===v&&closeSheet();document.body.append(v);bind()}\nconst closeSheet=()=>$(\".veil\")?.remove();\ndocument.head.insertAdjacentHTML(\"beforeend\",\"<style>@keyframes spin{to{transform:rotate(360deg)}}</style>\");\nmatchMedia(\"(prefers-color-scheme:dark)\").addEventListener(\"change\",()=>$(\"#car\")&&drawCar(true));\n// Der Anfangszustand wird vom Script eingesetzt, damit die Seite beim Einblenden nicht warten muss\nconst START=/*START*/null;\naddEventListener(\"pointerdown\",()=>{const m=JSON.stringify({t:\"touched\"});if(waiter){const w=waiter;waiter=null;w(m)}else queue.push(m)},{once:true});\n(async()=>{A=START||await call(\"state\");\nif(!A.ready)return go(\"welcome\");\nhome();\nif(A.blocked){pick.school=A.school;pick.user=A.user;step=\"login\";return login(\"WebUntis hat die Anmeldung abgelehnt. Hast du dein Passwort geändert?\")}\nawait new Promise(r=>setTimeout(r,1500));\nconst r=await call(\"refresh\");if(!r.error){A=r;if(tab===\"plan\"&&!step&&!$(\".veil\"))plan()}else toast(r.error);\nconst u=await call(\"checkUpdate\",{force:false});if(u.update&&!A.update){A=u;if(!step&&!$(\".veil\"))home()}})();\n<\/script></body></html>\n";
+const APP_HTML = "<!doctype html>\n<html lang=\"de\"><head><meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover\">\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline' 'unsafe-eval';img-src data:\">\n<title>Gong</title>\n<style>/*ICONS*/</style>\n<style>\n:root{color-scheme:light dark;--bg:#F3F4F0;--card:#FFFFFF;--text:#14161B;--dim:#666C78;--line:#E2E4DE;--soft:#E9EBE5;--accent:#FFC93C;--on:#2B1D00;--red:#C81E3A;--redsoft:#FFE3E6;--green:#0B7F48;--greensoft:#DDF4E6;--gold:#805300;--goldsoft:#FFEFC4;--violet:#6A35DB;--violetsoft:#EBE1FF;--sheet:#FFFFFF;--rim:rgba(255,255,255,.7);--shade:rgba(20,24,35,.10);--spring:cubic-bezier(.2,.9,.25,1.15)}\n@media(prefers-color-scheme:dark){:root{--bg:#0E1014;--card:#1A1D24;--text:#FFFFFF;--dim:#9BA2B0;--line:#2A2E38;--soft:#242832;--red:#FF7A82;--redsoft:#41212A;--green:#4ADE91;--greensoft:#17382A;--gold:#FFD15C;--goldsoft:#41341A;--violet:#C3A6FF;--violetsoft:#33275A;--sheet:#1D2028;--rim:rgba(255,255,255,.14);--shade:rgba(0,0,0,.4)}}\n*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}\nhtml,body{height:100%;overflow:hidden}\nhtml{background:var(--bg)}\nbody{background:radial-gradient(130% 55% at 0% 0%,color-mix(in srgb,var(--accent) 22%,transparent),transparent 62%),radial-gradient(90% 45% at 100% 100%,color-mix(in srgb,var(--accent) 12%,transparent),transparent 70%),var(--bg);font:500 16px/1.35 ui-rounded,\"SF Pro Rounded\",-apple-system,system-ui,\"Nunito Variable\",sans-serif;color:var(--text);-webkit-user-select:none;user-select:none}\nbutton,input{font:inherit;color:inherit;border:0;background:none;outline-offset:3px}\nbutton{cursor:pointer}input{-webkit-user-select:text;user-select:text}\n:focus-visible{outline:3px solid var(--accent)}\n.sf{display:inline-block;flex-shrink:0;-webkit-mask:center/contain no-repeat;mask:center/contain no-repeat;background:currentColor;width:20px;height:20px}\n#app{height:100%;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}\nmain{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:22px 20px 32px}\n.home main{padding-bottom:calc(112px + env(safe-area-inset-bottom))}\nh1{font-size:34px;line-height:1.1;font-weight:800;letter-spacing:-.4px;text-wrap:balance}\nh2{font-size:19px;font-weight:700;margin:28px 0 10px}\np{color:var(--dim);text-wrap:pretty}h1+p{margin-top:8px}\n.in{animation:in .42s var(--spring) both}@keyframes in{from{opacity:0;transform:translateY(14px)}}\n/* Glas: durchscheinend mit Unschärfe, wie Liquid Glass in iOS */\n.glass{background:color-mix(in srgb,var(--card) 64%,transparent);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);box-shadow:inset 0 0 0 1px var(--rim),0 10px 30px var(--shade)}\n.cta{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:54px;border-radius:27px;background:var(--accent);color:var(--on);font-weight:700;font-size:17px;transition:transform .18s var(--spring);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 6px 18px color-mix(in srgb,var(--accent) 35%,transparent)}\n.cta:active,.tap:active{transform:scale(.97)}.cta[disabled]{opacity:.45}\n.ghost{background:none;color:var(--text);min-height:48px;box-shadow:none}\n.foot{padding:10px 20px calc(14px + env(safe-area-inset-bottom))}\n.card{background:var(--card);border-radius:22px;padding:16px}.card+.card{margin-top:10px}\n.row{display:flex;align-items:center;gap:12px}.grow{flex:1;min-width:0}.cut{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.small{font-size:13.5px;color:var(--dim)}.b{font-weight:700}\n.tile{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;color:#fff;flex-shrink:0}.tile .sf{width:22px;height:22px}\n.tag{font-size:12.5px;font-weight:700;padding:4px 9px;border-radius:10px;white-space:nowrap}\n.k-cancel,.k-late,.k-open{background:var(--redsoft);color:var(--red)}.k-exam{background:var(--goldsoft);color:var(--gold)}.k-event{background:var(--violetsoft);color:var(--violet)}.k-room,.k-subst,.k-shift,.k-add,.k-ok{background:var(--greensoft);color:var(--green)}.k-soon{background:var(--soft);color:var(--text)}\n.err{background:var(--redsoft);color:var(--red);border-radius:16px;padding:12px 14px;font-weight:600;font-size:15px;margin-top:12px}\n.hint{display:flex;gap:10px;align-items:flex-start;background:var(--soft);border-radius:16px;padding:12px 14px;margin-top:10px;font-size:14px;color:var(--dim)}.hint .sf{width:18px;height:18px;margin-top:1px}\n/* Willkommen */\n.hero{position:relative;height:min(46vh,380px);margin:-22px -20px 24px;overflow:hidden;-webkit-mask:linear-gradient(#000 72%,transparent);mask:linear-gradient(#000 72%,transparent)}\n.hero div{position:absolute;inset:-30px -40px auto;display:grid;grid-template-columns:repeat(5,1fr);gap:9px;transform:rotate(-9deg) scale(1.08)}\n.hero i{display:block;border-radius:15px;animation:drop .7s var(--spring) both}@keyframes drop{from{opacity:0;transform:translateY(-70px) scale(.8)}}\n.logo{width:68px;height:68px;border-radius:21px;background:var(--accent);color:var(--on);display:grid;place-items:center;margin-bottom:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}.logo .sf{width:36px;height:36px;transform-origin:50% 12%}\n.ringing .sf{animation:ring 1.1s ease-in-out infinite}@keyframes ring{0%,100%{transform:rotate(0)}20%{transform:rotate(16deg)}45%{transform:rotate(-13deg)}70%{transform:rotate(7deg)}}\n/* Assistent */\n.steps{display:flex;align-items:center;gap:6px;padding:14px 20px 0}.steps button{width:40px;height:40px;margin-left:-10px;display:grid;place-items:center}\n.steps span{flex:1;height:6px;border-radius:3px;background:var(--soft);overflow:hidden}.steps span:after{content:\"\";display:block;height:100%;width:0;background:var(--accent);border-radius:3px;transition:width .5s var(--spring)}.steps span.on:after{width:100%}\n.field{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:18px;padding:0 16px;margin-top:10px;border:2px solid transparent}.field:focus-within{border-color:var(--accent)}\n.field input{flex:1;min-width:0;height:54px;outline:none;font-size:17px;font-weight:600}.field input::placeholder{color:var(--dim);font-weight:500}.field .sf{color:var(--dim)}\n.list{display:flex;flex-direction:column;gap:8px;margin-top:14px}.item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border-radius:18px;padding:12px 14px;transition:transform .18s var(--spring)}\n.load{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px}\n/* Schalter */\n.sw{width:54px;height:32px;border-radius:16px;background:var(--line);position:relative;flex-shrink:0;transition:background .25s}.sw:after{content:\"\";position:absolute;width:26px;height:26px;border-radius:13px;background:#fff;top:3px;left:3px;transition:transform .28s var(--spring);box-shadow:0 2px 6px rgba(0,0,0,.18)}.sw[aria-checked=true]{background:#2FBF71}.sw[aria-checked=true]:after{transform:translateX(22px)}\n.step{width:40px;height:40px;border-radius:13px;background:var(--soft);display:grid;place-items:center}.step .sf{width:16px;height:16px}\n.val{min-width:64px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}\n.group{background:var(--card);border-radius:22px;overflow:hidden}.group>.row{padding:14px 16px;min-height:62px}.group>.row+.row{border-top:1px solid var(--line)}\n/* Segmente und Auswahl */\n.seg{display:flex;background:var(--soft);border-radius:15px;padding:4px;margin:16px 0}.seg button{flex:1;min-height:38px;border-radius:11px;font-weight:700;font-size:15px;color:var(--dim)}.seg button[aria-pressed=true]{background:var(--card);color:var(--text);box-shadow:0 2px 8px var(--shade)}\n.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{padding:9px 14px;border-radius:14px;background:var(--soft);font-weight:700;font-size:14.5px}.chips button[aria-pressed=true]{background:var(--text);color:var(--bg)}\n.dots{display:flex;flex-wrap:wrap;gap:10px}.dots button{width:38px;height:38px;border-radius:19px}.dots button[aria-pressed=true]{outline:3px solid var(--text);outline-offset:2px}\n/* Plan */\n.days{display:flex;gap:6px;overflow-x:auto;margin:18px -20px 18px;padding:2px 20px;scrollbar-width:none;scroll-snap-type:x proximity}.days::-webkit-scrollbar,.car::-webkit-scrollbar,.sws::-webkit-scrollbar{display:none}\n.day{flex:0 0 52px;height:66px;border-radius:17px;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;scroll-snap-align:center;transition:transform .18s var(--spring)}.day small{font-size:12px;font-weight:600;color:var(--dim)}.day strong{font-size:19px;font-weight:800;line-height:1.2}\n.day[aria-pressed=true]{background:var(--text);color:var(--bg)}.day[aria-pressed=true] small{color:inherit;opacity:.7}.day:after{content:\"\";width:6px;height:6px;border-radius:3px;position:absolute;bottom:6px}.day.c:after{background:var(--red)}.day.x:after{background:#E8A400}.day.m:after{background:#2FBF71}\n.day.gap{margin-left:14px}\n.les{display:flex;gap:12px;margin-bottom:8px}.les time{width:44px;flex-shrink:0;padding-top:13px;font-weight:700;font-size:14.5px;font-variant-numeric:tabular-nums;text-align:right}.les time small{display:block;font-weight:500;font-size:12.5px;color:var(--dim)}\n.les .card{flex:1;min-width:0;padding:12px 14px;border-radius:19px}.les.past{opacity:.5}.les.run .card{color:#fff;background:linear-gradient(135deg,var(--a),var(--b))}.les.run.dk .card{color:#2B1D00}.les.run .small,.les.run .tag{color:inherit;opacity:.92}.les.run .tag{background:rgba(255,255,255,.24)}.les.run .tile{background:rgba(255,255,255,.22)!important;color:inherit}\n.les.off .name{text-decoration:line-through;text-decoration-thickness:2px;color:var(--dim)}.les.off .card{background:none;border:2px dashed var(--line);padding:10px 12px}\n.pbar{height:6px;border-radius:3px;background:rgba(255,255,255,.28);margin-top:12px;overflow:hidden}.pbar i{display:block;height:100%;border-radius:3px;background:currentColor}.gaprow{margin:0 0 8px 56px;font-size:13px;color:var(--dim);font-weight:600}\n.empty{text-align:center;padding:54px 20px}.empty .sf{width:46px;height:46px;color:var(--green);margin-bottom:12px}\n.ban{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:var(--goldsoft);color:var(--gold);border-radius:17px;padding:12px 14px;font-weight:700;margin-bottom:14px}\n.ban.new{background:var(--greensoft);color:var(--green)}.ban.info{background:var(--violetsoft);color:var(--violet)}.notes{margin-top:14px;padding-left:20px;color:var(--dim)}.notes li{padding:3px 0}\n/* Hausaufgaben und Nachrichten */\n.hw{display:flex;gap:12px;align-items:flex-start;background:var(--card);border-radius:19px;padding:12px 14px}.hw+.hw{margin-top:8px}.hw .tile{width:36px;height:36px;border-radius:11px}.hw .tile .sf{width:18px;height:18px}\n.hw.done{opacity:.55}.hw.done .b{text-decoration:line-through}.check{width:30px;height:30px;border-radius:15px;display:grid;place-items:center;color:var(--dim);flex-shrink:0;margin-top:3px}.check[aria-checked=true]{color:#2FBF71}.check .sf{width:26px;height:26px}\n.msg{background:var(--card);border-radius:19px;padding:14px 16px}.msg+.msg{margin-top:8px}.msg p{margin-top:6px;white-space:pre-line;font-size:14.5px}.unread{width:9px;height:9px;border-radius:5px;background:var(--accent);flex-shrink:0}\n.stat{flex:1;background:var(--card);border-radius:19px;padding:14px}.stat strong{display:block;font-size:28px;font-weight:800}.stat small{color:var(--dim);font-size:13px;font-weight:600}\n/* Widget-Vorschau */\n.car{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -20px;padding:6px 20px 10px;scrollbar-width:none}.car figure{scroll-snap-align:center;flex-shrink:0}.car figcaption{text-align:center;font-weight:700;margin-top:10px;color:var(--dim)}.car figure[aria-current=true] figcaption{color:var(--text)}\n.shot{overflow:hidden;border-radius:26px;box-shadow:0 8px 22px rgba(10,14,25,.16)}\n.widget,.widget u{display:flex;min-width:0;text-decoration:none;box-sizing:border-box}.widget{transform-origin:0 0;overflow:hidden;border-radius:24px}.widget s{display:block;text-decoration:none;min-width:0;min-height:0}.widget .t{white-space:nowrap;flex-shrink:0;line-height:1.2;font-family:ui-rounded,\"SF Pro Rounded\",-apple-system,\"Nunito Variable\",sans-serif}.widget .fix{overflow:hidden}\n.sws{display:flex;gap:10px;overflow-x:auto;margin:0 -20px;padding:4px 20px;scrollbar-width:none}.swatch{flex:0 0 66px;text-align:center;font-size:12px;font-weight:600;color:var(--dim)}.swatch i{display:block;height:50px;border-radius:16px;margin-bottom:5px;border:3px solid var(--bg);outline:2px solid var(--line)}.swatch[aria-pressed=true]{color:var(--text)}.swatch[aria-pressed=true] i{outline:3px solid var(--accent)}\ncode{font:600 14px ui-monospace,Menlo,monospace;background:var(--soft);padding:3px 8px;border-radius:8px;-webkit-user-select:all;user-select:all}\nol{padding:0;list-style:none;counter-reset:n}ol li{counter-increment:n;display:flex;gap:12px;padding:9px 0}ol li:before{content:counter(n);flex:0 0 28px;height:28px;border-radius:10px;background:var(--accent);color:var(--on);display:grid;place-items:center;font-weight:800;font-size:14px}\n/* Mitteilung als Vorschau */\n.note{border-radius:22px;padding:12px 14px;display:flex;gap:11px;align-items:flex-start}.note .app{width:38px;height:38px;border-radius:10px;background:linear-gradient(160deg,#2D3A4A,#121820);display:grid;place-items:center;color:#fff;font:800 17px ui-monospace,monospace;flex-shrink:0}.note small{color:var(--dim);font-size:12.5px}\n/* Tabs und Blatt */\nnav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;padding:6px;border-radius:30px;z-index:5}nav button{flex:1;min-height:52px;border-radius:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:700;color:var(--dim);transition:background .25s}nav button .sf{width:22px;height:22px}nav button[aria-current=page]{color:var(--text);background:color-mix(in srgb,var(--text) 9%,transparent)}\n.back{display:flex;align-items:center;gap:4px;font-weight:700;color:var(--dim);margin:-6px 0 12px -6px;padding:6px}\n.veil{position:fixed;inset:0;background:rgba(5,8,14,.38);display:flex;align-items:flex-end;animation:fade .2s both;z-index:9}@keyframes fade{from{opacity:0}}\n.sheet{width:100%;max-height:88%;overflow-y:auto;background:color-mix(in srgb,var(--sheet) 82%,transparent);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:inset 0 1px 0 var(--rim);border-radius:32px 32px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));animation:up .4s var(--spring) both}@keyframes up{from{transform:translateY(60%)}}\n.sheet .field{background:var(--soft)}.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:9px;margin-top:10px}.cols button{aspect-ratio:1;border-radius:14px;display:grid;place-items:center;background:var(--soft)}.cols button[aria-pressed=true]{outline:3px solid var(--text);outline-offset:2px}\n.toast{position:fixed;left:20px;right:20px;bottom:calc(96px + env(safe-area-inset-bottom));background:var(--text);color:var(--bg);border-radius:17px;padding:14px 16px;font-weight:700;text-align:center;animation:in .35s var(--spring) both;z-index:12}\n.danger{color:var(--red);font-weight:700}\n@supports not (backdrop-filter:blur(1px)){.glass,.sheet{background:var(--card)}}\n@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}\n@media(prefers-reduced-transparency:reduce){.glass,.sheet{background:var(--card);backdrop-filter:none;-webkit-backdrop-filter:none}}\n</style></head><body><div id=\"app\"></div>\n<script>\n// Brücke zum Script: call() schickt eine Aktion, die Antwort kommt über Gong.reply\nconst queue=[],pending={};let waiter=null,ids=0;\nwindow.Gong={next(cb){queue.length?cb(queue.shift()):waiter=cb},reply(id,data){const f=pending[id];delete pending[id];f&&f(data)}};\nconst call=(t,data={})=>new Promise(r=>{const id=++ids;pending[id]=r;const m=JSON.stringify({...data,id,t});if(waiter){const w=waiter;waiter=null;w(m)}else queue.push(m)});\nconst $=(s,e=document)=>e.querySelector(s),$$=(s,e=document)=>[...e.querySelectorAll(s)],app=$(\"#app\");\nconst esc=s=>String(s??\"\").replace(/[&<>\"']/g,c=>\"&#\"+c.charCodeAt(0)+\";\");\n// Texte stehen auf Deutsch im Code, A.t enthält die Übersetzung der gewählten Sprache\nconst t=(s,v)=>{let o=(A&&A.t&&A.t[s])||s;if(v)o=o.replace(/\\{(\\w+)\\}/g,(m,k)=>k in v?v[k]:m);return o};\nconst ico=n=>{const v=\"--sf-\"+n.replace(/\\./g,\"-\");return `<i class=\"sf\" aria-hidden=\"true\" style=\"-webkit-mask-image:var(${v});mask-image:var(${v})\"></i>`};\nconst grad=(a,b)=>`background:linear-gradient(135deg,${a},${b})`;\nconst isDark=()=>matchMedia(\"(prefers-color-scheme:dark)\").matches;\nlet A=null,tab=\"plan\",day=0,step=\"\",seg=\"homework\",pick={school:null,user:\"\",family:\"medium\",view:\"tag\",theme:\"auto\"},timer=0;\nconst on=(sel,fn,ev=\"click\")=>$$(sel).forEach(e=>e.addEventListener(ev,x=>fn(e,x)));\nconst toast=s=>{$(\".toast\")?.remove();const e=document.createElement(\"div\");e.className=\"toast\";e.setAttribute(\"role\",\"status\");e.textContent=s;document.body.append(e);setTimeout(()=>e.remove(),2600)};\n// Akzentfarbe der App, die Schrift darauf wird hell oder dunkel\nfunction paint(){const c=A.look.accent,n=parseInt(c.slice(1),16),l=.299*(n>>16)+.587*(n>>8&255)+.114*(n&255),r=document.documentElement.style;r.setProperty(\"--accent\",c);r.setProperty(\"--on\",l>150?\"#2B1D00\":\"#FFFFFF\");document.documentElement.lang=A.t?\"en\":\"de\"}\nconst clock=x=>`${String(x/100|0).padStart(2,\"0\")}:${String(x%100).padStart(2,\"0\")}`;\nconst addMin=(x,d)=>{const m=((x/100|0)*60+x%100+d+1440)%1440;return (m/60|0)*100+m%60};\n/* ---------- Assistent ---------- */\nconst STEPS=[\"school\",\"login\",\"subjects\",\"push\",\"siri\",\"widget\",\"done\"];\nconst bar=()=>`<div class=\"steps\"><button id=\"back\" aria-label=\"${t(\"Zurück\")}\">${ico(\"chevron.left\")}</button>${STEPS.map(s=>`<span class=\"${STEPS.indexOf(s)<=STEPS.indexOf(step)?\"on\":\"\"}\"></span>`).join(\"\")}</div>`;\nfunction go(s){step=s;paint();({welcome,school,login,subjects:wizSubjects,push:wizPush,siri:wizSiri,widget:wizWidget,done})[s]();const m=$(\"main\");if(m)m.scrollTop=0}\nfunction wizard(body,foot,back){app.className=\"\";app.innerHTML=bar()+`<main class=\"in\">${body}</main><div class=\"foot\">${foot}</div>`;on(\"#back\",()=>go(back))}\nfunction welcome(){\nconst c=A.palette,order=[5,6,2,0,4,0,9,5,3,6,2,4,8,10,1,6,3,0,5,12,1,7,4,2,9];\napp.className=\"\";\napp.innerHTML=`<main><div class=\"hero\" aria-hidden=\"true\"><div>${order.map((n,i)=>`<i style=\"height:${[92,60,92,74,60][(i*3+(i/5|0))%5]}px;${grad(...c[n])};animation-delay:${i*32}ms\"></i>`).join(\"\")}</div></div>\n<div class=\"in\" style=\"animation-delay:.35s\"><div class=\"logo\">${ico(\"bell.fill\")}</div><h1>Gong</h1><p style=\"font-size:18px\">${t(\"Dein Untis-Stundenplan auf dem Home-Bildschirm. Mit Ausfällen, Klausuren und Countdown bis Schluss.\")}</p></div></main>\n<div class=\"foot\"><button class=\"cta\" id=\"start\">${t(\"Einrichten\")}</button><button class=\"cta ghost\" id=\"demo\">${t(\"Erst mal mit Beispieldaten ansehen\")}</button></div>`;\non(\"#start\",()=>go(\"school\"));\non(\"#demo\",async()=>{loading(t(\"Einen Moment\"));A=await call(\"demo\");A=await call(\"finish\");tab=\"plan\";day=0;home()});\n}\nfunction loading(text,sub=\"\"){app.className=\"\";app.innerHTML=`<div class=\"load\"><div class=\"logo ringing\">${ico(\"bell.fill\")}</div><h1 style=\"font-size:26px\">${text}</h1><p>${sub}</p></div>`}\nfunction school(){\nwizard(`<h1>${t(\"Auf welche Schule gehst du?\")}</h1><p>${t(\"Such nach Name oder Ort.\")}</p>\n<label class=\"field\">${ico(\"magnifyingglass\")}<input id=\"q\" type=\"search\" placeholder=\"${t(\"z. B. Goethe-Gymnasium\")}\" autocomplete=\"off\" autocorrect=\"off\" aria-label=\"${t(\"Schule suchen\")}\"></label>\n<div id=\"res\" class=\"list\" aria-live=\"polite\"></div><button class=\"cta ghost\" id=\"url\" style=\"margin-top:8px\">${ico(\"link\")} ${t(\"Adresse stattdessen eingeben\")}</button>`,\"\",\"welcome\");\n$(\".foot\").remove();\nconst show=list=>{$(\"#res\").innerHTML=list.map((s,i)=>`<button class=\"item tap in\" data-i=\"${i}\" style=\"animation-delay:${i*25}ms\"><span class=\"tile\" style=\"${grad(...A.palette[6])}\">${ico(\"building.2.fill\")}</span><span class=\"grow\"><span class=\"b\" style=\"display:block\">${esc(s.name)}</span><span class=\"small\">${esc(s.address)}</span></span>${ico(\"chevron.right\")}</button>`).join(\"\");on(\"#res .item\",e=>{pick.school=list[e.dataset.i];go(\"login\")})};\nconst note=s=>$(\"#res\").innerHTML=`<p style=\"padding:8px 4px\">${s}</p>`;\nlet last=0;\non(\"#q\",e=>{clearTimeout(timer);const q=e.value.trim();if(q.length<3)return note(q?t(\"Noch etwas genauer, mindestens 3 Buchstaben.\"):\"\");\ntimer=setTimeout(async()=>{const n=++last;note(t(\"Suche …\"));const r=await call(\"search\",{q});if(n!==last||step!==\"school\")return;\nr.error?note(esc(r.error)+\" \"+t(\"Du kannst auch die Adresse eingeben.\")):r.many?note(t(\"Zu viele Treffer. Gib noch den Ort dazu ein.\")):r.list.length?show(r.list):note(t(\"Nichts gefunden. Versuch es nur mit dem Ort oder gib die Adresse ein.\"))},450)},\"input\");\non(\"#url\",()=>sheet(`<h1 style=\"font-size:26px\">${t(\"Adresse eingeben\")}</h1><p>${t(\"Öffne WebUntis im Browser und kopier die Adresse hierher.\")}</p><label class=\"field\">${ico(\"link\")}<input id=\"u\" placeholder=\"schule.webuntis.com\" autocapitalize=\"off\" autocorrect=\"off\" inputmode=\"url\" aria-label=\"${t(\"Adresse\")}\"></label><div id=\"ue\"></div><button class=\"cta\" id=\"ok\" style=\"margin-top:16px\">${t(\"Weiter\")}</button>`,()=>{\non(\"#ok\",async()=>{const r=await call(\"url\",{q:$(\"#u\").value});if(r.error)return $(\"#ue\").innerHTML=`<div class=\"err\">${esc(r.error)}</div>`;pick.school=r;closeSheet();go(\"login\")})}));\n}\nfunction login(error){\nconst s=pick.school;\nwizard(`<h1>${t(\"Melde dich an\")}</h1><p>${t(\"Mit den gleichen Daten wie bei WebUntis.\")}</p>\n<div class=\"item\" style=\"margin-top:16px\"><span class=\"tile\" style=\"${grad(...A.palette[6])}\">${ico(\"building.2.fill\")}</span><span class=\"grow\"><span class=\"b\">${esc(s.name)}</span><br><span class=\"small\">${esc(s.server)}</span></span></div>\n<form id=\"f\"><label class=\"field\">${ico(\"person.crop.circle.fill\")}<input id=\"user\" placeholder=\"${t(\"Benutzername\")}\" autocapitalize=\"off\" autocorrect=\"off\" autocomplete=\"username\" value=\"${esc(pick.user)}\" aria-label=\"${t(\"Benutzername\")}\"></label>\n<label class=\"field\">${ico(\"lock.fill\")}<input id=\"pass\" type=\"password\" placeholder=\"${t(\"Passwort\")}\" autocomplete=\"current-password\" aria-label=\"${t(\"Passwort\")}\"><button type=\"button\" id=\"eye\" aria-label=\"${t(\"Passwort anzeigen\")}\">${ico(\"eye.fill\")}</button></label><button hidden></button></form>\n${typeof error===\"string\"?`<div class=\"err\" role=\"alert\">${esc(error)}</div>`:\"\"}\n<p class=\"small\" style=\"margin-top:16px\">${t(\"Dein Passwort bleibt im Schlüsselbund dieses iPhones. Gong schickt es nur an {s}.\",{s:esc(s.server)})}</p>`,`<button class=\"cta\" id=\"ok\">${t(\"Anmelden\")}</button>`,\"school\");\non(\"#eye\",e=>{const p=$(\"#pass\"),h=p.type===\"password\";p.type=h?\"text\":\"password\";e.innerHTML=ico(h?\"eye.slash.fill\":\"eye.fill\")});\nconst run=async()=>{const user=$(\"#user\").value.trim(),pass=$(\"#pass\").value;if(!user||!pass)return login(t(\"Gib Benutzername und Passwort ein.\"));pick.user=user;\nloading(t(\"Hole deinen Stundenplan\"),t(\"Das dauert beim ersten Mal ein paar Sekunden.\"));const r=await call(\"login\",{school:s,user,pass});\nif(r.error)return login(r.error);A=r;if(A.ready){home();toast(t(\"Angemeldet\"))}else go(\"subjects\")};\non(\"#ok\",run);on(\"#f\",(e,x)=>{x.preventDefault();run()},\"submit\");\n}\nconst subjectRow=s=>{const c=A.palette[s.color]||A.palette[0];return `<button class=\"item tap\" data-code=\"${esc(s.code)}\"><span class=\"tile\" style=\"${grad(c[0],c[1])};${c[2]?\"color:#2B1D00\":\"\"}\">${ico(s.icon)}</span><span class=\"grow\"><span class=\"b cut\" style=\"display:block\">${esc(s.name)}</span><span class=\"small\">${esc(s.code)}</span></span>${ico(\"chevron.right\")}</button>`};\nconst bindSubjects=after=>on(\"[data-code]\",e=>editSubject(A.subjects.find(s=>s.code===e.dataset.code),after));\nfunction wizSubjects(){\nwizard(`<h1>${A.subjects.length?t(\"Deine Fächer\"):t(\"Noch keine Fächer\")}</h1><p>${A.subjects.length?t(\"Gong hat Namen, Farben und Symbole vorgeschlagen. Tippe auf ein Fach, um es zu ändern.\"):t(\"In deinem Plan steht gerade nichts. Sobald Stunden eingetragen sind, tauchen sie hier auf.\")}</p><div class=\"list\">${A.subjects.map(subjectRow).join(\"\")}</div>`,`<button class=\"cta\" id=\"ok\">${t(\"Passt so\")}</button>`,\"login\");\nbindSubjects(()=>{const y=$(\"main\").scrollTop;wizSubjects();$(\"main\").scrollTop=y});on(\"#ok\",()=>go(\"push\"));\n}\nfunction editSubject(s,after){\nconst d={...s};\nconst draw=()=>{const c=A.palette[d.color];sheet(`<div class=\"row\"><span class=\"tile\" style=\"width:60px;height:60px;border-radius:19px;${grad(c[0],c[1])};${c[2]?\"color:#2B1D00\":\"\"}\">${ico(d.icon)}</span><div class=\"grow\"><h1 class=\"cut\" style=\"font-size:26px\">${esc(d.name)||t(\"Fach\")}</h1><p class=\"cut\">${esc(s.code)}${s.long!==s.code?\", \"+esc(s.long):\"\"}</p></div></div>\n<label class=\"field\"><input id=\"n\" value=\"${esc(d.name)}\" maxlength=\"24\" placeholder=\"${t(\"Name\")}\" aria-label=\"${t(\"Name\")}\"></label><label class=\"field\"><input id=\"k\" value=\"${esc(d.short)}\" maxlength=\"9\" placeholder=\"${t(\"Kurz, für kleine Widgets\")}\" aria-label=\"${t(\"Kurzname\")}\"></label>\n<div class=\"cols\">${A.palette.map((p,i)=>`<button data-c=\"${i}\" aria-label=\"${t(\"Farbe {n}\",{n:i+1})}\" aria-pressed=\"${i===d.color}\" style=\"${grad(p[0],p[1])}\"></button>`).join(\"\")}</div>\n<div class=\"cols\" style=\"margin-top:18px\">${A.icons.map(n=>`<button data-i=\"${n}\" aria-label=\"${t(\"Symbol {n}\",{n})}\" aria-pressed=\"${n===d.icon}\">${ico(n)}</button>`).join(\"\")}</div>\n<button class=\"cta\" id=\"save\" style=\"margin-top:20px\">${t(\"Speichern\")}</button>${s.own?`<button class=\"cta ghost\" id=\"reset\">${t(\"Vorschlag wiederherstellen\")}</button>`:\"\"}`,()=>{\nconst keep=()=>{d.name=$(\"#n\").value;d.short=$(\"#k\").value};\non(\"[data-c]\",e=>{keep();d.color=+e.dataset.c;const y=$(\".sheet\").scrollTop;draw();$(\".sheet\").scrollTop=y});on(\"[data-i]\",e=>{keep();d.icon=e.dataset.i;const y=$(\".sheet\").scrollTop;draw();$(\".sheet\").scrollTop=y});\nconst save=async name=>{A=await call(\"saveSubject\",{code:s.code,name,short:d.short.trim(),color:d.color,icon:d.icon});closeSheet();after()};\non(\"#save\",()=>{keep();save(d.name.trim()||s.name)});on(\"#reset\",()=>save(\"\"))},!!$(\".sheet\"))};\ndraw();\n}\n/* ---------- Mitteilungen ---------- */\nconst toggle=(id,title,sub,val,attr=\"data-k\")=>`<div class=\"row\"><div class=\"grow\"><div class=\"b\">${title}</div>${sub?`<div class=\"small\">${sub}</div>`:\"\"}</div><button class=\"sw\" role=\"switch\" aria-checked=\"${!!val}\" aria-label=\"${esc(title)}\" ${attr}=\"${id}\"></button></div>`;\nconst stepper=(key,title,value)=>`<div class=\"row\"><div class=\"grow b\">${title}</div><button class=\"step\" data-s=\"${key}\" data-d=\"-1\" aria-label=\"${t(\"Früher\")}\">${ico(\"minus\")}</button><div class=\"val\">${value}</div><button class=\"step\" data-s=\"${key}\" data-d=\"1\" aria-label=\"${t(\"Später\")}\">${ico(\"plus\")}</button></div>`;\nconst EXAMS=[0,1,2,3,7];\nconst examLabel=n=>n?(n===1?t(\"1 Tag vorher\"):t(\"{n} Tage vorher\",{n})):t(\"Aus\");\nfunction pushHTML(full){\nconst p=A.push;\nreturn `<div class=\"group\">${toggle(\"changes\",t(\"Ausfälle und Änderungen\"),t(\"Sobald Gong etwas Neues entdeckt\"),p.changes)}\n${toggle(\"evening\",t(\"Erinnerung am Vorabend\"),t(\"Nur wenn am nächsten Schultag etwas anders ist oder Hausaufgaben anstehen\"),p.evening)}${p.evening?stepper(\"hour\",t(\"Uhrzeit\"),`${p.hour}:00`):\"\"}\n${toggle(\"morning\",t(\"Übersicht am Morgen\"),t(\"Jeden Schultag: wann es losgeht, was ausfällt, was ansteht\"),p.morning)}${p.morning?stepper(\"morningAt\",t(\"Uhrzeit\"),clock(p.morningAt)):\"\"}\n${stepper(\"exams\",t(\"Klausur-Erinnerung\"),examLabel(p.exams))}</div>\n${full?`<h2>${t(\"Aus Untis\")}</h2><div class=\"group\">${toggle(\"homework\",t(\"Neue Hausaufgaben\"),\"\",p.homework)}${toggle(\"news\",t(\"Nachrichten der Schule\"),t(\"Die Nachrichten des Tages aus WebUntis\"),p.news)}${toggle(\"inbox\",t(\"Posteingang\"),t(\"Neue Nachrichten an dich\"),p.inbox)}</div>\n<h2>${t(\"Ruhezeit\")}</h2><div class=\"group\">${toggle(\"quiet\",t(\"Nachts nicht stören\"),t(\"Mitteilungen kommen dann erst am Ende der Ruhezeit\"),p.quiet)}${p.quiet?stepper(\"quietFrom\",t(\"Von\"),clock(p.quietFrom))+stepper(\"quietTo\",t(\"Bis\"),clock(p.quietTo)):\"\"}</div>\n<h2>${t(\"Ton\")}</h2><div class=\"chips\" role=\"group\" aria-label=\"${t(\"Ton\")}\">${Object.entries(A.names.sounds).map(([k,n])=>`<button data-snd=\"${k}\" aria-pressed=\"${k===p.sound}\">${esc(n)}</button>`).join(\"\")}</div>\n<h2>${t(\"Aussehen\")}</h2><div class=\"group\">${toggle(\"rich\",t(\"Gong-Ansicht beim Gedrückthalten\"),t(\"Zeigt Logo und Tagesplan direkt in der Mitteilung\"),p.rich)}</div>`:\"\"}`;\n}\nfunction bindPush(after){\nconst save=async x=>{A=await call(\"savePush\",{...A.push,...x});after()};\non(\"[data-k]\",e=>save({[e.dataset.k]:e.getAttribute(\"aria-checked\")!==\"true\"}));\non(\"[data-snd]\",e=>save({sound:e.dataset.snd}));\non(\"[data-s]\",e=>{const k=e.dataset.s,d=+e.dataset.d,p=A.push;\nif(k===\"hour\")return save({hour:Math.min(22,Math.max(15,p.hour+d))});\nif(k===\"exams\")return save({exams:EXAMS[Math.min(EXAMS.length-1,Math.max(0,EXAMS.indexOf(p.exams)+d))]});\nsave({[k]:addMin(p[k],d*(k===\"morningAt\"?15:30))})});\n}\nconst notePreview=()=>`<div class=\"note glass\"><span class=\"app\">{ }</span><div class=\"grow\"><div class=\"row\"><span class=\"b grow\" style=\"font-size:15px\">${t(\"Morgen: 1 Änderung\")}</span><small>${t(\"jetzt\")}</small></div><div style=\"font-size:15px\">${t(\"08:00 Mathe entfällt\")}</div></div></div>`;\nfunction wizPush(){\nwizard(`<h1>${t(\"Weißt du Bescheid, bevor du losfährst?\")}</h1><p>${t(\"Gong meldet sich nur, wenn sich wirklich etwas ändert.\")}</p><div style=\"margin:18px 0\">${notePreview()}</div>${pushHTML(false)}\n<p class=\"small\" style=\"margin-top:12px\">${t(\"Mehr Arten, Ruhezeit und Töne findest du später im Tab Mitteilungen.\")}</p>`,`<button class=\"cta\" id=\"ok\">${A.push.changes||A.push.evening||A.push.morning?t(\"Mitteilungen erlauben\"):t(\"Weiter ohne Mitteilungen\")}</button>`,\"subjects\");\nbindPush(wizPush);on(\"#ok\",async()=>{if(A.push.changes||A.push.evening||A.push.morning)await call(\"testPush\");go(\"siri\")});\n}\nfunction notifications(){\n$(\"main\").innerHTML=`<h1>${t(\"Mitteilungen\")}</h1><p>${t(\"Gong meldet sich, wenn sich in deinem Plan etwas ändert, und erinnert dich an das, was ansteht.\")}</p>\n<div style=\"margin:18px 0 6px\">${notePreview()}</div>\n<div class=\"hint\">${ico(\"hand.tap.fill\")}<span>${t(\"Links steht immer das Symbol von Scriptable, das legt iOS fest. Halte eine Mitteilung gedrückt, dann zeigt Gong sie mit Logo und Plan. Tippen öffnet den passenden Tag.\")}</span></div>\n<h2>${t(\"Stundenplan\")}</h2>${pushHTML(true)}\n<button class=\"cta\" id=\"test\" style=\"margin-top:22px\">${ico(\"bell.fill\")} ${t(\"Test-Mitteilung schicken\")}</button>`;\nconst again=()=>{const y=$(\"main\").scrollTop;notifications();$(\"main\").scrollTop=y};bindPush(again);\non(\"#test\",async()=>{await call(\"testPush\");toast(t(\"Mitteilung ist unterwegs\"))});\n}\n/* ---------- Siri ---------- */\nfunction siriHTML(){\nreturn `<div class=\"list\">${A.questions.map(q=>`<div class=\"card\"><div class=\"row\"><span class=\"tile\" style=\"background:var(--accent);color:var(--on);width:36px;height:36px;border-radius:11px\">${ico(\"mic.fill\")}</span><div class=\"grow\"><div class=\"b\">„${esc(q.name)}“</div><div class=\"small\">${esc(q.q)}</div></div><code>${q.code}</code></div><p class=\"small\" style=\"margin-top:10px\">${ico(\"text.bubble.fill\").replace('class=\"sf\"','class=\"sf\" style=\"width:14px;height:14px;vertical-align:-2px\"')} ${esc(q.a)}</p></div>`).join(\"\")}</div>\n<h2>${t(\"So legst du eine Frage an\")}</h2><div class=\"card\"><ol><li><span>${t(\"Öffne die App Kurzbefehle und tippe auf +.\")}</span></li><li><span>${t(\"Füge „Run Script“ von Scriptable hinzu und wähle Gong.\")}</span></li><li><span>${t(\"Trag bei Parameter das Wort aus der Liste ein, zum Beispiel {c}.\",{c:\"<code>naechste</code>\"})}</span></li><li><span>${t(\"Nenn den Kurzbefehl wie die Frage, zum Beispiel „Nächste Stunde“. Dann reicht: „Hey Siri, Nächste Stunde“.\")}</span></li></ol></div>\n<button class=\"cta\" id=\"sc\" style=\"margin-top:16px\">${ico(\"arrow.up.right\")} ${t(\"Kurzbefehle öffnen\")}</button>`;\n}\nfunction wizSiri(){\nwizard(`<h1>${t(\"Frag Siri nach deinem Plan\")}</h1><p>${t(\"Mit Kurzbefehlen beantwortet Gong Fragen, auch auf der Apple Watch und im Auto. Das geht jederzeit später unter Mehr.\")}</p>${siriHTML()}`,`<button class=\"cta\" id=\"ok\">${t(\"Weiter\")}</button>`,\"push\");\non(\"#sc\",()=>call(\"open\",{what:\"shortcuts\"}));on(\"#ok\",()=>go(\"widget\"));\n}\nfunction siriPage(){\n$(\"main\").innerHTML=`<button class=\"back\" id=\"bk\">${ico(\"chevron.left\")} ${t(\"Mehr\")}</button><h1>Siri</h1><p>${t(\"Mit Kurzbefehlen beantwortet Gong Fragen, auch auf der Apple Watch und im Auto.\")}</p>${siriHTML()}`;\non(\"#bk\",()=>{tab=\"more\";home()});on(\"#sc\",()=>call(\"open\",{what:\"shortcuts\"}));\n}\n/* ---------- Widget-Galerie ---------- */\nconst SIZES={small:\"Klein\",medium:\"Mittel\",large:\"Groß\"};\nconst swatch=(k,[n,a,b])=>`<button class=\"swatch\" data-t=\"${k}\" aria-pressed=\"${k===pick.theme}\"><i style=\"${k===\"auto\"?`background:linear-gradient(115deg,${a} 50%,${b} 50%)`:k===\"glas\"?\"background:linear-gradient(135deg,rgba(255,255,255,.55),rgba(255,255,255,.12)),linear-gradient(160deg,#6C8CF5,#B46BD8 60%,#F08A6A)\":grad(a,b)}\"></i>${esc(n)}</button>`;\nconst galleryHTML=use=>`<div class=\"seg\" role=\"group\" aria-label=\"${t(\"Größe\")}\">${Object.entries(SIZES).map(([k,v])=>`<button data-f=\"${k}\" aria-pressed=\"${k===pick.family}\">${t(v)}</button>`).join(\"\")}</div><div class=\"car\" id=\"car\"></div>${use?`<button class=\"cta\" id=\"use\" style=\"margin-top:10px\"></button>`:\"\"}\n<h2 style=\"margin-top:${use?24:14}px\">${t(\"Design\")}</h2><div class=\"sws\">${Object.entries(A.names.themes).map(([k,v])=>swatch(k,v)).join(\"\")}</div><div id=\"themeinfo\"></div>`;\nfunction themeInfo(){\nconst box=$(\"#themeinfo\");if(!box)return;\nif(pick.theme===\"glas\")box.innerHTML=`<div class=\"hint\">${ico(\"sparkles\")}<span>${t(\"Ab iOS {v} wird das Widget durchsichtig und iOS legt seinen Glas-Effekt darüber. Vorher siehst du einen dunklen Verlauf.\",{v:A.glass})}</span></div>`;\nelse if(pick.theme===\"eigen\"){const c=A.look.colors,dots=(i)=>`<div class=\"dots\" style=\"margin-top:8px\">${A.palette.map(p=>p[i?1:0]).map(x=>`<button data-cc=\"${i}\" data-x=\"${x}\" aria-label=\"${x}\" aria-pressed=\"${x.toUpperCase()===c[i].toUpperCase()}\" style=\"background:${x}\"></button>`).join(\"\")}</div>`;\nbox.innerHTML=`<div class=\"card\" style=\"margin-top:12px\"><div class=\"b\">${t(\"Oben\")}</div>${dots(0)}<div class=\"b\" style=\"margin-top:14px\">${t(\"Unten\")}</div>${dots(1)}</div>`;\non(\"[data-cc]\",async e=>{const c2=[...A.look.colors];c2[+e.dataset.cc]=e.dataset.x;A=await call(\"saveLook\",{...A.look,colors:c2});A.names.themes.eigen=[A.names.themes.eigen[0],...c2];$(`[data-t=eigen] i`).style.background=`linear-gradient(135deg,${c2[0]},${c2[1]})`;themeInfo();drawCar(true)})}\nelse box.innerHTML=\"\";\n}\nfunction fit(root){$$(\".t\",root).forEach(t=>{const f=t.closest(\".fix,.widget\"),lim=()=>{const r=f.getBoundingClientRect(),z=r.width/f.offsetWidth||1;return t.getBoundingClientRect().right>r.right-parseFloat(getComputedStyle(f).paddingRight)*z+.5||f.scrollWidth>f.clientWidth+.5};const s0=parseFloat(t.style.fontSize),min=s0*t.dataset.m;let s=s0;while(s>min&&lim())t.style.fontSize=(s=Math.max(min,s*.96))+\"px\"})}\nasync function drawCar(keep){\nconst list=await call(\"gallery\",{family:pick.family,theme:pick.theme,dark:isDark()}),car=$(\"#car\");if(!car)return;\nconst room=Math.min(innerWidth-56,420),z=pick.family===\"small\"?1.12:Math.min(1.08,room/list[0].w),x=car.scrollLeft;\ncar.innerHTML=list.map(p=>`<figure data-v=\"${p.view}\" aria-current=\"${p.view===pick.view}\"><div class=\"shot\" style=\"width:${p.w*z}px;height:${p.h*z}px;border-radius:${24*z}px\"><div style=\"transform:scale(${z});transform-origin:0 0;width:${p.w}px\">${p.html}</div></div><figcaption>${esc(A.names.views[p.view])}</figcaption></figure>`).join(\"\");\nfit(car);\nconst cur=$(`[data-v=${pick.view}]`,car);if(keep)car.scrollLeft=x;else if(cur)car.scrollLeft=cur.offsetLeft-(car.clientWidth-cur.offsetWidth)/2;\nlet w=0;car.onscroll=()=>{cancelAnimationFrame(w);w=requestAnimationFrame(()=>{const m=car.scrollLeft+car.clientWidth/2;let b=null,d=1e9;$$(\"figure\",car).forEach(f=>{const k=Math.abs(f.offsetLeft+f.offsetWidth/2-m);if(k<d){d=k;b=f}});\nconst end=car.scrollLeft+car.clientWidth>=car.scrollWidth-4,start=car.scrollLeft<=4,all=$$(\"figure\",car);if(end)b=all[all.length-1];else if(start)b=all[0];select(b)})};\n$$(\"figure\",car).forEach(f=>f.onclick=()=>{f.scrollIntoView({behavior:\"smooth\",inline:\"center\",block:\"nearest\"});select(f)});\nfunction select(f){if(!f||f.dataset.v===pick.view)return;pick.view=f.dataset.v;$$(\"figure\",car).forEach(g=>g.setAttribute(\"aria-current\",g===f));refreshPick()}\nrefreshPick();\n}\nfunction refreshPick(){const s=A.views[pick.family],same=s.view===pick.view&&s.theme===pick.theme,b=$(\"#use\"),size=t(SIZES[pick.family]);if(b){b.textContent=same?t(\"Aktiv für {s}\",{s:size}):t(\"{v} für {s} verwenden\",{v:A.names.views[pick.view],s:size});b.disabled=same}else if(!same){clearTimeout(timer);const{family,view,theme}=pick;s.view=view;s.theme=theme;timer=setTimeout(async()=>{A=await call(\"saveView\",{family,view,theme})},250)}const c=$(\"#param\");if(c)c.textContent=pick.view+(pick.theme===\"auto\"?\"\":\" \"+pick.theme)}\nfunction bindGallery(){\non(\"[data-f]\",async e=>{if(!$(\"#use\")&&timer){clearTimeout(timer);A=await call(\"saveView\",{family:pick.family,view:pick.view,theme:pick.theme})}pick.family=e.dataset.f;Object.assign(pick,A.views[pick.family]);$$(\"[data-f]\").forEach(b=>b.setAttribute(\"aria-pressed\",b===e));$$(\"[data-t]\").forEach(b=>b.setAttribute(\"aria-pressed\",b.dataset.t===pick.theme));themeInfo();drawCar()});\non(\"[data-t]\",e=>{pick.theme=e.dataset.t;$$(\"[data-t]\").forEach(b=>b.setAttribute(\"aria-pressed\",b===e));themeInfo();drawCar(true)});\non(\"#use\",async()=>{A=await call(\"saveView\",{family:pick.family,view:pick.view,theme:pick.theme});refreshPick();toast(t(\"Gespeichert für {s}\",{s:t(SIZES[pick.family])}))});\nthemeInfo();drawCar();\n}\nconst HOWTO=()=>`<ol><li><span>${t(\"Halte deinen Home-Bildschirm gedrückt, tippe oben auf „Bearbeiten“ und dann auf „Widget hinzufügen“.\")}</span></li><li><span>${t(\"Such nach Scriptable und wähle eine Größe.\")}</span></li><li><span>${t(\"Halte das neue Widget gedrückt, tippe auf „Widget bearbeiten“ und wähle bei Script „Gong“.\")}</span></li></ol>`;\nfunction wizWidget(){\nObject.assign(pick,A.views[pick.family]);\nwizard(`<h1>${t(\"Such dir deinen Look aus\")}</h1><p>${t(\"Wisch durch die Ansichten. Jede Größe kann anders aussehen.\")}</p>${galleryHTML()}`,`<button class=\"cta\" id=\"ok\">${t(\"Weiter\")}</button>`,\"siri\");\nbindGallery();on(\"#ok\",async()=>{A=await call(\"saveView\",{family:pick.family,view:pick.view,theme:pick.theme});go(\"done\")});\n}\nfunction done(){wizard(`<div class=\"logo ringing\" style=\"margin-top:12px\">${ico(\"bell.fill\")}</div><h1>${t(\"Fast geschafft\")}</h1><p>${t(\"Jetzt noch das Widget auf den Home-Bildschirm legen:\")}</p><div class=\"card\" style=\"margin-top:16px\">${HOWTO()}</div>`,`<button class=\"cta\" id=\"ok\">${t(\"Zu meinem Stundenplan\")}</button>`,\"widget\");on(\"#ok\",async()=>{A=await call(\"finish\");tab=\"plan\";home()})}\n/* ---------- App ---------- */\nconst TABS={plan:[\"Plan\",\"calendar\"],school:[\"Schule\",\"graduationcap.fill\"],widgets:[\"Widgets\",\"square.grid.2x2.fill\"],push:[\"Mitteilungen\",\"bell.fill\"],more:[\"Mehr\",\"gearshape.fill\"]};\nconst SUB={subjects:\"more\",siri:\"more\"};\nfunction home(){\nstep=\"\";clearTimeout(timer);paint();\napp.className=\"home\";\napp.innerHTML=`<main></main><nav class=\"glass\" aria-label=\"${t(\"Bereiche\")}\">${Object.entries(TABS).map(([k,[n,i]])=>`<button data-tab=\"${k}\" ${k===(SUB[tab]||tab)?'aria-current=\"page\"':\"\"}>${ico(i)}${t(n)}</button>`).join(\"\")}</nav>`;\non(\"[data-tab]\",e=>{tab=e.dataset.tab;$(\".toast\")?.remove();home()});\n({plan,school:schoolTab,widgets,push:notifications,more,subjects,siri:siriPage})[tab]();\n}\nconst kindOf=d=>d.list.some(p=>p.kind===\"cancel\")?\"c\":d.list.some(p=>p.kind===\"exam\")?\"x\":d.list.some(p=>p.tag)?\"m\":\"\";\nconst hwRow=h=>`<div class=\"hw ${h.done?\"done\":\"\"}\"><span class=\"tile\" style=\"${grad(h.c1,h.c2)};${h.dark?\"color:#2B1D00\":\"\"}\">${ico(h.icon)}</span><div class=\"grow\"><div class=\"row\" style=\"gap:8px\"><span class=\"b grow cut\">${esc(h.subj)}</span><span class=\"tag ${h.done?\"k-ok\":h.late?\"k-late\":\"k-soon\"}\">${esc(h.when)}</span></div><div style=\"font-size:15px;margin-top:3px\">${esc(h.text)}</div>${h.remark?`<div class=\"small\" style=\"margin-top:3px\">${esc(h.remark)}</div>`:\"\"}</div><button class=\"check\" role=\"checkbox\" aria-checked=\"${h.done}\" aria-label=\"${t(\"Erledigt\")}\" data-hw=\"${h.id}\">${ico(h.done?\"checkmark.circle.fill\":\"circle\")}</button></div>`;\nconst bindHomework=after=>on(\"[data-hw]\",async e=>{A=await call(\"doneHomework\",{id:+e.dataset.hw,done:e.getAttribute(\"aria-checked\")!==\"true\"});after()});\nfunction plan(){\nif(!A.days.some(d=>d.d===day))day=A.day;\nconst d=A.days.find(x=>x.d===day)||A.days[0],m=$(\"main\"),min=s=>+s.slice(0,2)*60+ +s.slice(3);\nif(!d){m.innerHTML=`<div class=\"empty\">${ico(\"calendar\")}<h1 style=\"font-size:26px\">${t(\"Noch kein Plan\")}</h1><p>${t(\"Sobald deine Schule Stunden einträgt, stehen sie hier.\")}</p></div>`;return}\nlet prev=0;const held=d.list.filter(p=>p.kind!==\"cancel\"),span=held.length?t(\"{a} bis {b}\",{a:held[0].s,b:held.map(p=>p.e).sort().pop()}):\"\";const rows=d.list.map((p,i)=>{const off=p.kind===\"cancel\",gap=prev&&!off?min(p.s)-prev:0;if(!off)prev=Math.max(prev,min(p.e));\nreturn (gap>=40?`<div class=\"gaprow\">${gap>=60?t(\"{h} Std.\",{h:Math.floor(gap/60)})+\" \":\"\"}${gap%60?t(\"{m} Min.\",{m:gap%60})+\" \":\"\"}${t(\"frei\")}</div>`:\"\")+`<div class=\"les in ${p.past?\"past\":\"\"} ${off?\"off\":\"\"} ${p.run>=0?\"run\":\"\"} ${p.dark?\"dk\":\"\"}\" style=\"--a:${p.c1};--b:${p.c2};animation-delay:${i*35}ms\"><time>${p.s}<small>${p.e}</small></time><div class=\"card\"><div class=\"row\"><span class=\"tile\" style=\"${off?\"background:var(--redsoft);color:var(--red)\":grad(p.c1,p.c2)+(p.dark?\";color:#2B1D00\":\"\")}\">${ico(off?\"xmark\":p.icon)}</span><div class=\"grow\"><div class=\"b cut name\" style=\"font-size:17px\">${esc(p.name)}</div><div class=\"small cut\">${esc([p.room,p.teacher].filter(Boolean).join(\" · \"))}</div></div>${p.tag?`<span class=\"tag k-${p.kind}\">${esc(p.tag)}</span>`:\"\"}</div>${p.text?`<div class=\"small\" style=\"margin-top:8px\">${esc(p.text)}</div>`:\"\"}${p.run>=0?`<div class=\"pbar\"><i style=\"width:${p.run*100}%\"></i></div><div class=\"small\" style=\"margin-top:6px\">${t(\"noch {m} Min.\",{m:p.left})}</div>`:\"\"}</div></div>`}).join(\"\");\nconst news=d.d===A.today&&A.info.news.length?`<button class=\"ban info tap\" id=\"news\">${ico(\"megaphone.fill\")}<span class=\"grow cut\">${esc(A.info.news[0].subject||A.info.news[0].text)}</span>${ico(\"chevron.right\")}</button>`:\"\";\nm.innerHTML=`<div class=\"row\"><div class=\"grow\"><h1>${esc(d.title)}</h1><p>${esc(d.d===A.today&&A.facts?A.facts:[span,d.full.split(\" · \")[d.title===d.full.split(\" · \")[0]?1:0]].filter(Boolean).join(\" · \"))}</p></div><button class=\"step glass\" id=\"re\" aria-label=\"${t(\"Aktualisieren\")}\" style=\"width:46px;height:46px;border-radius:23px\">${ico(\"arrow.clockwise\")}</button></div>\n<div class=\"days\">${A.days.map((x,i)=>`<button class=\"day tap ${kindOf(x)} ${i&&x.label===A.days[0].label?\"gap\":\"\"}\" data-d=\"${x.d}\" aria-pressed=\"${x.d===d.d}\" aria-label=\"${esc(x.full)}\"><small>${esc(x.label)}</small><strong>${x.n}</strong></button>`).join(\"\")}</div>\n${A.update?`<button class=\"ban new tap\" id=\"upd\">${ico(\"sparkles\")}<span class=\"grow\">${t(\"Gong {v} ist da\",{v:esc(A.update.version)})}</span><span class=\"b\" style=\"text-decoration:underline\">${t(\"Ansehen\")}</span></button>`:\"\"}\n${A.demo?`<div class=\"ban\">${ico(\"sparkles\")}<span class=\"grow\">${t(\"Das sind Beispieldaten.\")}</span><button class=\"b\" id=\"real\" style=\"text-decoration:underline\">${t(\"Anmelden\")}</button></div>`:\"\"}${news}${A.exam?`<div class=\"ban\">${ico(\"pencil.and.list.clipboard\")}<span>${esc(A.exam)}</span></div>`:\"\"}\n${rows||`<div class=\"empty in\">${ico(d.holiday?\"airplane\":\"checkmark.circle.fill\")}<h1 style=\"font-size:26px\">${esc(d.holiday||t(\"Kein Unterricht\"))}</h1><p>${d.holiday?t(\"Genieß die freie Zeit.\"):t(\"Für diesen Tag steht nichts im Plan.\")}</p></div>`}\n${d.homework.length?`<h2>${t(\"Hausaufgaben für diesen Tag\")}</h2>${d.homework.map(hwRow).join(\"\")}`:\"\"}\n<p class=\"small\" style=\"text-align:center;margin-top:18px\">${A.stand?t(\"Stand {t}\",{t:esc(A.stand)}):t(\"Noch nicht geladen\")}</p>`;\nconst cur=$(\".day[aria-pressed=true]\"),strip=$(\".days\");if(cur)strip.scrollLeft=cur.offsetLeft-strip.clientWidth/2+26;\non(\"[data-d]\",e=>{const x=strip.scrollLeft;day=+e.dataset.d;plan();const s2=$(\".days\"),c=$(\".day[aria-pressed=true]\");s2.scrollLeft=Math.max(Math.min(x,c.offsetLeft-20),c.offsetLeft+72-s2.clientWidth)});\non(\"#real\",()=>go(\"school\"));on(\"#upd\",updateSheet);on(\"#news\",()=>{tab=\"school\";seg=\"news\";home()});\nbindHomework(()=>{const y=$(\"main\").scrollTop;plan();$(\"main\").scrollTop=y});\non(\"#re\",async e=>{e.firstChild.style.animation=\"spin 1s linear infinite\";const r=await call(\"refresh\");A=r;if(tab===\"plan\"&&!step)plan();toast(r.error||t(\"Aktualisiert\"))});\n}\n/* ---------- Schule: Hausaufgaben, Nachrichten, Abwesenheiten ---------- */\nfunction schoolTab(){\nconst I=A.info,segs={homework:\"Hausaufgaben\",news:\"Nachrichten\",...(I.student?{absences:\"Abwesenheiten\"}:{})};if(!segs[seg])seg=\"homework\";\nconst empty=(icon,title,sub)=>`<div class=\"empty in\">${ico(icon)}<h1 style=\"font-size:24px\">${title}</h1><p>${sub}</p></div>`;\nlet body=\"\";\nif(!I.loaded)body=empty(\"arrow.clockwise\",t(\"Noch nichts geladen\"),t(\"Zieh im Plan einmal Aktualisieren. Manche Schulen schalten das in WebUntis nicht frei.\"));\nelse if(seg===\"homework\"){const open=I.homework.filter(h=>!h.done&&!h.late),rest=I.homework.filter(h=>h.done||h.late);\nbody=open.length||rest.length?`${open.length?open.map(hwRow).join(\"\"):`<div class=\"hint\">${ico(\"party.popper.fill\")}<span>${t(\"Alles erledigt.\")}</span></div>`}${rest.length?`<h2>${t(\"Erledigt und vorbei\")}</h2>${rest.map(hwRow).join(\"\")}`:\"\"}`:empty(\"checkmark.circle.fill\",t(\"Keine Hausaufgaben\"),t(\"In WebUntis ist gerade nichts eingetragen.\"));}\nelse if(seg===\"news\"){const n=I.news.map(m=>`<div class=\"msg\"><div class=\"row\" style=\"gap:10px\"><span style=\"color:var(--violet)\">${ico(\"megaphone.fill\")}</span><span class=\"b grow\">${esc(m.subject||t(\"Nachricht der Schule\"))}</span></div>${m.text?`<p>${esc(m.text)}</p>`:\"\"}</div>`).join(\"\");\nconst i=I.inbox.map(m=>`<div class=\"msg\"><div class=\"row\" style=\"gap:10px\">${m.read?\"\":`<span class=\"unread\" aria-label=\"${t(\"Ungelesen\")}\"></span>`}<span class=\"b grow cut\">${esc(m.subject)}</span><span class=\"small\">${esc(m.when)}</span></div><div class=\"small\" style=\"margin-top:2px\">${esc(m.from)}</div>${m.preview?`<p>${esc(m.preview)}</p>`:\"\"}</div>`).join(\"\");\nbody=n||i?`${n?`<h2 style=\"margin-top:6px\">${t(\"Nachrichten des Tages\")}</h2>${n}`:\"\"}${i?`<h2>${t(\"Posteingang\")}</h2>${i}<p class=\"small\" style=\"margin-top:10px\">${t(\"Ganze Nachrichten und Antworten gibt es in der Untis-App.\")}</p>`:\"\"}`:empty(\"envelope.fill\",t(\"Keine Nachrichten\"),t(\"Heute gibt es nichts Neues von der Schule.\"));}\nelse{const s=I.stats;body=`<div class=\"row\" style=\"gap:8px;align-items:stretch\"><div class=\"stat\"><strong>${s.count}</strong><small>${t(\"Abwesenheiten\")}</small></div><div class=\"stat\"><strong style=\"color:${s.open?\"var(--red)\":\"inherit\"}\">${s.open}</strong><small>${t(\"nicht entschuldigt\")}</small></div><div class=\"stat\"><strong>${s.hours}</strong><small>${t(\"Stunden, ungefähr\")}</small></div></div>\n${I.absences.length?`<div class=\"list\">${I.absences.map(a=>`<div class=\"item\"><span class=\"grow\"><span class=\"b\" style=\"display:block\">${esc(a.reason||t(\"Abwesend\"))}</span><span class=\"small\">${esc(a.when)}${a.text?\" · \"+esc(a.text):\"\"}</span></span><span class=\"tag ${a.ok?\"k-ok\":\"k-open\"}\">${esc(a.status||(a.ok?t(\"entschuldigt\"):t(\"offen\")))}</span></div>`).join(\"\")}</div>`:empty(\"checkmark.circle.fill\",t(\"Keine Abwesenheiten\"),t(\"In diesem Schuljahr ist nichts eingetragen.\"))}`}\n$(\"main\").innerHTML=`<h1>${t(\"Schule\")}</h1><div class=\"seg\" role=\"group\" aria-label=\"${t(\"Bereich\")}\">${Object.entries(segs).map(([k,v])=>`<button data-seg=\"${k}\" aria-pressed=\"${k===seg}\">${t(v)}</button>`).join(\"\")}</div>${body}`;\non(\"[data-seg]\",e=>{seg=e.dataset.seg;schoolTab()});\nbindHomework(()=>{const y=$(\"main\").scrollTop;schoolTab();$(\"main\").scrollTop=y});\n}\nfunction widgets(){\nObject.assign(pick,A.views[pick.family]);\nconst L=A.look;\n$(\"main\").innerHTML=`<h1>Widgets</h1>${galleryHTML(true)}\n<h2>${t(\"Was die Widgets zeigen\")}</h2><div class=\"group\">${toggle(\"room\",t(\"Raum\"),\"\",L.room,\"data-l\")}${toggle(\"teacher\",t(\"Lehrkraft\"),\"\",L.teacher,\"data-l\")}${toggle(\"past\",t(\"Vergangene Stunden\"),t(\"In der Tagesansicht\"),L.past,\"data-l\")}\n<div class=\"row\"><div class=\"grow b\">${t(\"Samstag in der Woche\")}</div></div></div><div class=\"seg\" style=\"margin-top:8px\" role=\"group\" aria-label=\"${t(\"Samstag in der Woche\")}\">${[[\"auto\",\"Automatisch\"],[\"on\",\"Immer\"],[\"off\",\"Nie\"]].map(([k,v])=>`<button data-sat=\"${k}\" aria-pressed=\"${k===L.saturday}\">${t(v)}</button>`).join(\"\")}</div>\n<h2>${t(\"Hinzufügen\")}</h2><div class=\"card\">${HOWTO()}</div><h2>${t(\"Mehrere Ansichten gleichzeitig\")}</h2><div class=\"card\"><p>${t(\"Schreib bei „Widget bearbeiten“ ins Feld Parameter, was genau dieses Widget zeigen soll. Für deine Auswahl:\")}</p><p style=\"margin-top:10px\"><code id=\"param\"></code></p></div>`;\nconst saveLook=async x=>{A=await call(\"saveLook\",{...A.look,...x});const y=$(\"main\").scrollTop;widgets();$(\"main\").scrollTop=y};\non(\"[data-l]\",e=>saveLook({[e.dataset.l]:e.getAttribute(\"aria-checked\")!==\"true\"}));\non(\"[data-sat]\",e=>saveLook({saturday:e.dataset.sat}));\nbindGallery();\n}\nfunction subjects(){\n$(\"main\").innerHTML=`<button class=\"back\" id=\"bk\">${ico(\"chevron.left\")} ${t(\"Mehr\")}</button><h1>${t(\"Fächer\")}</h1><p>${t(\"Tippe auf ein Fach für Name, Farbe und Symbol.\")}</p><div class=\"list\">${A.subjects.map(subjectRow).join(\"\")}</div>${A.teachers.length?`<h2>${t(\"Lehrkräfte\")}</h2><p>${t(\"Gib den Kürzeln Namen, dann stehen sie auch in den Widgets.\")}</p><div class=\"list\">${A.teachers.map(x=>`<label class=\"field\" style=\"margin:0\"><span class=\"b\" style=\"width:52px\">${esc(x.code)}</span><input data-p=\"${esc(x.code)}\" value=\"${esc(x.name)}\" placeholder=\"${t(\"Name\")}\" maxlength=\"24\" aria-label=\"${t(\"Name für {c}\",{c:esc(x.code)})}\"></label>`).join(\"\")}</div>`:\"\"}`;\nconst again=()=>{const y=$(\"main\").scrollTop;subjects();$(\"main\").scrollTop=y};bindSubjects(again);on(\"#bk\",()=>{tab=\"more\";home()});\non(\"[data-p]\",async e=>{A=await call(\"saveTeacher\",{code:e.dataset.p,name:e.value.trim()})},\"change\");\n}\nfunction more(){\nconst item=(id,icon,title,sub=\"\")=>`<button class=\"item tap\" id=\"${id}\"><span class=\"tile\" style=\"background:var(--soft);color:var(--text);width:36px;height:36px;border-radius:11px\">${ico(icon)}</span><span class=\"grow\"><span class=\"b\" style=\"display:block\">${title}</span>${sub?`<span class=\"small\">${sub}</span>`:\"\"}</span>${ico(\"chevron.right\")}</button>`;\n$(\"main\").innerHTML=`<h1>${t(\"Mehr\")}</h1><h2>${t(\"Konto\")}</h2><div class=\"card row\"><span class=\"tile\" style=\"${grad(...A.palette[6])}\">${ico(\"building.2.fill\")}</span><div class=\"grow\"><div class=\"b cut\">${A.demo?t(\"Beispieldaten\"):esc(A.school?.name)}</div><div class=\"small cut\">${A.demo?t(\"Kein Konto verbunden\"):esc(A.user)}</div></div><button class=\"b\" id=\"re\" style=\"padding:10px\">${A.demo?t(\"Anmelden\"):t(\"Ändern\")}</button></div>\n<h2>${t(\"Anpassen\")}</h2><div class=\"list\" style=\"margin-top:0\">${item(\"subj\",\"book.fill\",t(\"Fächer und Lehrkräfte\"),t(\"Namen, Farben und Symbole\"))}${item(\"siri\",\"mic.fill\",\"Siri\",t(\"Frag nach deiner nächsten Stunde\"))}</div>\n<h2>${t(\"Sprache\")}</h2><div class=\"chips\" role=\"group\" aria-label=\"${t(\"Sprache\")}\">${Object.entries({auto:t(\"Automatisch\"),...A.names.langs}).map(([k,n])=>`<button data-lang=\"${k}\" aria-pressed=\"${k===A.lang}\">${esc(n)}</button>`).join(\"\")}</div>\n<h2>${t(\"Farbe der App\")}</h2><div class=\"dots\">${A.accents.map(c=>`<button data-acc=\"${c}\" aria-label=\"${c}\" aria-pressed=\"${c.toUpperCase()===A.look.accent.toUpperCase()}\" style=\"background:${c}\"></button>`).join(\"\")}</div>\n<h2>${t(\"Pünktlich am Morgen\")}</h2><div class=\"card\"><p>${t(\"iOS entscheidet selbst, wann Widgets neu laden. Mit einer Automation prüft Gong den Plan zu einer festen Zeit:\")}</p><ol style=\"margin-top:8px\"><li><span>${t(\"Öffne die App Kurzbefehle und tippe auf „Automation“.\")}</span></li><li><span>${t(\"Wähle „Tageszeit“, zum Beispiel 6:30, und „Sofort ausführen“.\")}</span></li><li><span>${t(\"Füge „Run Script“ von Scriptable hinzu, wähle Gong und trage als Parameter {c} ein.\",{c:\"<code>check</code>\"})}</span></li></ol></div>\n<h2>${t(\"Updates\")}</h2><div class=\"group\"><div class=\"row\"><span class=\"tile\" style=\"background:var(--accent);color:var(--on)\">${ico(\"bell.fill\")}</span><div class=\"grow\"><div class=\"b\">Gong ${esc(A.version)}</div><div class=\"small\">${A.update?t(\"Version {v} ist verfügbar\",{v:esc(A.update.version)}):t(\"Du hast die neueste Version\")}</div></div>${A.update?`<button class=\"b\" id=\"upd\" style=\"padding:10px\">${t(\"Ansehen\")}</button>`:`<button class=\"step\" id=\"look\" aria-label=\"${t(\"Nach Updates suchen\")}\">${ico(\"arrow.clockwise\")}</button>`}</div>\n${toggle(\"updates\",t(\"Automatisch nachsehen\"),t(\"Fragt höchstens zweimal am Tag bei GitHub nach\"),A.updates,\"data-u\")}</div>\n<h2>${t(\"Datenschutz\")}</h2><div class=\"card\"><p>${t(\"Gong hat keinen Server. Dein Login liegt im Schlüsselbund, dein Plan nur auf diesem iPhone. Dein Plan und dein Login gehen ausschließlich an WebUntis. Für Updates fragt Gong bei GitHub nach der neuesten Versionsnummer, ohne Daten von dir mitzuschicken.\")}</p></div>\n<div class=\"list\">${item(\"bug\",\"questionmark.circle.fill\",t(\"Problem melden\"))}${item(\"gh\",\"star.fill\",t(\"Gong auf GitHub\"))}</div>\n<button class=\"cta ghost danger\" id=\"out\" style=\"margin-top:18px\">${ico(\"trash.fill\")} ${A.demo?t(\"Beispieldaten löschen\"):t(\"Abmelden und alles löschen\")}</button><p class=\"small\" style=\"text-align:center;margin-top:10px\">${t(\"Gong {v}. Inoffiziell, nicht mit der Untis GmbH verbunden.\",{v:esc(A.version)})}</p>`;\nconst again=()=>{const y=$(\"main\").scrollTop;more();$(\"main\").scrollTop=y};\non(\"#subj\",()=>{tab=\"subjects\";home()});on(\"#siri\",()=>{tab=\"siri\";home()});\non(\"[data-lang]\",async e=>{A=await call(\"saveLang\",{lang:e.dataset.lang});home()});\non(\"[data-acc]\",async e=>{A=await call(\"saveLook\",{...A.look,accent:e.dataset.acc});paint();again()});\non(\"#upd\",updateSheet);on(\"#bug\",()=>call(\"open\",{what:\"issue\"}));on(\"#gh\",()=>call(\"open\",{what:\"home\"}));\non(\"[data-u]\",async e=>{A=await call(\"saveUpdates\",{on:e.getAttribute(\"aria-checked\")!==\"true\"});again()});\non(\"#look\",async e=>{e.firstChild.style.animation=\"spin 1s linear infinite\";const r=await call(\"checkUpdate\",{force:true});A=r;if(tab===\"more\"&&!step)again();toast(r.error||(A.update?t(\"Version {v} ist verfügbar\",{v:A.update.version}):t(\"Du hast die neueste Version\")))});\non(\"#re\",()=>{if(A.demo||!A.school)return go(\"school\");pick.school=A.school;pick.user=A.user;go(\"login\")});\non(\"#out\",()=>sheet(`<h1 style=\"font-size:26px\">${t(\"Wirklich alles löschen?\")}</h1><p>${t(\"Login, Fächer, Designs und der gespeicherte Plan werden von diesem iPhone entfernt.\")}</p><button class=\"cta\" id=\"yes\" style=\"margin-top:18px;background:var(--red);color:var(--bg)\">${t(\"Alles löschen\")}</button><button class=\"cta ghost\" id=\"no\">${t(\"Abbrechen\")}</button>`,()=>{on(\"#no\",closeSheet);on(\"#yes\",async()=>{A=await call(\"logout\");closeSheet();go(\"welcome\")})}));\n}\nfunction updateSheet(){\nconst u=A.update;if(!u)return;\nsheet(`<div class=\"logo\">${ico(\"sparkles\")}</div><h1 style=\"font-size:26px\">Gong ${esc(u.version)}</h1><p>${t(\"Du hast {v}. Deine Einstellungen und dein Login bleiben erhalten.\",{v:esc(A.version)})}</p>\n${u.notes.length?`<ul class=\"notes\">${u.notes.map(n=>`<li>${esc(n)}</li>`).join(\"\")}</ul>`:\"\"}<div id=\"ue\"></div>\n<button class=\"cta\" id=\"go\" style=\"margin-top:18px\">${t(\"Jetzt installieren\")}</button><button class=\"cta ghost\" id=\"log\">${t(\"Alle Änderungen ansehen\")}</button>`,()=>{\non(\"#log\",()=>call(\"open\",{what:\"changes\"}));\non(\"#go\",async e=>{e.disabled=true;e.textContent=t(\"Lädt …\");const r=await call(\"install\");\nif(r.error){e.disabled=false;e.textContent=t(\"Noch mal versuchen\");return $(\"#ue\").innerHTML=`<div class=\"err\">${esc(r.error)}</div>`}\nsheet(`<div class=\"logo ringing\">${ico(\"checkmark\")}</div><h1 style=\"font-size:26px\">${t(\"Installiert\")}</h1><p>${t(\"Schließ Gong und öffne es neu, dann läuft Version {v}. Deine Widgets nehmen sie beim nächsten Laden von selbst.\",{v:esc(r.installed)})}</p><button class=\"cta\" id=\"ok\" style=\"margin-top:18px\">OK</button>`,()=>on(\"#ok\",closeSheet),true)})});\n}\nfunction sheet(html,bind,still){$(\".veil\")?.remove();const v=document.createElement(\"div\");v.className=\"veil\";v.innerHTML=`<div class=\"sheet\" role=\"dialog\" aria-modal=\"true\" ${still?'style=\"animation:none\"':\"\"}>${html}</div>`;if(still)v.style.animation=\"none\";v.onclick=e=>e.target===v&&closeSheet();document.body.append(v);bind()}\nconst closeSheet=()=>$(\".veil\")?.remove();\ndocument.head.insertAdjacentHTML(\"beforeend\",\"<style>@keyframes spin{to{transform:rotate(360deg)}}</style>\");\nmatchMedia(\"(prefers-color-scheme:dark)\").addEventListener(\"change\",()=>$(\"#car\")&&drawCar(true));\n// Der Anfangszustand wird vom Script eingesetzt, damit die Seite beim Einblenden nicht warten muss\nconst START=/*START*/null;\naddEventListener(\"pointerdown\",()=>{const m=JSON.stringify({t:\"touched\"});if(waiter){const w=waiter;waiter=null;w(m)}else queue.push(m)},{once:true});\n(async()=>{A=START||await call(\"state\");paint();\nif(!A.ready)return go(\"welcome\");\n// Aus einer Mitteilung geöffnet: gleich zum passenden Tag oder Bereich\nconst o=A.open;if(o&&o.tab){tab=\"school\";seg=o.tab===\"homework\"?\"homework\":\"news\"}else if(o&&o.day){tab=\"plan\";day=o.day}\nhome();\nif(A.blocked){pick.school=A.school;pick.user=A.user;step=\"login\";return login(t(\"WebUntis hat die Anmeldung abgelehnt. Hast du dein Passwort geändert?\"))}\nawait new Promise(r=>setTimeout(r,1500));\nconst r=await call(\"refresh\");if(!r.error){A=r;if(!step&&!$(\".veil\")&&[\"plan\",\"school\"].includes(tab))home()}else toast(r.error);\nconst u=await call(\"checkUpdate\",{force:false});if(u.update&&!A.update){A=u;if(!step&&!$(\".veil\"))home()}})();\n<\/script></body></html>\n";
 
 // ---------- App ----------
 // Die Oberfläche ist eine lokale HTML-Seite (src/app.html). Sie lädt nichts aus dem Netz nach.
 const UI_SYMBOLS = ["xmark", "checkmark", "checkmark.circle.fill", "party.popper.fill", "pencil.and.list.clipboard", "bell.fill", "sun.max.fill", "airplane",
   "calendar", "square.grid.2x2.fill", "gearshape.fill", "arrow.clockwise", "chevron.right", "chevron.left", "magnifyingglass", "lock.fill", "eye.fill", "eye.slash.fill",
-  "building.2.fill", "link", "sparkles", "person.crop.circle.fill", "trash.fill", "plus", "minus", "questionmark.circle.fill", "house.fill"];
+  "building.2.fill", "link", "sparkles", "person.crop.circle.fill", "trash.fill", "plus", "minus", "questionmark.circle.fill", "house.fill",
+  "graduationcap.fill", "envelope.fill", "megaphone.fill", "person.badge.clock.fill", "mic.fill", "moon.fill", "speaker.wave.2.fill", "paintbrush.fill", "globe", "circle", "checkmark.circle", "sunrise.fill", "hand.tap.fill", "text.bubble.fill", "arrow.up.right"];
 function iconCSS() {
   const out = [];
   for (const name of [...new Set([...ICONS, ...UI_SYMBOLS])]) {
@@ -1127,30 +1563,51 @@ function iconCSS() {
   return `:root{${out.join(";")}}`;
 }
 
-function appState() {
+function appState(open = null) {
   const view = buildView(new Date()), { today, t } = view, mon = monday(nextSchoolDay(today) || today);
   const lesson = (d, p) => {
     const s = subject(p), c = PALETTE[s.color] || PALETTE[0];
     return { s: hm(p.s), e: hm(p.e), name: s.name, icon: s.icon, c1: c[0], c2: c[1], dark: !!c[2], room: p.room, teacher: teacher(p), text: p.kind === "event" ? "" : p.text,
-      kind: p.kind, tag: TAGS[p.kind] || "", past: d < today || (d === today && p.e <= t), run: runs(view, d, p) ? (mins(t) - mins(p.s)) / (mins(p.e) - mins(p.s)) : -1, left: mins(p.e) - mins(t) };
+      kind: p.kind, tag: TAGS[p.kind] ? tr(TAGS[p.kind]) : "", past: d < today || (d === today && p.e <= t), run: runs(view, d, p) ? (mins(t) - mins(p.s)) / (mins(p.e) - mins(p.s)) : -1, left: mins(p.e) - mins(t) };
   };
   const days = [];
   for (let d = monday(today); days.length < 15 && d <= addDays(mon, 11); d = addDays(d, 1)) {
     if (weekday(d) % 6 === 0 && !planDay(d).length) continue;
     const h = holidayOn(d);
-    days.push({ d, label: DAYS[weekday(d)], n: d % 100, title: dayLabel(d, today), full: `${dayName(d)} · KW ${isoWeek(d)}`, holiday: h ? h.name : "", list: planDay(d).map(p => lesson(d, p)) });
+    days.push({ d, label: DAYS[weekday(d)], n: d % 100, title: dayLabel(d, today), full: `${dayName(d)} · ${tr("KW {n}", { n: isoWeek(d) })}`, holiday: h ? h.name : "", list: planDay(d).map(p => lesson(d, p)),
+      homework: extra.homework.filter(h => h.due === d).map(h => homeworkItem(h, today)) });
   }
   const codes = [...new Set(Object.values(store.weeks).flatMap(w => w.p.map(p => p.subj)))].filter(Boolean).sort();
   const people = [...new Set(Object.values(store.weeks).flatMap(w => w.p.flatMap(p => p.teacher.split(", "))))].filter(x => x && !/^-+$/.test(x)).sort();
   const facts = store.ok && view.next ? countdownLine(view) : "";
+  const names = map => Object.fromEntries(Object.entries(map).map(([k, v]) => [k, Array.isArray(v) ? [tr(v[0]), ...v.slice(1)] : tr(v)]));
   return {
     version: VERSION, ready: S.ready, demo: S.demo, blocked: S.blocked, loggedIn: hasLogin(), school: S.school, user: S.demo ? "Demo" : Keychain.contains(KEY_USER) ? Keychain.get(KEY_USER) : "",
-    today, day: view.day || today, facts, stand: store.ok ? stand(view) : "", days, exam: view.exam ? `Klausur ${subject(view.exam).name} ${inDays(dayDiff(today, view.exam.d))}` : "",
+    today, day: view.day || today, facts, stand: store.ok ? stand(view) : "", days, exam: view.exam ? tr("Klausur {n} {w}", { n: subject(view.exam).name, w: inDays(dayDiff(today, view.exam.d)) }) : "",
     subjects: codes.map(code => ({ code, long: store.names[code] || code, own: !!S.subjects[code], ...subject({ subj: code }) })),
-    teachers: people.map(code => ({ code, name: S.teachers[code] || "" })), push: S.push,
+    teachers: people.map(code => ({ code, name: S.teachers[code] || "" })), push: S.push, look: S.look,
     views: Object.fromEntries(["small", "medium", "large"].map(f => [f, chosen(f, "")])),
-    names: { views: VIEWS, themes: THEMES }, palette: PALETTE, icons: ICONS,
+    names: { views: names(VIEWS), themes: { ...names(THEMES), eigen: [tr("Eigenes"), ...S.look.colors] }, sounds: names(SOUNDS), langs: Object.fromEntries(Object.entries(LANGS).map(([k, v]) => [k, v[0]])) },
+    palette: PALETTE, icons: ICONS, accents: ACCENTS,
     update: store.latest && newer(store.latest.version, VERSION) ? store.latest : null, updates: S.updates !== false,
+    lang: S.lang || "auto", t: DICT, glass: GLASS_FROM, ios: Device.systemVersion ? Device.systemVersion() : "",
+    questions: QUESTIONS.map(([code, q, name]) => ({ code, q: tr(q), name: tr(name), a: siriAnswer(code, view) })),
+    info: schoolInfo(today), open,
+  };
+}
+const ACCENTS = ["#FFC93C", "#FF9550", "#FF6A63", "#FF7AB2", "#A77BFF", "#4F86FF", "#22BFA9", "#7CCB4B"];
+const homeworkItem = (h, today) => ({ id: h.id, subj: subject({ subj: h.subj }).name, ...(() => { const s = subject({ subj: h.subj }), c = PALETTE[s.color] || PALETTE[0]; return { icon: s.icon, c1: c[0], c2: c[1], dark: !!c[2] }; })(),
+  text: h.text, remark: h.remark, due: h.due, when: dayLabel(h.due, today), late: h.due < today, done: h.done || (S.done || []).includes(h.id) });
+// Hausaufgaben, Nachrichten, Posteingang und Abwesenheiten für den Tab Schule
+function schoolInfo(today) {
+  const abs = extra.absences, open = abs.filter(a => !a.ok);
+  const hours = abs.reduce((n, a) => n + (a.a === a.b ? Math.max(0, mins(a.e) - mins(a.s)) / 45 : 0), 0);
+  return {
+    homework: extra.homework.filter(h => h.due >= addDays(today, -7)).map(h => homeworkItem(h, today)),
+    news: extra.news, inbox: extra.inbox.map(m => ({ ...m, when: m.at ? dayLabel(toInt(new Date(m.at)), today) : "" })),
+    absences: abs.map(a => ({ ...a, when: a.a === a.b ? `${dayName(a.a)}, ${hm(a.s)} ${tr("bis")} ${hm(a.e)}` : `${dayName(a.a)} ${tr("bis")} ${dayName(a.b)}` })),
+    stats: { count: abs.length, open: open.length, hours: Math.round(hours) }, student: !S.person || S.person.type === 5 || S.demo,
+    loaded: Object.keys(extra.at).length > 0 || S.demo,
   };
 }
 // ---------- Updates ----------
@@ -1174,8 +1631,8 @@ async function installUpdate() {
   const r = new Request(RAW + "Gong.js");
   r.timeoutInterval = 30;
   const code = await r.loadString(), m = code.match(/^const VERSION = "(\d+\.\d+\.\d+)";$/m);
-  if (!code.startsWith("// Variables used by Scriptable.") || !m || !code.includes("Script.complete()")) throw new Error("Das Update kam nicht vollständig an. Versuch es später noch mal.");
-  if (!newer(m[1], VERSION)) throw new Error("Du hast schon die neueste Version.");
+  if (!code.startsWith("// Variables used by Scriptable.") || !m || !code.includes("Script.complete()")) throw new Error(tr("Das Update kam nicht vollständig an. Versuch es später noch mal."));
+  if (!newer(m[1], VERSION)) throw new Error(tr("Du hast schon die neueste Version."));
   const path = module.filename, files = path.includes("/Mobile Documents/") ? FileManager.iCloud() : FileManager.local();
   files.writeString(path, code);
   return m[1];
@@ -1183,21 +1640,21 @@ async function installUpdate() {
 
 function countdownLine(view) {
   const { today, t } = view, list = active(planDay(today));
-  if (!list.length || t >= Math.max(...list.map(p => p.e))) return `Weiter geht es ${view.day === addDays(today, 1) ? "morgen" : dayName(view.day)} um ${hm(view.next.s)}`;
-  return t < list[0].s ? `Beginn in ${duration(mins(list[0].s) - mins(t))}` : `Schluss in ${duration(mins(Math.max(...list.map(p => p.e))) - mins(t))}`;
+  if (!list.length || t >= Math.max(...list.map(p => p.e))) return tr("Weiter geht es {d} um {t}", { d: view.day === addDays(today, 1) ? tr("morgen") : dayName(view.day), t: hm(view.next.s) });
+  return t < list[0].s ? tr("Beginn in {d}", { d: duration(mins(list[0].s) - mins(t)) }) : tr("Schluss in {d}", { d: duration(mins(Math.max(...list.map(p => p.e))) - mins(t)) });
 }
 const explain = e => {
   const m = String((e && e.message) || e);
-  return m === "LOGIN" ? "Benutzername oder Passwort stimmt nicht." : m === "SCHULE" ? "Diese Schule kennt der Untis-Server nicht. Prüfe die Adresse."
-    : /offline|internet|timed|connection|netzwerk|zeit/i.test(m) ? "Keine Verbindung zu WebUntis. Prüfe dein Internet und versuch es noch mal." : m;
+  return m === "LOGIN" ? tr("Benutzername oder Passwort stimmt nicht.") : m === "SCHULE" ? tr("Diese Schule kennt der Untis-Server nicht. Prüfe die Adresse.")
+    : /offline|internet|timed|connection|netzwerk|zeit/i.test(m) ? tr("Keine Verbindung zu WebUntis. Prüfe dein Internet und versuch es noch mal.") : m;
 };
 
 const ACTIONS = {
   async state() { return appState(); },
   async search({ q }) { return await searchSchools(q); },
-  async url({ q }) { return schoolFromURL(q) || { error: "Das ist keine WebUntis-Adresse. Sie sieht etwa so aus: schule.webuntis.com" }; },
+  async url({ q }) { return schoolFromURL(q) || { error: tr("Das ist keine WebUntis-Adresse. Sie sieht etwa so aus: schule.webuntis.com") }; },
   async login({ school, user, pass }) {
-    if (!/^[a-z0-9-]+\.webuntis\.com$/i.test(school.server)) return { error: "Unbekannter Server." };
+    if (!/^[a-z0-9-]+\.webuntis\.com$/i.test(school.server)) return { error: tr("Unbekannter Server.") };
     const before = S.school, other = !before || before.server !== school.server || (Keychain.contains(KEY_USER) && Keychain.get(KEY_USER) !== user);
     S.school = school;
     S.demo = false;
@@ -1207,7 +1664,7 @@ const ACTIONS = {
       Keychain.set(KEY_USER, user);
       Keychain.set(KEY_PASS, pass);
       S.blocked = false;
-      if (other) store = emptyCache();
+      if (other) { store = emptyCache(); extra = emptyExtra(); }
       await update(toInt(new Date()), true, session);
       await notify(buildView(new Date()));
     } catch (e) {
@@ -1219,8 +1676,10 @@ const ACTIONS = {
   async demo() {
     Object.assign(S, { demo: true, blocked: false });
     store = emptyCache();
+    extra = emptyExtra();
     await update(toInt(new Date()), true);
     store.seen = {};
+    extra.seen = { homework: [], news: [], inbox: [] };
     saveSettings();
     saveCache();
     return appState();
@@ -1242,12 +1701,36 @@ const ACTIONS = {
   },
   async saveTeacher({ code, name }) { if (name) S.teachers[code] = name.slice(0, 24); else delete S.teachers[code]; saveSettings(); return appState(); },
   async savePush(p) {
-    S.push = { changes: !!p.changes, evening: !!p.evening, hour: Math.min(22, Math.max(15, p.hour)) };
+    const clock = (x, d) => { x = Number(x); return x >= 0 && x < 2400 && x % 100 < 60 ? x : d; }, d = { ...defaults().push, ...S.push };
+    S.push = {
+      changes: !!p.changes, evening: !!p.evening, hour: Math.min(22, Math.max(15, Number(p.hour) || d.hour)),
+      morning: !!p.morning, morningAt: clock(p.morningAt, d.morningAt), exams: [0, 1, 2, 3, 7].includes(Number(p.exams)) ? Number(p.exams) : d.exams,
+      homework: !!p.homework, news: !!p.news, inbox: !!p.inbox, rich: !!p.rich,
+      quiet: !!p.quiet, quietFrom: clock(p.quietFrom, d.quietFrom), quietTo: clock(p.quietTo, d.quietTo), sound: SOUNDS[p.sound] ? p.sound : d.sound,
+    };
     saveSettings();
-    if (store.ok) await planEvening(buildView(new Date()));
+    if (store.ok) { await schedule(buildView(new Date())); saveCache(); }
     return appState();
   },
-  async testPush() { await push("Gong ist bereit", "So sehen deine Mitteilungen aus."); return {}; },
+  async testPush() { await push(tr("Gong ist bereit"), tr("So sehen deine Mitteilungen aus. Halte sie gedrückt für die Gong-Ansicht."), { day: toInt(new Date()), action: tr("Plan ansehen") }); return {}; },
+  async saveLook(l) {
+    const hex = c => /^#[0-9a-f]{6}$/i.test(c) ? c.toUpperCase() : null, d = { ...defaults().look, ...S.look };
+    S.look = {
+      teacher: !!l.teacher, room: !!l.room, past: !!l.past, saturday: ["auto", "on", "off"].includes(l.saturday) ? l.saturday : d.saturday,
+      colors: [0, 1].map(i => hex((l.colors || [])[i]) || d.colors[i]), accent: hex(l.accent) || d.accent,
+    };
+    saveSettings();
+    return appState();
+  },
+  async saveLang({ lang }) { S.lang = LANGS[lang] || lang === "auto" ? lang : "auto"; setLang(S.lang); saveSettings(); return appState(); },
+  // Hausaufgaben abhaken, nur auf diesem iPhone
+  async doneHomework({ id, done }) {
+    const list = new Set(S.done || []);
+    if (done) list.add(id); else list.delete(id);
+    S.done = [...list].slice(-200);
+    saveSettings();
+    return appState();
+  },
   async checkUpdate({ force }) {
     try { await checkUpdate(!!force); } catch (e) { if (force) return { ...appState(), error: explain(e) }; }
     return appState();
@@ -1255,15 +1738,20 @@ const ACTIONS = {
   async install() { return { installed: await installUpdate() }; },
   async saveUpdates({ on }) { S.updates = !!on; saveSettings(); return appState(); },
   // Nur feste Adressen, die Seite kann keine eigene Adresse öffnen
-  async open({ what }) { Safari.open(`https://github.com/${REPO}${what === "issue" ? "/issues/new/choose" : what === "changes" ? "/blob/main/CHANGELOG.md" : ""}`); return {}; },
+  async open({ what }) {
+    Safari.open(what === "shortcuts" ? "shortcuts://create-shortcut" : what === "automation" ? "shortcuts://" : `https://github.com/${REPO}${what === "issue" ? "/issues/new/choose" : what === "changes" ? "/blob/main/CHANGELOG.md" : ""}`);
+    return {};
+  },
   async finish() { S.ready = true; saveSettings(); return appState(); },
   async logout() {
     for (const k of [KEY_USER, KEY_PASS]) if (Keychain.contains(k)) Keychain.remove(k);
     for (const f of Object.values(FILES)) if (fm.fileExists(f)) fm.remove(f);
-    Notification.removePending(["gong-abend"]);
-    S = { ...JSON.parse(JSON.stringify(DEFAULT_SETTINGS)), start: { ok: true, tries: 0 } };
+    await Notification.removePending(["gong-abend", "gong-morgen", ...(store.planned || [])]);
+    S = { ...defaults(), start: { ok: true, tries: 0 } };
+    setLang(S.lang);
     saveSettings();
     store = emptyCache();
+    extra = emptyExtra();
     return appState();
   },
 };
@@ -1275,9 +1763,10 @@ const inline = value => JSON.stringify(value).replace(/</g, "\\u003c").replace(/
 // Während Scriptable die Seite einblendet, darf kein JavaScript ausgewertet werden, sonst bleibt der Bildschirm weiß.
 // Deshalb steckt der Anfangszustand schon im HTML, und Antworten warten, bis die Seite sicher steht.
 const SETTLE = 1200;
-async function runApp() {
+async function runApp(query = {}) {
   const web = new WebView(), closed = { closed: true };
-  const html = APP_HTML.replace("/*ICONS*/", () => iconCSS()).replace("/*START*/null", () => inline(appState()));
+  const open = query.day || query.tab ? { day: Number(query.day) || 0, tab: String(query.tab || "") } : null;
+  const html = APP_HTML.replace("/*ICONS*/", () => iconCSS()).replace("/*START*/null", () => inline(appState(open)));
   const listen = () => web.evaluateJavaScript("Gong.next(completion)", true);
   // Hat beim letzten Start niemand die Seite berührt, war sie wohl leer: dann die andere Reihenfolge versuchen
   const start = S.start || { ok: false, tries: 0 }, presentFirst = !start.ok && start.tries % 2 === 1;
@@ -1307,7 +1796,7 @@ async function runApp() {
         if (!S.start || !S.start.ok) { S.start = { ok: true, tries: 0 }; saveSettings(); }
       } else {
         let reply;
-        try { reply = ACTIONS[t] ? await ACTIONS[t](data) : { error: "Unbekannte Aktion" }; } catch (e) { console.error(String(e)); reply = { error: explain(e) }; }
+        try { reply = ACTIONS[t] ? await ACTIONS[t](data) : { error: tr("Unbekannte Aktion") }; } catch (e) { console.error(String(e)); reply = { error: explain(e) }; }
         if (await Promise.race([done, web.evaluateJavaScript(`Gong.reply(${id}, ${inline(reply)}); "ok"`)]) === closed) return;
       }
       waiting = listen();
@@ -1315,8 +1804,8 @@ async function runApp() {
   } catch (e) {
     console.error(String(e));
     const a = new Alert();
-    a.title = "Gong wurde unterbrochen";
-    a.message = `${(e && e.message) || e}\n\nStarte das Script noch mal. Passiert es wieder, melde diesen Text bitte auf github.com/${REPO}/issues`;
+    a.title = tr("Gong wurde unterbrochen");
+    a.message = `${(e && e.message) || e}\n\n${tr("Starte das Script noch mal. Passiert es wieder, melde diesen Text bitte auf GitHub:")} github.com/${REPO}/issues`;
     a.addCancelAction("OK");
     await a.presentAlert();
   }
@@ -1341,13 +1830,22 @@ async function refresh(all) {
 
 // Mehrere Widgets laden oft kurz nacheinander. Nur das erste fragt WebUntis, die anderen nehmen den frischen Plan
 const FRESH = 4 * 60e3;
+const question = String(args.shortcutParameter || "").trim().toLowerCase();
 if (config.runsInWidget) {
   const family = config.widgetFamily || "medium";
   if (Date.now() - store.ok > FRESH) await refresh(false);
   Script.setWidget(createWidget(buildView(new Date()), family, chosen(family, args.widgetParameter)));
-} else if (args.shortcutParameter || config.runsWithSiri) {
-  await refresh(false);   // Kurzbefehle-Automation: nur prüfen und melden
+} else if (config.runsInNotification) {
+  await notificationView();
+} else if (question || config.runsWithSiri) {
+  // Kurzbefehle: "check" prüft nur und meldet Änderungen, alles andere ist eine Frage an Gong
+  if (question === "check" || Date.now() - store.ok > FRESH) await refresh(false);
+  if (question !== "check") {
+    const text = siriAnswer(question || "naechste", buildView(new Date()));
+    Script.setShortcutOutput(text);
+    if (config.runsWithSiri) Speech.speak(text);
+  }
 } else {
-  await runApp();
+  await runApp(args.queryParameters || {});
 }
 Script.complete();
