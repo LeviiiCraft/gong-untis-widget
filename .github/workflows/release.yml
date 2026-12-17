@@ -1,0 +1,27 @@
+# Hängt Gong.js an jede veröffentlichte Release, damit der Download-Knopf im README immer die neueste Version liefert
+name: Release
+on:
+  release:
+    types: [published]
+permissions:
+  contents: write
+jobs:
+  datei:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm test
+      - name: Version passt zur Release
+        run: grep -q "const VERSION = \"${TAG#v}\";" Gong.js
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+      - name: Gong.js anhängen
+        run: gh release upload "$TAG" Gong.js --clobber
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+          GH_TOKEN: ${{ github.token }}
