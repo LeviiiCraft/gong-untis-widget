@@ -3,10 +3,10 @@
 // Siri liest die Antwort vor, in der Kurzbefehle-App kommt sie als Text zurück.
 const QUESTIONS = [
   ["naechste", "Was ist meine nächste Stunde?", "Nächste Stunde"],
-  ["heute", "Wie sieht mein Tag aus?", "Mein Tag"],
-  ["morgen", "Was habe ich morgen?", "Morgen in der Schule"],
-  ["schluss", "Wann habe ich Schluss?", "Wann ist Schluss"],
-  ["ausfall", "Fällt etwas aus?", "Fällt was aus"],
+  ["heute", "Wie sieht mein Tag aus?", "Stundenplan heute"],
+  ["morgen", "Was habe ich morgen?", "Stundenplan morgen"],
+  ["schluss", "Wann habe ich Schluss?", "Wann ist Schule aus"],
+  ["ausfall", "Fällt etwas aus?", "Fällt Unterricht aus"],
   ["klausur", "Wann ist die nächste Klausur?", "Nächste Klausur"],
   ["hausaufgaben", "Was habe ich auf?", "Meine Hausaufgaben"],
 ];

@@ -235,11 +235,23 @@ function siriHTML(){
   ${step(2,t("Tippe dort auf „Add to Siri“."))}
   ${step(3,t("Füge ein Argument hinzu: Name {k}, als Wert fügst du das kopierte Wort ein.",{k:"<code>frage</code>"}))}
   ${step(4,t("Sprich den Satz ein, mit dem du fragen willst, zum Beispiel „Nächste Stunde“."))}</ol></div>`}
-  ${ready?`<h2>${t("Einzelne Fragen")}</h2>`:""}<div class="list">${A.questions.map(q=>`<div class="card"><div class="row"><span class="tile" style="background:var(--accent);color:var(--on);width:36px;height:36px;border-radius:11px">${ico("mic.fill")}</span><div class="grow"><div class="b">„${esc(q.name)}“</div><div class="small">${esc(q.q)}</div></div><code>${q.code}</code></div><p class="small" style="margin-top:10px">${bubble} ${esc(q.a)}</p>${btn(q)}</div>`).join("")}</div>
+  ${ready?`<h2>${t("Mehrere auf einmal")}</h2><div class="chips" role="group" aria-label="${t("Mehrere auf einmal")}">${packList().map(x=>`<button data-pick="${x.code}" aria-pressed="${!skip.has(x.code)}">${esc(x.name)}</button>`).join("")}</div><button class="cta" id="many" style="margin-top:12px">${ico("plus")} ${t("Ausgewählte hinzufügen ({n})",{n:packList().filter(x=>!skip.has(x.code)).length})}</button><h2>${t("Einzelne Fragen")}</h2>`:""}<div class="list">${A.questions.map(q=>`<div class="card"><div class="row"><span class="tile" style="background:var(--accent);color:var(--on);width:36px;height:36px;border-radius:11px">${ico("mic.fill")}</span><div class="grow"><div class="b">„${esc(q.name)}“</div><div class="small">${esc(q.q)}</div></div><code>${q.code}</code></div><p class="small" style="margin-top:10px">${bubble} ${esc(q.a)}</p>${btn(q)}</div>`).join("")}</div>
   <h2>${t("Oder selbst bauen")}</h2><div class="card"><p>${t("So kannst du die Antwort auch in eigenen Kurzbefehlen weiterverwenden.")}</p><ol style="margin-top:8px">${step(1,t("Öffne die App Kurzbefehle und tippe auf +."))}${step(2,t("Füge „Run Script“ von Scriptable hinzu und wähle Gong."))}${step(3,t("Trag bei Parameter das Wort aus der Liste ein, zum Beispiel {c}.",{c:"<code>naechste</code>"}))}${step(4,t("Füge „Ergebnis anzeigen“ hinzu, dann liest Siri die Antwort vor."))}${step(5,t("Nenn den Kurzbefehl wie die Frage, zum Beispiel „Nächste Stunde“. Dann reicht: „Hey Siri, Nächste Stunde“."))}</ol></div>
   <button class="cta ghost" id="sc" style="margin-top:8px">${ico("arrow.up.right")} ${t("Kurzbefehle öffnen")}</button>`;
 }
-const bindSiri=()=>{on("#sc",()=>call("open",{what:"shortcuts"}));on("[data-sc]",e=>call("open",{what:"shortcut",code:e.dataset.sc}));on("[data-siri]",async e=>{await call("open",{what:"siri",code:e.dataset.siri});toast(t("„{c}“ kopiert",{c:e.dataset.siri}))})};
+// Mehrere Kurzbefehle nacheinander: iOS will jeden einzeln bestätigen. Gong öffnet den nächsten, sobald man zurückkommt
+const skip=new Set(),packList=()=>[...(A.ask?[{code:"frag",name:t("Frag Gong")}]:[]),...A.questions.filter(q=>q.link)];
+let pack=null;
+function packStep(){
+  if(!pack)return;
+  if(!pack.left.length){pack=null;return sheet(`<div class="logo">${ico("checkmark")}</div><h1 style="font-size:26px">${t("Fertig")}</h1><p>${t("Frag jetzt Siri, zum Beispiel „Hey Siri, Nächste Stunde“.")}</p><button class="cta" id="ok" style="margin-top:18px">OK</button>`,()=>on("#ok",closeSheet),true)}
+  const x=pack.left.shift(),n=pack.total-pack.left.length;pack.away=false;
+  call("open",{what:"shortcut",code:x.code});
+  sheet(`<p class="b">${t("{i} von {n}",{i:n,n:pack.total})}</p><h1 style="font-size:26px;margin-top:4px">„${esc(x.name)}“</h1><ol style="margin-top:12px"><li><span>${t("Tippe in Kurzbefehle unten auf „Kurzbefehl hinzufügen“.")}</span></li><li><span>${t("Komm zurück zu Scriptable. Gong öffnet dann den nächsten.")}</span></li></ol><button class="cta" id="nx" style="margin-top:16px">${pack.left.length?t("Nächster"):t("Fertig")}</button><button class="cta ghost" id="st">${t("Abbrechen")}</button>`,()=>{on("#nx",packStep);on("#st",()=>{pack=null;closeSheet()})},true);
+}
+document.addEventListener("visibilitychange",()=>{if(!pack)return;if(document.hidden)pack.away=true;else if(pack.away)setTimeout(packStep,400)});
+const bindSiri=()=>{on("[data-pick]",e=>{const c=e.dataset.pick;skip.has(c)?skip.delete(c):skip.add(c);const y=$("main").scrollTop;(step?wizSiri:siriPage)();$("main").scrollTop=y});
+  on("#many",()=>{const l=packList().filter(x=>!skip.has(x.code));if(!l.length)return;pack={left:l,total:l.length,away:false};packStep()});on("#sc",()=>call("open",{what:"shortcuts"}));on("[data-sc]",e=>call("open",{what:"shortcut",code:e.dataset.sc}));on("[data-siri]",async e=>{await call("open",{what:"siri",code:e.dataset.siri});toast(t("„{c}“ kopiert",{c:e.dataset.siri}))})};
 function wizSiri(){
   wizard(`<h1>${t("Frag Siri nach deinem Plan")}</h1><p>${t("Mit Kurzbefehlen beantwortet Gong Fragen, auch auf der Apple Watch und im Auto. Das geht jederzeit später unter Mehr.")}</p>${siriHTML()}`,`<button class="cta" id="ok">${t("Weiter")}</button>`,"push");
   bindSiri();on("#ok",()=>go("widget"));
