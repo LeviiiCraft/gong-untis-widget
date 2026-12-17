@@ -189,7 +189,13 @@ const ACTIONS = {
   async install() { return { installed: await installUpdate() }; },
   async saveUpdates({ on }) { S.updates = !!on; saveSettings(); return appState(); },
   // Nur feste Adressen, die Seite kann keine eigene Adresse öffnen
-  async open({ what }) {
+  async open({ what, code }) {
+    // Siri: Wort für das Argument kopieren und Gongs Einstellungen in Scriptable öffnen, dort gibt es "Add to Siri"
+    if (what === "siri") {
+      if (QUESTIONS.some(q => q[0] === code)) Pasteboard.copyString(code);
+      Safari.open(`scriptable:///open/${encodeURIComponent(Script.name())}?openSettings=true`);
+      return {};
+    }
     Safari.open(what === "shortcuts" ? "shortcuts://create-shortcut" : what === "automation" ? "shortcuts://" : `https://github.com/${REPO}${what === "issue" ? "/issues/new/choose" : what === "changes" ? "/blob/main/CHANGELOG.md" : ""}`);
     return {};
   },

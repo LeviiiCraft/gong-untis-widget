@@ -227,17 +227,24 @@ function notifications(){
 
 /* ---------- Siri ---------- */
 function siriHTML(){
-  return `<div class="list">${A.questions.map(q=>`<div class="card"><div class="row"><span class="tile" style="background:var(--accent);color:var(--on);width:36px;height:36px;border-radius:11px">${ico("mic.fill")}</span><div class="grow"><div class="b">„${esc(q.name)}“</div><div class="small">${esc(q.q)}</div></div><code>${q.code}</code></div><p class="small" style="margin-top:10px">${ico("text.bubble.fill").replace('class="sf"','class="sf" style="width:14px;height:14px;vertical-align:-2px"')} ${esc(q.a)}</p></div>`).join("")}</div>
-  <h2>${t("So legst du eine Frage an")}</h2><div class="card"><ol><li><span>${t("Öffne die App Kurzbefehle und tippe auf +.")}</span></li><li><span>${t("Füge „Run Script“ von Scriptable hinzu und wähle Gong.")}</span></li><li><span>${t("Trag bei Parameter das Wort aus der Liste ein, zum Beispiel {c}.",{c:"<code>naechste</code>"})}</span></li><li><span>${t("Nenn den Kurzbefehl wie die Frage, zum Beispiel „Nächste Stunde“. Dann reicht: „Hey Siri, Nächste Stunde“.")}</span></li></ol></div>
-  <button class="cta" id="sc" style="margin-top:16px">${ico("arrow.up.right")} ${t("Kurzbefehle öffnen")}</button>`;
+  const step=(n,txt)=>`<li><span>${txt}</span></li>`;
+  return `<div class="card" style="margin-top:16px"><div class="b" style="margin-bottom:4px">${t("Direkt aus Scriptable")}</div><ol>
+  ${step(1,t("Tippe bei einer Frage auf „Zu Siri hinzufügen“. Gong kopiert das Wort und öffnet seine Einstellungen in Scriptable."))}
+  ${step(2,t("Tippe dort auf „Add to Siri“."))}
+  ${step(3,t("Füge ein Argument hinzu: Name {k}, als Wert fügst du das kopierte Wort ein.",{k:"<code>frage</code>"}))}
+  ${step(4,t("Sprich den Satz ein, mit dem du fragen willst, zum Beispiel „Nächste Stunde“."))}</ol></div>
+  <div class="list">${A.questions.map(q=>`<div class="card"><div class="row"><span class="tile" style="background:var(--accent);color:var(--on);width:36px;height:36px;border-radius:11px">${ico("mic.fill")}</span><div class="grow"><div class="b">„${esc(q.name)}“</div><div class="small">${esc(q.q)}</div></div><code>${q.code}</code></div><p class="small" style="margin-top:10px">${ico("text.bubble.fill").replace('class="sf"','class="sf" style="width:14px;height:14px;vertical-align:-2px"')} ${esc(q.a)}</p><button class="cta" data-siri="${q.code}" style="margin-top:12px;min-height:44px;font-size:15px">${ico("mic.fill")} ${t("Zu Siri hinzufügen")}</button></div>`).join("")}</div>
+  <h2>${t("Oder mit der Kurzbefehle-App")}</h2><div class="card"><p>${t("So kannst du die Antwort auch in eigenen Kurzbefehlen weiterverwenden.")}</p><ol style="margin-top:8px">${step(1,t("Öffne die App Kurzbefehle und tippe auf +."))}${step(2,t("Füge „Run Script“ von Scriptable hinzu und wähle Gong."))}${step(3,t("Trag bei Parameter das Wort aus der Liste ein, zum Beispiel {c}.",{c:"<code>naechste</code>"}))}${step(4,t("Nenn den Kurzbefehl wie die Frage, zum Beispiel „Nächste Stunde“. Dann reicht: „Hey Siri, Nächste Stunde“."))}</ol></div>
+  <button class="cta ghost" id="sc" style="margin-top:8px">${ico("arrow.up.right")} ${t("Kurzbefehle öffnen")}</button>`;
 }
+const bindSiri=()=>{on("#sc",()=>call("open",{what:"shortcuts"}));on("[data-siri]",async e=>{await call("open",{what:"siri",code:e.dataset.siri});toast(t("„{c}“ kopiert",{c:e.dataset.siri}))})};
 function wizSiri(){
   wizard(`<h1>${t("Frag Siri nach deinem Plan")}</h1><p>${t("Mit Kurzbefehlen beantwortet Gong Fragen, auch auf der Apple Watch und im Auto. Das geht jederzeit später unter Mehr.")}</p>${siriHTML()}`,`<button class="cta" id="ok">${t("Weiter")}</button>`,"push");
-  on("#sc",()=>call("open",{what:"shortcuts"}));on("#ok",()=>go("widget"));
+  bindSiri();on("#ok",()=>go("widget"));
 }
 function siriPage(){
   $("main").innerHTML=`<button class="back" id="bk">${ico("chevron.left")} ${t("Mehr")}</button><h1>Siri</h1><p>${t("Mit Kurzbefehlen beantwortet Gong Fragen, auch auf der Apple Watch und im Auto.")}</p>${siriHTML()}`;
-  on("#bk",()=>{tab="more";home()});on("#sc",()=>call("open",{what:"shortcuts"}));
+  on("#bk",()=>{tab="more";home()});bindSiri();
 }
 
 /* ---------- Widget-Galerie ---------- */

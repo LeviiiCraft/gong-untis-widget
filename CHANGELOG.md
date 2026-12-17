@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.2.1
+
+- Siri-Fragen direkt aus Gong anlegen: „Zu Siri hinzufügen“ kopiert das Wort und öffnet Gongs Einstellungen in Scriptable, ohne Umweg über die Kurzbefehle-App.
+
 ## 1.2.0
 
 - Neuer Tab Mitteilungen: Übersicht am Morgen, Klausur-Erinnerung, Ruhezeit, Ton und Hausaufgaben am Vorabend.
