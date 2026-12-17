@@ -301,3 +301,8 @@ test("frei gesprochene Fragen für „Frag Gong“", async () => {
   assert.deepEqual(links, [true, false]);
   assert.deepEqual(d.log.opened, ["https://www.icloud.com/shortcuts/0123456789abcdef0123456789abcdef"]);
 });
+
+test("alle fertigen Kurzbefehle sind als gültige iCloud-Links eingetragen", async () => {
+  const r = await (await demo()).run({ extra: `const a = appState(); return [a.ask, a.questions.map(q => q.link), Object.keys(SHORTCUT_LINKS).length];` });
+  assert.deepEqual(r, [true, [true, true, true, true, true, true, true], 8]);
+});

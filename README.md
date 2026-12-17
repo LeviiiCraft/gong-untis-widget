@@ -16,7 +16,7 @@ Mit Ausfällen, Klausuren und Countdown bis Schluss.
 
 <sub>Auf dem iPhone in Safari tippen. [So geht es weiter](#installieren)</sub>
 
-[Ansichten](#ansichten-und-designs) · [Mitteilungen](#mitteilungen) · [Siri](#siri) · [Datenschutz](#datenschutz) · [Mitmachen](#mitmachen) · [English](#english)
+[Ansichten](#ansichten-und-designs) · [Mitteilungen](#mitteilungen) · [Siri-Kurzbefehle](#siri) · [Datenschutz](#datenschutz) · [Mitmachen](#mitmachen) · [English](#english)
 
 </div>
 
@@ -111,26 +111,22 @@ Links in der Mitteilung steht immer das Symbol von Scriptable. Das legt iOS fest
 
 ## Siri
 
-Siri-Fragen legst du direkt aus Gong an, ohne die Kurzbefehle-App:
+Fertige Kurzbefehle: Auf dem iPhone antippen und in der Kurzbefehle-App **Kurzbefehl hinzufügen** wählen. Danach fragst du Siri einfach. In Gong geht das auch unter **Mehr → Siri**, dort auch mehrere auf einmal.
 
-1. Öffne Gong und geh auf **Mehr → Siri** (oder den Siri-Schritt im Assistenten).
-2. Tippe bei einer Frage auf **Zu Siri hinzufügen**. Gong kopiert das Wort und öffnet seine Einstellungen in Scriptable.
-3. Tippe dort auf **Add to Siri**, füge ein Argument mit dem Namen `frage` hinzu und füge als Wert das kopierte Wort ein.
-4. Sprich die Frage ein, zum Beispiel „Was ist meine nächste Stunde?“. Ab jetzt reicht „Hey Siri, was ist meine nächste Stunde?“.
-
-Alternativ geht es in der App **Kurzbefehle**: Aktion „Run Script“ von Scriptable, Script Gong, bei Parameter das Wort. So kannst du die Antwort auch in eigenen Kurzbefehlen weiterverwenden.
-
-| Parameter | Frage an Siri | Beispiel-Antwort |
+| Kurzbefehl | Frag Siri | Siri antwortet zum Beispiel |
 | --- | --- | --- |
-| `naechste` | Was ist meine nächste Stunde? | Gerade hast du Englisch in 204 bis 11:20. Danach Musik um 14:00 in M1. |
-| `heute` | Was ist mein Stundenplan heute? | Heute von 08:00 bis 15:30: Chemie, Englisch, Musik. Es entfällt Deutsch. |
-| `morgen` | Was ist mein Stundenplan morgen? | Morgen von 08:00 bis 13:05: Geographie, Mathe, Ethik. |
-| `schluss` | Wann ist heute Schule aus? | Noch 5 Std. 25 Min., dann hast du um 15:30 Schluss. |
-| `ausfall` | Fällt Unterricht aus? | Es entfällt: Deutsch heute um 11:35, … |
-| `klausur` | Wann ist die nächste Klausur? | Klausur Englisch am Di, 22. Dez um 08:00. Das ist in 5 Tagen. |
-| `hausaufgaben` | Was sind meine Hausaufgaben? | Mathe bis morgen: Buch S. 84, Aufgaben 3 bis 6. |
+| [**Frag Gong**](https://www.icloud.com/shortcuts/a195f828e0d041aeafed2814a2e8b93a) | „Hey Siri, Frag Gong“, dann eine der Fragen unten | |
+| [**Nächste Stunde**](https://www.icloud.com/shortcuts/3971bd9263204f058492c3ba0df2d8c5) | „Was ist meine nächste Stunde?“ | Gerade hast du Englisch in 204 bis 11:20. Danach Musik um 14:00 in M1. |
+| [**Stundenplan heute**](https://www.icloud.com/shortcuts/f8b1d85e63d94c91828bb0655d3db25a) | „Was ist mein Stundenplan heute?“ | Heute von 08:00 bis 15:30: Chemie, Englisch, Musik. Es entfällt Deutsch. |
+| [**Stundenplan morgen**](https://www.icloud.com/shortcuts/753b749e34f64c72837d5c7d347a22b5) | „Was ist mein Stundenplan morgen?“ | Morgen von 08:00 bis 13:05: Geographie, Mathe, Ethik. |
+| [**Schulschluss**](https://www.icloud.com/shortcuts/a4f23876b3a44c9a920d3f89e860dc46) | „Wann ist heute Schule aus?“ | Noch 5 Std. 25 Min., dann hast du um 15:30 Schluss. |
+| [**Ausfälle**](https://www.icloud.com/shortcuts/4741cfac574740f6b2534605a70b4c42) | „Fällt Unterricht aus?“ | Es entfällt: Deutsch heute um 11:35, … |
+| [**Nächste Klausur**](https://www.icloud.com/shortcuts/7f21294cba9949598bf3a2170ddf8432) | „Wann ist die nächste Klausur?“ | Klausur Englisch am Di, 22. Dez um 08:00. Das ist in 5 Tagen. |
+| [**Hausaufgaben**](https://www.icloud.com/shortcuts/f995539a79f94d7089ba194754cea649) | „Was sind meine Hausaufgaben?“ | Mathe bis morgen: Buch S. 84, Aufgaben 3 bis 6. |
 
-Die gleiche Liste mit deinen echten Antworten steht in Gong unter **Mehr → Siri**. Englische Wörter gehen auch: `next`, `today`, `tomorrow`, `end`, `cancelled`, `exam`, `homework`.
+Die Kurzbefehle brauchen Gong in Scriptable unter dem Namen **Gong**. Beim ersten Mal fragt iOS, ob sie Scriptable verwenden dürfen.
+
+Eigene Kurzbefehle: Aktion **Run Script** von Scriptable, Script Gong, als Parameter `naechste`, `heute`, `morgen`, `schluss`, `ausfall`, `klausur` oder `hausaufgaben` (englisch: `next`, `today`, `tomorrow`, `end`, `cancelled`, `exam`, `homework`), danach **Text sprechen** oder **Ergebnis anzeigen**. Gong versteht auch frei formulierte Fragen als Parameter. Wie die fertigen Kurzbefehle gebaut sind, steht in [docs/kurzbefehle.md](docs/kurzbefehle.md).
 
 ## Datenschutz
 
@@ -182,7 +178,7 @@ Für eine neue Version: Versionsnummer in `src/00-config.js` und `package.json` 
 
 ## English
 
-Gong is an unofficial [WebUntis](https://webuntis.com) timetable widget for iOS, built for the free app [Scriptable](https://scriptable.app). It shows your current lesson, your day and week, a countdown to the end of school, cancelled lessons and upcoming exams, in three sizes, on the lock screen and in ten themes, including Glass for iOS Liquid Glass and a custom one. It detects cancellations even when a school simply deletes lessons, shows homework, school messages, your inbox and absences, sends configurable notifications (changes, evening reminder, morning overview, exams, quiet hours) and answers Siri questions such as “next lesson” through Shortcuts (parameter `next`, `today`, `tomorrow`, `end`, `cancelled`, `exam` or `homework`). The app and widgets are in English when your iPhone is set to English. **Install:** get [Scriptable](https://apps.apple.com/app/scriptable/id1405459188), open [this download link](https://github.com/LeviiiCraft/gong-untis-widget/releases/latest/download/Gong.js) in Safari on your iPhone, share the file to Scriptable, tap **Add to My Scripts**, run it and follow the setup. Then add a Scriptable widget to your Home Screen and choose Gong as its script.
+Gong is an unofficial [WebUntis](https://webuntis.com) timetable widget for iOS, built for the free app [Scriptable](https://scriptable.app). It shows your current lesson, your day and week, a countdown to the end of school, cancelled lessons and upcoming exams, in three sizes, on the lock screen and in ten themes, including Glass for iOS Liquid Glass and a custom one. It detects cancellations even when a school simply deletes lessons, shows homework, school messages, your inbox and absences, sends configurable notifications (changes, evening reminder, morning overview, exams, quiet hours) and answers Siri questions through ready-made shortcuts (see [Siri](#siri), the spoken phrases are German) or your own shortcuts with the parameter `next`, `today`, `tomorrow`, `end`, `cancelled`, `exam` or `homework`. The app and widgets are in English when your iPhone is set to English. **Install:** get [Scriptable](https://apps.apple.com/app/scriptable/id1405459188), open [this download link](https://github.com/LeviiiCraft/gong-untis-widget/releases/latest/download/Gong.js) in Safari on your iPhone, share the file to Scriptable, tap **Add to My Scripts**, run it and follow the setup. Then add a Scriptable widget to your Home Screen and choose Gong as its script.
 
 ---
 
