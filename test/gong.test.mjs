@@ -146,7 +146,8 @@ test("Siri beantwortet Fragen über Kurzbefehle", async () => {
   assert.match(d.log.output[0], /^Gerade hast du Englisch in 204 bis 11:20\. Danach Musik um 14:00 in M1\.$/);
   assert.equal(d.log.spoken.length, 0);
   await d.run({ shortcut: "ausfall", siri: true });
-  assert.match(d.log.spoken[0], /Deutsch heute um 11:35/);
+  assert.match(d.log.output[1], /Deutsch heute um 11:35/);
+  assert.equal(d.log.spoken.length, 0, "aus der Kurzbefehle-App spricht Siri selbst");
   await d.run({ shortcut: "hausaufgaben" });
   assert.match(d.log.output[2], /^Mathe bis morgen: Buch S\. 84/);
   const before = d.log.output.length;
@@ -284,4 +285,17 @@ test("Siri-Kurzbefehle aus Scriptable: Argument frage und Knopf in der App", asy
   await d.run({ extra: `await ACTIONS.open({ what: "siri", code: "morgen" }); await ACTIONS.open({ what: "siri", code: "<boese>" });` });
   assert.deepEqual(d.log.copied, ["morgen"]);
   assert.deepEqual(d.log.opened, ["scriptable:///open/Gong?openSettings=true", "scriptable:///open/Gong?openSettings=true"]);
+});
+
+test("frei gesprochene Fragen für „Frag Gong“", async () => {
+  const d = await demo();
+  const r = await d.run({ extra: `return ["Wann hab ich heute Schluss", "was habe ich morgen auf", "Fällt morgen was aus?", "Wann schreiben wir die nächste Arbeit",
+    "Was hab ich morgen", "wie sieht mein Tag aus", "Was hab ich jetzt", "when am I done", "irgendwas"].map(understand);` });
+  assert.deepEqual(r, ["schluss", "hausaufgaben", "ausfall", "klausur", "morgen", "heute", "naechste", "schluss", "naechste"]);
+  await d.run({ shortcut: "Wann hab ich heute Schluss?" });
+  assert.match(d.log.output[0], /um 15:30 Schluss/);
+  const links = await d.run({ extra: `SHORTCUT_LINKS.frag = "https://www.icloud.com/shortcuts/0123456789abcdef0123456789abcdef"; SHORTCUT_LINKS.heute = "https://boese.de/x";
+    await ACTIONS.open({ what: "shortcut", code: "frag" }); await ACTIONS.open({ what: "shortcut", code: "heute" }); const a = appState(); return [a.ask, a.questions.find(q => q.code === "heute").link];` });
+  assert.deepEqual(links, [true, false]);
+  assert.deepEqual(d.log.opened, ["https://www.icloud.com/shortcuts/0123456789abcdef0123456789abcdef"]);
 });

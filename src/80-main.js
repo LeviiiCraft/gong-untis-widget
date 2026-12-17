@@ -32,7 +32,8 @@ if (config.runsInWidget) {
   if (question !== "check") {
     const text = siriAnswer(question || "naechste", buildView(new Date()));
     Script.setShortcutOutput(text);
-    if (config.runsWithSiri) Speech.speak(text);
+    // Aus der Kurzbefehle-App liest Siri das Ergebnis selbst vor, sonst würde es doppelt gesprochen
+    if (config.runsWithSiri && !args.shortcutParameter) Speech.speak(text);
   }
 } else {
   await runApp(args.queryParameters || {});

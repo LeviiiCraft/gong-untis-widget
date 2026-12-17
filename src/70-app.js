@@ -42,7 +42,7 @@ function appState(open = null) {
     palette: PALETTE, icons: ICONS, accents: ACCENTS,
     update: store.latest && newer(store.latest.version, VERSION) ? store.latest : null, updates: S.updates !== false,
     lang: S.lang || "auto", t: DICT, glass: GLASS_FROM, ios: Device.systemVersion ? Device.systemVersion() : "",
-    questions: QUESTIONS.map(([code, q, name]) => ({ code, q: tr(q), name: tr(name), a: siriAnswer(code, view) })),
+    questions: QUESTIONS.map(([code, q, name]) => ({ code, q: tr(q), name: tr(name), a: siriAnswer(code, view), link: !!shortcutLink(code) })), ask: !!shortcutLink("frag"),
     info: schoolInfo(today), open,
   };
 }
@@ -191,6 +191,7 @@ const ACTIONS = {
   // Nur feste Adressen, die Seite kann keine eigene Adresse öffnen
   async open({ what, code }) {
     // Siri: Wort für das Argument kopieren und Gongs Einstellungen in Scriptable öffnen, dort gibt es "Add to Siri"
+    if (what === "shortcut") { const link = shortcutLink(code); if (link) Safari.open(link); return {}; }
     if (what === "siri") {
       if (QUESTIONS.some(q => q[0] === code)) Pasteboard.copyString(code);
       Safari.open(`scriptable:///open/${encodeURIComponent(Script.name())}?openSettings=true`);
