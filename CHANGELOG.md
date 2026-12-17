@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.3.2
+
+- Gong steht jetzt unter der GPL-3.0 statt MIT: Du darfst Gong benutzen, ändern und weitergeben, geänderte Fassungen aber nur wieder offen.
+
 ## 1.3.1
 
 - Siri antwortet schneller: Gong lädt für eine Frage nur das Nötigste und öffnet Scriptable nicht mehr bei entsperrtem iPhone.
