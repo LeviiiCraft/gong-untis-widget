@@ -1,0 +1,39 @@
+name: Fehler melden
+description: Etwas funktioniert nicht oder sieht falsch aus
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Danke fürs Melden! **Bitte teile keine Logins, Passwörter, Namen oder echten Stundenpläne.** Ein Screenshot vom Widget reicht meistens, schwärze vorher Namen von Lehrkräften und Räume, wenn du magst.
+  - type: textarea
+    id: was
+    attributes:
+      label: Was passiert?
+      description: Was hast du gemacht, was hast du erwartet, was kam stattdessen?
+    validations:
+      required: true
+  - type: dropdown
+    id: wo
+    attributes:
+      label: Wo?
+      options: [Widget auf dem Home-Bildschirm, Widget auf dem Sperrbildschirm, App in Scriptable, Einrichtung oder Anmeldung, Mitteilungen]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Gong-Version
+      description: Steht in der App unter Mehr ganz unten
+      placeholder: "1.1.0"
+  - type: input
+    id: geraet
+    attributes:
+      label: iPhone und iOS-Version
+      placeholder: iPhone 15, iOS 18.2
+  - type: textarea
+    id: fehlertext
+    attributes:
+      label: Fehlermeldung
+      description: Falls Gong einen Text angezeigt hat, kopier ihn hier rein
+      render: text

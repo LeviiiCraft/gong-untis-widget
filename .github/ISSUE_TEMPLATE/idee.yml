@@ -1,0 +1,11 @@
+name: Idee
+description: Ein Vorschlag für eine neue Ansicht, ein Design oder eine Funktion
+labels: [idee]
+body:
+  - type: textarea
+    id: idee
+    attributes:
+      label: Was wünschst du dir?
+      description: Eine Skizze oder ein Screenshot hilft sehr
+    validations:
+      required: true

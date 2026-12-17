@@ -1,0 +1,493 @@
+// ---------- Ansichten ----------
+function stand(view) {
+  const d = new Date(store.ok), clock = hm(d.getHours() * 100 + d.getMinutes());
+  return toInt(d) === view.today ? clock : `${DAYS[d.getDay()]} ${clock}`;
+}
+function title(w, main, sub, view) {
+  const h = stack(w);
+  txt(h, main, F.heavy(17), T.text);
+  if (sub) {
+    h.addSpacer(6);
+    txt(h, sub, F.med(12), T.dim);
+  }
+  h.addSpacer();
+  if (view.now.getTime() - store.ok > 3 * 36e5) pill(h, "Stand " + stand(view), T.red, T.redSoft, 10);
+  return h;
+}
+const lost = n => plural(n, "Ausfall", "Ausfälle");
+
+// ----- Jetzt -----
+function nowBlock(parent, view, width, badge, big = false) {
+  const p = view.next, s = subject(p), ink = inkOf(p), gone = view.open.filter(q => q.kind === "cancel").length;
+  const top = stack(parent), t = stack(top, { w: badge, h: badge, radius: badge * 0.32, bg: ink(0.2) });
+  t.addSpacer();
+  icon(t, s.icon, Math.round(badge * 0.54), ink());
+  t.addSpacer();
+  top.addSpacer();
+  const note = TAGS[p.kind] || (gone ? lost(gone) : "");
+  if (note) pill(top, note, ink(), ink(0.2), 11);
+  parent.addSpacer();
+  const wait = view.day === view.today && !view.running ? mins(p.s) - mins(view.t) : 0;
+  txt(parent, view.running ? "Jetzt" : wait && wait <= 60 ? `Gleich, in ${wait} Min.` : dayLabel(view.day, view.today), F.semi(12), ink(0.8));
+  txt(parent, s.name, F.heavy(big ? 36 : 23), ink(), 0.5);
+  txt(parent, details(p.room, teacher(p)) || p.text || " ", F.med(13), ink(0.9), 0.7);
+  parent.addSpacer(8);
+  if (view.running) {
+    bar(parent, width, (mins(view.t) - mins(p.s)) / (mins(p.e) - mins(p.s)), ink(0.95), ink(0.25));
+    parent.addSpacer(5);
+  }
+  const b = stack(parent);
+  txt(b, view.running ? `noch ${mins(p.e) - mins(view.t)} Min.` : hm(p.s), F.semi(12), ink());
+  b.addSpacer();
+  txt(b, `bis ${hm(p.e)}`, F.med(12), ink(0.8));
+}
+// Zeile unter dem großen Jetzt-Block: Stunde, Schluss oder Vorschau auf den nächsten Schultag
+function nowRow(parent, ink, width, height, { sym, name, sub, right, dim = false, strong = false }) {
+  const r = stack(parent, { w: width, h: height, radius: 12, bg: ink(dim ? 0.08 : strong ? 0.26 : 0.17), pad: [0, 10, 0, 10] });
+  icon(r, sym, 14, ink(dim ? 0.6 : 1));
+  r.addSpacer(8);
+  const m = stack(r, { v: true, center: false });
+  txt(m, name, F.semi(13), ink(dim ? 0.65 : 1));
+  txt(m, sub || " ", F.med(10.5), ink(dim ? 0.65 : 0.8), 0.7);
+  r.addSpacer(6);
+  r.addSpacer();
+  txt(r, right, F.semi(12), ink(dim ? 0.6 : 0.9));
+}
+function nowRows(view, max) {
+  const rows = [], lesson = (q, label) => q.kind === "cancel"
+    ? { sym: "xmark", name: subject(q).name, sub: details(label, "entfällt"), right: hm(q.s), dim: true }
+    : { sym: subject(q).icon, name: subject(q).name, sub: details(label, q.room || clip(q.text, 18), teacher(q)), right: hm(q.s) };
+  for (const q of view.open.filter(q => q !== view.next)) rows.push(lesson(q));
+  if (rows.length >= max) return rows.slice(0, max);
+  const held = active(view.list), last = held.length ? Math.max(...held.map(q => q.e)) : view.next.e;
+  const left = view.day === view.today ? mins(last) - mins(view.t) : 0;
+  rows.push({ sym: "checkmark.circle.fill", name: "Schluss", sub: left > 0 ? `in ${duration(left)}` : dayLabel(view.day, view.today), right: hm(last), strong: true });
+  const d = nextSchoolDay(addDays(view.day, 1));
+  if (d) for (const q of active(planDay(d))) {
+    if (rows.length >= max) break;
+    rows.push(lesson(q, dayLabel(d, view.today)));
+  }
+  return rows;
+}
+function viewNow(w, view, family) {
+  const p = view.next, ink = inkOf(p), [W, H] = sizes(family), badge = H < 150 ? 24 : 34;
+  w.backgroundGradient = fill(p);
+  w.setPadding(14, 14, 14, 14);
+  if (family === "small") return nowBlock(w, view, W - 28, badge);
+  if (family !== "medium") {
+    // Groß: oben die aktuelle Stunde, darunter der Rest des Tages, Schluss und der nächste Schultag
+    const rh = 44, top = Math.max(150, Math.min(180, H - 28 - 12 - (3 * rh + 12))), max = Math.max(1, Math.floor((H - 28 - top - 12 + 6) / (rh + 6)));
+    nowBlock(stack(w, { v: true, w: W - 28, h: top, center: false }), view, W - 28, badge, true);
+    w.addSpacer(12);
+    nowRows(view, max).forEach((r, i) => { if (i) w.addSpacer(6); nowRow(w, ink, W - 28, rh, r); });
+    w.addSpacer();
+    return;
+  }
+  const rest = view.open.filter(q => q !== p), list = rest.slice(0, 3);
+  const row = stack(w, { center: false }), lw = Math.round((W - 28) * 0.45);
+  nowBlock(stack(row, { v: true, w: lw, h: H - 28, center: false }), view, lw, badge);
+  row.addSpacer(14);
+  const rw = W - 28 - lw - 14, right = stack(row, { v: true, w: rw, h: H - 28, center: false });
+  if (!list.length) {
+    const d = nextSchoolDay(addDays(view.day, 1));
+    right.addSpacer();
+    icon(right, "checkmark.circle.fill", 26, ink());
+    right.addSpacer(6);
+    txt(right, "Danach Schluss", F.bold(15), ink());
+    if (d) txt(right, `${dayLabel(d, view.today)} ab ${hm(active(planDay(d))[0].s)}`, F.med(12), ink(0.8));
+    right.addSpacer();
+    return;
+  }
+  const rh = Math.min(40, Math.floor((H - 40) / 3));
+  list.forEach((q, i) => {
+    if (i) right.addSpacer(6);
+    const off = q.kind === "cancel", r = stack(right, { w: rw, h: rh, radius: 12, bg: ink(off ? 0.08 : 0.17), pad: [0, 10, 0, 10] });
+    icon(r, off ? "xmark" : subject(q).icon, 14, ink(off ? 0.6 : 1));
+    r.addSpacer(8);
+    const m = stack(r, { v: true, center: false });
+    txt(m, subject(q).short, F.semi(13), ink(off ? 0.65 : 1));
+    txt(m, off ? "entfällt" : q.room || clip(q.text, 14) || " ", F.med(10.5), ink(off ? 0.65 : 0.8));
+    r.addSpacer();
+    txt(r, hm(q.s), F.semi(12), ink(off ? 0.6 : 0.9));
+  });
+  right.addSpacer();
+}
+
+// ----- Tag -----
+function viewDay(w, view, family) {
+  const [W, H] = sizes(family), P = 14, real = active(view.list), near = dayDiff(view.today, view.day) < 2;
+  // Bei vielen Einzelstunden fallen zuerst die vergangenen weg
+  const keep = family === "medium" ? 6 : 8, list = view.list.length > keep ? view.list.slice(Math.min(view.list.length - keep, view.list.filter(p => isPast(view, p)).length)).slice(0, keep) : view.list;
+  ground(w);
+  w.setPadding(P, P, P, P);
+  if (family === "small") {
+    txt(w, near ? dayLabel(view.day, view.today) : dayName(view.day), F.heavy(16), T.text);
+    w.addSpacer(7);
+    for (const p of view.open.slice(0, Math.floor((H - 2 * P - 26) / 20))) {
+      const r = stack(w, { w: W - 2 * P, h: 20 }), off = p.kind === "cancel";
+      stack(r, { w: 4, h: 14, radius: 2, ...(off ? { bg: T.red } : { grad: fill(p) }) }).addSpacer();
+      r.addSpacer(7);
+      txt(r, subject(p).short, F.semi(13), off ? T.dim : T.text);
+      r.addSpacer();
+      txt(r, off ? "entfällt" : hm(p.s), F.med(11.5), off ? T.red : T.dim);
+    }
+    w.addSpacer();
+    return;
+  }
+  const head = title(w, near ? dayLabel(view.day, view.today) : dayName(view.day), `${hm(real[0].s)} bis ${hm(Math.max(...real.map(p => p.e)))}`, view);
+  const gone = view.list.filter(p => p.kind === "cancel").length;
+  if (gone) pill(head, lost(gone), T.red, T.redSoft, 11);
+  w.addSpacer(family === "medium" ? 10 : 12);
+
+  if (family === "medium") {
+    const g = list.length > 5 ? 5 : 6, n = Math.max(3, list.length), cw = Math.floor((W - 2 * P - (n - 1) * g) / n), ch = H - 2 * P - 32, row = stack(w, { center: false });
+    list.forEach((p, i) => {
+      if (i) row.addSpacer(g);
+      const off = p.kind === "cancel", past = isPast(view, p), ink = inkOf(p), main = off ? T.dim : past ? T.text : ink(), sub = off || past ? T.dim : ink(0.88);
+      const c = stack(row, { v: true, w: cw, h: ch, radius: 13, center: false, pad: [9, 8, 8, 5], ...(off ? { bg: T.faint } : past ? { bg: paint(colorsOf(p)[1], 0.4) } : { grad: fill(p) }) });
+      if (runs(view, view.day, p)) border(c, 2.5, T.text);
+      const top = stack(c);
+      icon(top, off ? "xmark" : subject(p).icon, 15, off ? T.red : main);
+      top.addSpacer();
+      if (!off && TAGS[p.kind]) stack(top, { w: 7, h: 7, radius: 3.5, bg: main }).addSpacer();
+      c.addSpacer();
+      txt(c, subject(p).short, F.bold(12.5), main, 0.65);
+      txt(c, off ? "entfällt" : p.room || " ", F.med(11), off ? T.red : sub, 0.6);
+      c.addSpacer(3);
+      txt(c, hm(p.s), F.semi(10.5), sub, 0.8);
+    });
+    w.addSpacer();
+    return;
+  }
+  const g = list.length > 6 ? 5 : 7, rh = Math.min(60, Math.floor((H - 2 * P - 34 - (list.length - 1) * g) / list.length));
+  list.forEach((p, i) => {
+    if (i) w.addSpacer(g);
+    const off = p.kind === "cancel", now = runs(view, view.day, p), past = isPast(view, p), ink = inkOf(p), two = rh >= 36;
+    const r = stack(w, { w: W - 2 * P, h: rh, radius: Math.min(15, rh * 0.32), pad: [0, 10, 0, 12], ...(now ? { grad: fill(p) } : { bg: off || past ? T.faint : T.card }) });
+    tile(r, p, Math.min(34, rh - 10), now ? ink(0.22) : null);
+    r.addSpacer(11);
+    const m = stack(r, { v: true, center: false });
+    txt(m, subject(p).name, F.bold(two ? 15 : 14), now ? ink() : off || past ? T.dim : T.text);
+    if (two) txt(m, off ? `${hm(p.s)} bis ${hm(p.e)}` : clip(details(p.room, teacher(p), p.kind === "event" ? "" : p.text), TAGS[p.kind] ? 21 : 36) || " ", F.med(11.5), now ? ink(0.88) : T.dim, 0.85);
+    r.addSpacer(8);
+    r.addSpacer();
+    if (TAGS[p.kind]) pill(r, TAGS[p.kind], ...(now ? [ink(), ink(0.22)] : tone(p.kind)), 10.5);
+    if (off && two) return;
+    r.addSpacer(9);
+    const z = stack(r, { v: true, center: false });
+    txt(z, hm(p.s), F.bold(13), now ? ink() : past || off ? T.dim : T.text);
+    if (two) txt(z, hm(p.e), F.med(11.5), now ? ink(0.85) : T.dim);
+  });
+  w.addSpacer();
+}
+
+// ----- Woche -----
+const weekDays = view => { const mon = monday(view.day || view.today); return [0, 1, 2, 3, 4].map(i => addDays(mon, i)); };
+function freeBlock(parent, w, h, radius, d, words) {
+  const b = stack(parent, { w, h, radius, bg: T.faint });
+  b.addSpacer();
+  if (words) txt(b, holidayOn(d) ? "Ferien" : "frei", F.med(11), T.dim, 0.7);
+  b.addSpacer();
+}
+function weekGrid(parent, view, width, height) {
+  const axis = 30, g = 4, cw = Math.floor((width - axis - 4 * g) / 5), head = 40, body = height - head, grid = timeGrid(), y = m => Math.round(grid.place(m) * body);
+  const row = stack(parent, { center: false }), ax = stack(row, { v: true, w: axis, h: height, center: false });
+  ax.addSpacer(head + 2);
+  const marks = grid.marks.filter((m, i, l) => !i || y(m) - y(l[i - 1]) >= 12);
+  marks.forEach((m, i) => {
+    const b = stack(ax, { v: true, w: axis, h: (i < marks.length - 1 ? y(marks[i + 1]) : body - 2) - y(m), center: false });
+    txt(b, hm(Math.floor(m / 60) * 100 + m % 60), F.med(9), T.dim);
+    b.addSpacer();
+  });
+  weekDays(view).forEach((d, i) => {
+    if (i) row.addSpacer(g);
+    const today = d === view.today, list = planDay(d), c = stack(row, { v: true, w: cw, h: height, center: false });
+    const hd = stack(c, { w: cw, h: head });
+    hd.addSpacer();
+    const badge = stack(hd, { v: true, w: 34, h: 35, radius: 11, bg: today ? T.text : null });
+    badge.addSpacer();
+    centered(badge, 34, l => txt(l, DAYS[i + 1], F.semi(9.5), today ? T.badge : T.dim));
+    centered(badge, 34, l => txt(l, d % 100, F.heavy(14), today ? T.badge : T.text));
+    badge.addSpacer();
+    hd.addSpacer();
+    if (!list.length) return freeBlock(c, cw, body, 10, d, true);
+    let pos = 0;
+    for (const p of list) {
+      const y0 = y(mins(p.s)), h = Math.max(9, y(mins(p.e)) - y0 - 3), s = subject(p);
+      if (y0 < pos) continue;
+      if (y0 > pos) c.addSpacer(y0 - pos);
+      pos = y0 + h;
+      const off = p.kind === "cancel", past = d < view.today || (today && p.e <= view.t), ink = inkOf(p), tall = h >= 33;
+      const b = stack(c, { v: true, w: cw, h, radius: Math.min(9, h * 0.38), center: false, pad: [tall ? 5 : 0, 6, 0, 3], ...(off ? { bg: T.redSoft } : { grad: fill(p) }) });
+      if (runs(view, d, p)) border(b, 2, T.text);
+      const main = off ? T.red : ink(past ? 0.75 : 1);
+      if (!tall) b.addSpacer();
+      const l = stack(b);
+      if (off && !tall) { icon(l, "xmark", 8, T.red); l.addSpacer(3); }
+      txt(l, s.short, F.bold(h < 16 ? 9 : 11), main, 0.6);
+      l.addSpacer();
+      if (!off && TAGS[p.kind] && !tall) { stack(l, { w: 5, h: 5, radius: 2.5, bg: ink() }).addSpacer(); l.addSpacer(2); }
+      if (tall) {
+        txt(b, off ? "entfällt" : clip(p.room, 10) || " ", F.med(9.5), off ? T.red : ink(past ? 0.7 : 0.9), 0.6);
+        if (!off && TAGS[p.kind] && h >= 41) txt(b, p.kind === "room" ? "Raum neu" : TAGS[p.kind], F.bold(9), ink(past ? 0.7 : 0.95), 0.6);
+      }
+      b.addSpacer();
+    }
+    c.addSpacer();
+  });
+}
+// Kompakte Woche als Tabelle, kurze Stunden stehen nebeneinander
+function weekTable(parent, view, width, height, words) {
+  const g = words ? 4 : 3, cw = Math.floor((width - 4 * g) / 5), head = words ? 17 : 14, { rows } = timeGrid(), n = rows.length;
+  const rh = Math.floor((height - head - (n - 1) * g) / n), row = stack(parent, { center: false });
+  weekDays(view).forEach((d, i) => {
+    if (i) row.addSpacer(g);
+    const today = d === view.today, list = planDay(d), c = stack(row, { v: true, w: cw, h: height, center: false }), hd = stack(c, { w: cw, h: head }), size = words ? 11 : 9.5;
+    hd.addSpacer();
+    txt(hd, words ? `${DAYS[i + 1]} ${d % 100}` : DAYS[i + 1], (today ? F.heavy : F.semi)(size), today ? T.text : T.dim);
+    hd.addSpacer();
+    const whole = list.find(p => mins(p.e) - mins(p.s) > 240), full = n * rh + (n - 1) * g;
+    if (!list.length) return freeBlock(c, cw, full, words ? 9 : 5, d, words);
+    if (whole) {
+      const b = stack(c, { w: cw, h: full, radius: words ? 9 : 5, grad: fill(whole) });
+      b.addSpacer();
+      if (words) txt(b, subject(whole).short, F.bold(11), inkOf(whole)(), 0.6);
+      b.addSpacer();
+      return;
+    }
+    rows.forEach(([from, to], k) => {
+      if (k) c.addSpacer(g);
+      const part = list.filter(p => (k === 0 || mins(p.s) >= from) && (k === n - 1 || mins(p.s) < rows[k + 1][0])).slice(0, 3), line = stack(c, { w: cw, h: rh });
+      if (!part.length) return void line.addSpacer();
+      const pw = Math.floor((cw - (part.length - 1) * 2) / part.length);
+      part.forEach((p, j) => {
+        if (j) line.addSpacer(2);
+        const off = p.kind === "cancel", past = d < view.today || (today && p.e <= view.t), alone = part.length < 2, s = subject(p);
+        const b = stack(line, { w: pw, h: rh, radius: words ? 7 : 4, ...(off ? { bg: T.redSoft } : { grad: fill(p) }) });
+        if (runs(view, d, p)) border(b, words ? 2 : 1.5, T.text);
+        b.addSpacer();
+        if (words && off) icon(b, "xmark", alone ? 8 : 10, T.red);
+        if (words && off && alone) b.addSpacer(3);
+        if (words && (alone || !off)) txt(b, alone ? s.short : s.short.replace(/^IT-/, "").slice(0, part.length > 2 ? 2 : 3), F.bold(11), off ? T.red : inkOf(p)(past ? 0.75 : 1), 0.6);
+        b.addSpacer();
+      });
+    });
+  });
+}
+function viewWeek(w, view, family) {
+  const [W, H] = sizes(family), P = family === "small" ? 12 : 13, days = weekDays(view), [mon, , , , fri] = days;
+  const gone = days.flatMap(planDay).filter(p => p.kind === "cancel").length;
+  ground(w);
+  w.setPadding(P, P, P, P);
+  if (family === "small") {
+    const h = stack(w, { w: W - 2 * P });
+    txt(h, `KW ${isoWeek(mon)}`, F.heavy(14), T.text);
+    h.addSpacer();
+    if (gone) pill(h, `${gone}×`, T.red, T.redSoft, 10);
+    w.addSpacer(6);
+    weekTable(w, view, W - 2 * P, H - 2 * P - 26, false);
+  } else if (family === "medium") weekTable(w, view, W - 2 * P, H - 2 * P, true);
+  else {
+    const h = title(w, `KW ${isoWeek(mon)}`, `${mon % 100}. bis ${fri % 100}. ${MONTHS[Math.floor(fri / 100) % 100 - 1]}`, view), foot = view.exam ? 30 : 0;
+    if (gone) pill(h, lost(gone), T.red, T.redSoft, 11);
+    w.addSpacer(8);
+    weekGrid(w, view, W - 2 * P, H - 2 * P - 30 - (foot ? foot + 8 : 0));
+    if (foot) {
+      w.addSpacer(8);
+      const f = stack(w, { w: W - 2 * P, h: foot, radius: 10, bg: T.goldSoft, pad: [0, 10, 0, 10] });
+      icon(f, "pencil.and.list.clipboard", 13, T.gold);
+      f.addSpacer(7);
+      txt(f, `Klausur ${subject(view.exam).name}`, F.bold(12), T.gold);
+      f.addSpacer();
+      txt(f, `${inDays(dayDiff(view.today, view.exam.d))}, ${hm(view.exam.s)}`, F.semi(12), T.gold);
+    }
+  }
+  w.addSpacer();
+}
+
+// ----- Countdown -----
+function countdownFacts(view, family) {
+  const { today, t } = view, list = active(planDay(today)), out = [];
+  const first = list.length ? list[0].s : 0, last = list.length ? Math.max(...list.map(p => p.e)) : 0;
+  let main;
+  if (list.length && t < last) {
+    const started = t >= first, left = mins(started ? last : first) - mins(t);
+    main = { share: started ? (mins(t) - mins(first)) / (mins(last) - mins(first)) : 0, value: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`, unit: "Std.", label: started ? "bis Schluss" : "bis Beginn", note: hm(started ? last : first) };
+  } else {
+    const d = view.day, n = d ? dayDiff(today, d) : 0;
+    main = { share: 1, value: "Frei", unit: "", label: d ? `bis ${n === 1 ? "morgen" : dayName(d)}` : "", note: d ? hm(active(planDay(d))[0].s) : "" };
+  }
+  const wd = weekday(today), hol = view.holiday;
+  if (wd > 0 && wd < 6 && !(hol && hol.a <= addDays(today, 6 - wd))) out.push(["sun.max.fill", "Wochenende", 6 - wd === 1 ? "morgen" : `${6 - wd} Tage`, T.green, T.greenSoft]);
+  if (hol) out.push(["airplane", family === "medium" ? "Ferien" : clip(hol.name, 20), hol.a <= today ? `bis ${hol.b % 100}.${Math.floor(hol.b / 100) % 100}.` : dayDiff(today, hol.a) === 1 ? "morgen" : `${dayDiff(today, hol.a)} Tage`, T.violet, T.violetSoft]);
+  if (view.exam) { const n = dayDiff(today, view.exam.d); out.push(["pencil.and.list.clipboard", family === "medium" ? "Klausur" : `Klausur ${subject(view.exam).name}`, n < 2 ? inDays(n) : `${n} Tage`, T.gold, T.goldSoft]); }
+  return { main, out };
+}
+function viewCountdown(w, view, family) {
+  const [W, H] = sizes(family), P = 14, { main, out } = countdownFacts(view, family), big = family !== "small" && family !== "medium";
+  ground(w);
+  w.setPadding(P, P, P, P);
+  const size = big ? Math.min(190, H - 2 * P - out.length * 46 - 10) : H - 2 * P, row = stack(w, { center: !big, v: big });
+  const draw = host => {
+    const r = stack(host, { v: true, w: size, h: size, image: ring(size, big ? 17 : 12, main.share, "#FFD84A", "#FF7A3D", T.faint) });
+    r.addSpacer();
+    centered(r, size, l => txt(l, main.value, F.heavy(big ? 42 : 27), T.text, 0.6));
+    centered(r, size, l => { l.addSpacer(16); txt(l, main.label, F.semi(big ? 14 : 11), T.dim, 0.6); l.addSpacer(16); });
+    if (main.note) centered(r, size, l => txt(l, main.note, F.semi(big ? 14 : 11), T.dim, 0.7));
+    r.addSpacer();
+  };
+  if (family === "small") return centered(row, W - 2 * P, draw);
+  if (big) centered(row, W - 2 * P, draw); else draw(row);
+  row.addSpacer(big ? 12 : 14);
+  const lw = big ? W - 2 * P : W - 2 * P - size - 14, side = stack(row, { v: true, w: lw, h: big ? 0 : size, center: false });
+  const rh = big ? 40 : Math.min(40, Math.floor((size - 12) / 3));
+  if (!big) side.addSpacer();
+  out.forEach(([sym, name, value, fg, bg], i) => {
+    if (i) side.addSpacer(6);
+    const r = stack(side, { w: lw, h: rh, radius: 12, bg, pad: [0, 10, 0, 10] });
+    icon(r, sym, 14, fg);
+    r.addSpacer(8);
+    txt(r, name, F.semi(13), T.text, 0.65);
+    r.addSpacer(6);
+    r.addSpacer();
+    txt(r, value, F.bold(13), fg, 0.7);
+  });
+  side.addSpacer();
+  if (big) w.addSpacer();
+}
+
+// ----- Ausfälle und Klausuren -----
+function listRow(w, view, p, width, height, exams) {
+  const off = p.kind === "cancel", r = stack(w, { w: width, h: height, radius: 13, bg: T.card, pad: [0, 9, 0, 10] });
+  tile(r, p, Math.min(32, height - 10));
+  r.addSpacer(10);
+  const m = stack(r, { v: true, center: false }), n = dayDiff(view.today, p.d);
+  txt(m, subject(p).name, F.bold(14), T.text);
+  txt(m, details(`${n < 2 ? dayLabel(p.d, view.today) : dayName(p.d)}, ${hm(p.s)}`, off ? "" : p.room), F.med(11), T.dim, 0.8);
+  r.addSpacer(6);
+  r.addSpacer();
+  if (exams) pill(r, n < 2 ? inDays(n) : `${n} Tage`, T.gold, T.goldSoft, 11);
+  else pill(r, TAGS[p.kind], ...tone(p.kind), 10.5);
+}
+function viewList(w, view, family, exams) {
+  const [W, H] = sizes(family), P = 14;
+  const list = upcoming(view.today, view.t, exams ? 60 : 14, p => exams ? p.kind === "exam" : !["std", "exam", "event"].includes(p.kind));
+  const gone = list.filter(p => p.kind === "cancel"), first = exams ? list[0] : gone[0] || list[0];
+  ground(w);
+  w.setPadding(P, P, P, P);
+  if (!first) {
+    w.addSpacer();
+    icon(w, exams ? "party.popper.fill" : "checkmark.circle.fill", 30, T.green);
+    w.addSpacer(8);
+    txt(w, exams ? "Keine Klausur" : "Alles normal", F.heavy(17), T.text);
+    txt(w, exams ? "nichts eingetragen" : "nächste 2 Wochen", F.med(12), T.dim);
+    w.addSpacer();
+    return;
+  }
+  if (family === "small") {
+    const n = dayDiff(view.today, first.d), top = stack(w, { w: W - 2 * P }), count = exams ? n : gone.length || list.length;
+    txt(top, exams ? "Klausur" : gone.length ? "Ausfälle" : "Änderungen", F.bold(14), exams ? T.gold : gone.length ? T.red : T.green);
+    top.addSpacer();
+    tile(top, first, 28);
+    w.addSpacer();
+    txt(w, exams && n < 2 ? (n ? "Morgen" : "Heute") : count, F.heavy(exams && n < 2 ? 30 : 42), T.text, 0.6);
+    if (exams && n > 1) txt(w, "Tage", F.semi(12), T.dim);
+    w.addSpacer(3);
+    txt(w, subject(first).name, F.bold(15), T.text);
+    txt(w, `${n < 2 ? dayLabel(first.d, view.today) : dayName(first.d)}, ${hm(first.s)}`, F.med(12), T.dim);
+    return;
+  }
+  const medium = family === "medium", head = title(w, exams ? "Klausuren" : medium ? "Ausfälle" : "Ausfälle und Änderungen", "", view);
+  if (!exams && gone.length) pill(head, lost(gone.length), T.red, T.redSoft, 11);
+  if (!exams && medium) list.sort((a, b) => (b.kind === "cancel") - (a.kind === "cancel"));
+  w.addSpacer(9);
+  if (exams && !medium) {
+    // Groß: die nächste Klausur hervorgehoben, darunter die weiteren
+    const hero = 104, rh = 46, room = H - 2 * P - 31 - hero - 10, max = Math.max(0, Math.floor((room + 6) / (rh + 6)));
+    examHero(w, view, first, W - 2 * P, hero);
+    w.addSpacer(10);
+    list.slice(1, 1 + max).forEach((p, i) => { if (i) w.addSpacer(6); listRow(w, view, p, W - 2 * P, rh, true); });
+    if (list.length === 1) centered(w, W - 2 * P, l => txt(l, "Sonst nichts in den nächsten 8 Wochen", F.med(12), T.dim));
+    w.addSpacer();
+    return;
+  }
+  const max = medium ? 2 : 6, rh = Math.min(50, Math.floor((H - 2 * P - 31 - (max - 1) * 6) / max));
+  list.slice(0, max).forEach((p, i) => { if (i) w.addSpacer(6); listRow(w, view, p, W - 2 * P, rh, exams); });
+  w.addSpacer();
+}
+function examHero(w, view, p, width, height) {
+  const n = dayDiff(view.today, p.d), h = stack(w, { w: width, h: height, radius: 18, bg: T.goldSoft, pad: [0, 16, 0, 14] });
+  const left = stack(h, { v: true, w: n < 2 ? 92 : 66, center: false });
+  txt(left, n < 2 ? (n ? "Morgen" : "Heute") : n, F.heavy(n < 2 ? 24 : 44), T.gold, 0.6);
+  if (n > 1) txt(left, "Tage", F.semi(13), T.gold);
+  h.addSpacer(10);
+  const m = stack(h, { v: true, center: false });
+  txt(m, "Nächste Klausur", F.semi(11.5), T.gold);
+  txt(m, subject(p).name, F.heavy(20), T.text, 0.6);
+  txt(m, details(`${dayName(p.d)}, ${hm(p.s)}`, p.room), F.med(12), T.dim, 0.75);
+  h.addSpacer(8);
+  h.addSpacer();
+  tile(h, p, 40);
+}
+
+// ----- Sperrbildschirm -----
+function lockWidget(w, view, family) {
+  const p = view.next, s = subject(p), when = view.day === view.today ? "" : DAYS[weekday(view.day)] + " ";
+  if (family === "accessoryInline") return void w.addText(`${when}${hm(p.s)} ${s.short} ${p.room}`.trim());
+  const line = (str, f) => { const x = w.addText(str); x.font = f; x.lineLimit = 1; x.minimumScaleFactor = 0.6; return x; };
+  if (family === "accessoryCircular") {
+    w.addAccessoryWidgetBackground = true;
+    line(s.short, F.bold(12)).centerAlignText();
+    line(hm(p.s), F.med(12)).centerAlignText();
+    return;
+  }
+  const gone = view.open.filter(q => q.kind === "cancel"), after = active(view.open)[1];
+  line(s.name, F.bold(16));
+  line(`${when}${hm(p.s)} bis ${hm(p.e)}  ${p.room}`, F.med(13));
+  line(gone.length ? `${subject(gone[0]).name} entfällt${gone.length > 1 ? ` +${gone.length - 1}` : ""}` : after ? `Dann ${subject(after).name}` : "Danach Schluss", F.med(13));
+}
+
+// Parameter wie "woche ozean" geht vor der Auswahl in der App
+function chosen(family, param) {
+  const words = String(param || "").toLowerCase().split(/[\s,]+/), saved = S.views[family] || {};
+  const alias = { "ausfälle": "ausfall", "änderungen": "ausfall", klausuren: "klausur", heute: "tag" };
+  const find = map => words.map(x => alias[x] || x).find(x => Object.keys(map).includes(x));
+  return { view: find(VIEWS) || saved.view || DEFAULTS[family] || "tag", theme: find(THEMES) || saved.theme || "auto" };
+}
+function drawWidget(w, view, family, choice) {
+  const lock = family.startsWith("accessory");
+  setTheme(choice.theme);
+  const message = !hasLogin() || !S.ready && !HTML ? "Öffne Gong in Scriptable, um es einzurichten"
+    : S.blocked ? "Anmeldung abgelehnt. Öffne Gong und melde dich neu an"
+    : !store.ok ? "WebUntis ist gerade nicht erreichbar"
+    : !view.next ? "Kein Unterricht eingetragen" : "";
+  if (message) {
+    if (!lock) {
+      ground(w);
+      w.setPadding(16, 16, 16, 16);
+      icon(w, "bell.fill", 26, T.gold);
+      w.addSpacer(8);
+    }
+    const x = w.addText(message);
+    x.font = F.semi(lock ? 12 : 14);
+    if (!lock) x.textColor = T.text;
+  } else if (lock) lockWidget(w, view, family);
+  else ({ jetzt: viewNow, tag: viewDay, woche: viewWeek, countdown: viewCountdown, ausfall: (a, b, c) => viewList(a, b, c, false), klausur: (a, b, c) => viewList(a, b, c, true) })[choice.view](w, view, family);
+}
+function createWidget(view, family, choice) {
+  const w = new ListWidget();
+  drawWidget(w, view, family, choice);
+  // Nächster Stundenwechsel, spätestens nach 15 bzw. 45 Minuten. iOS entscheidet am Ende selbst
+  const busy = view.now.getDay() % 6 !== 0 && view.t >= 600 && view.t < 1700, limit = view.now.getTime() + (busy ? 15 : 45) * 60e3;
+  const turn = view.day === view.today ? view.open.flatMap(p => [p.s, p.e]).map(t => toDate(view.today, t).getTime() + 5e3).filter(t => t > view.now.getTime()) : [];
+  w.refreshAfterDate = new Date(Math.min(limit, ...turn));
+  return w;
+}
+function previewHTML(view, family, choice, dark) {
+  const [w, h] = sizes(family), b = new Box(true);
+  HTML = { dark };
+  try {
+    drawWidget(b, view, family, choice);
+    return { w, h, html: b.html(`width:${w}px;height:${h}px`, "widget") };
+  } finally { HTML = null; }
+}

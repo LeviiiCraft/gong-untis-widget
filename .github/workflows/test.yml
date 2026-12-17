@@ -1,0 +1,17 @@
+name: Test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+      - name: Gong.js und version.json passen zu src/
+        run: git diff --exit-code -- Gong.js version.json || (echo "::error::Bitte node build.mjs ausführen und Gong.js mit committen" && exit 1)
