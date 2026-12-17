@@ -17,7 +17,9 @@ async function refresh(all) {
 
 // Mehrere Widgets laden oft kurz nacheinander. Nur das erste fragt WebUntis, die anderen nehmen den frischen Plan
 const FRESH = 4 * 60e3;
-const question = String(args.shortcutParameter || "").trim().toLowerCase();
+// Fragen kommen aus der Kurzbefehle-App (Parameter) oder aus einem in Scriptable angelegten Siri-Kurzbefehl (Argument "frage")
+const siriArgs = args.siriShortcutArguments || {};
+const question = String(args.shortcutParameter || siriArgs.frage || siriArgs.question || Object.values(siriArgs)[0] || "").trim().toLowerCase();
 if (config.runsInWidget) {
   const family = config.widgetFamily || "medium";
   if (Date.now() - store.ok > FRESH) await refresh(false);

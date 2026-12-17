@@ -111,7 +111,14 @@ Links in der Mitteilung steht immer das Symbol von Scriptable. Das legt iOS fest
 
 ## Siri
 
-Lege in der App **Kurzbefehle** einen Kurzbefehl mit der Aktion „Run Script“ von Scriptable an, wähle Gong und trag bei Parameter eines dieser Wörter ein. Der Name des Kurzbefehls ist das, was du zu Siri sagst.
+Siri-Fragen legst du direkt aus Gong an, ohne die Kurzbefehle-App:
+
+1. Öffne Gong und geh auf **Mehr → Siri** (oder den Siri-Schritt im Assistenten).
+2. Tippe bei einer Frage auf **Zu Siri hinzufügen**. Gong kopiert das Wort und öffnet seine Einstellungen in Scriptable.
+3. Tippe dort auf **Add to Siri**, füge ein Argument mit dem Namen `frage` hinzu und füge als Wert das kopierte Wort ein.
+4. Sprich den Satz ein, zum Beispiel „Nächste Stunde“. Ab jetzt reicht „Hey Siri, Nächste Stunde“.
+
+Alternativ geht es in der App **Kurzbefehle**: Aktion „Run Script“ von Scriptable, Script Gong, bei Parameter das Wort. So kannst du die Antwort auch in eigenen Kurzbefehlen weiterverwenden.
 
 | Parameter | Frage | Beispiel-Antwort |
 | --- | --- | --- |
@@ -123,7 +130,7 @@ Lege in der App **Kurzbefehle** einen Kurzbefehl mit der Aktion „Run Script“
 | `klausur` | Wann ist die nächste Klausur? | Klausur Englisch am Di, 22. Dez um 08:00. Das ist in 5 Tagen. |
 | `hausaufgaben` | Was habe ich auf? | Mathe bis morgen: Buch S. 84, Aufgaben 3 bis 6. |
 
-Die gleiche Liste mit deinen echten Antworten steht in Gong unter **Mehr → Siri**. Die Antwort kommt auch als Text aus dem Kurzbefehl, du kannst sie also weiterverwenden.
+Die gleiche Liste mit deinen echten Antworten steht in Gong unter **Mehr → Siri**. Englische Wörter gehen auch: `next`, `today`, `tomorrow`, `end`, `cancelled`, `exam`, `homework`.
 
 ## Datenschutz
 

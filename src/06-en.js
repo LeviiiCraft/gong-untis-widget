@@ -129,4 +129,10 @@ const EN = {
   "Lädt …": "Loading …", "Noch mal versuchen": "Try again", "Installiert": "Installed",
   "Schließ Gong und öffne es neu, dann läuft Version {v}. Deine Widgets nehmen sie beim nächsten Laden von selbst.": "Close Gong and open it again to run version {v}. Your widgets pick it up on their next reload.",
   "WebUntis hat die Anmeldung abgelehnt. Hast du dein Passwort geändert?": "WebUntis rejected the login. Did you change your password?",
+  "Direkt aus Scriptable": "Right from Scriptable", "Zu Siri hinzufügen": "Add to Siri", "Oder mit der Kurzbefehle-App": "Or with the Shortcuts app",
+  "Tippe bei einer Frage auf „Zu Siri hinzufügen“. Gong kopiert das Wort und öffnet seine Einstellungen in Scriptable.": "Tap “Add to Siri” on a question. Gong copies the word and opens its settings in Scriptable.",
+  "Tippe dort auf „Add to Siri“.": "Tap “Add to Siri” there.",
+  "Füge ein Argument hinzu: Name {k}, als Wert fügst du das kopierte Wort ein.": "Add an argument: name {k}, and paste the copied word as its value.",
+  "Sprich den Satz ein, mit dem du fragen willst, zum Beispiel „Nächste Stunde“.": "Record the phrase you want to ask with, for example “Next lesson”.",
+  "So kannst du die Antwort auch in eigenen Kurzbefehlen weiterverwenden.": "This way you can also use the answer in your own shortcuts.", "„{c}“ kopiert": "“{c}” copied",
 };

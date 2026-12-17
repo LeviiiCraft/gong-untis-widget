@@ -274,3 +274,14 @@ test("Installer lädt Gong.js, räumt auf und steht so im README", async () => {
   const flat = t => t.replace(/\r/g, "").replace(/^[ \t]+/gm, "").trim();
   assert.ok(flat(readFileSync(new URL("../README.md", import.meta.url), "utf8")).includes(flat(installer)), "README zeigt nicht den aktuellen Installer");
 });
+
+test("Siri-Kurzbefehle aus Scriptable: Argument frage und Knopf in der App", async () => {
+  const d = await demo();
+  await d.run({ siri: true, siriArgs: { frage: "schluss" } });
+  assert.match(d.log.spoken[0], /um 15:30 Schluss/);
+  await d.run({ siri: true, siriArgs: { irgendwas: "Klausur" } });
+  assert.match(d.log.spoken[1], /^Klausur Englisch/);
+  await d.run({ extra: `await ACTIONS.open({ what: "siri", code: "morgen" }); await ACTIONS.open({ what: "siri", code: "<boese>" });` });
+  assert.deepEqual(d.log.copied, ["morgen"]);
+  assert.deepEqual(d.log.opened, ["scriptable:///open/Gong?openSettings=true", "scriptable:///open/Gong?openSettings=true"]);
+});
