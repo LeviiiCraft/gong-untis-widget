@@ -1,14 +1,15 @@
 // ---------- Siri und Kurzbefehle ----------
 // Ein Kurzbefehl mit der Aktion „Script ausführen“ (Scriptable), Script Gong und einem dieser Parameter.
 // Siri liest die Antwort vor, in der Kurzbefehle-App kommt sie als Text zurück.
+// [Code, kurzer Titel, Frage]. Die Frage ist zugleich der Name des Kurzbefehls, also genau das, was man zu Siri sagt
 const QUESTIONS = [
-  ["naechste", "Was ist meine nächste Stunde?", "Nächste Stunde"],
-  ["heute", "Wie sieht mein Tag aus?", "Stundenplan heute"],
-  ["morgen", "Was habe ich morgen?", "Stundenplan morgen"],
-  ["schluss", "Wann habe ich Schluss?", "Wann ist Schule aus"],
-  ["ausfall", "Fällt etwas aus?", "Fällt Unterricht aus"],
-  ["klausur", "Wann ist die nächste Klausur?", "Nächste Klausur"],
-  ["hausaufgaben", "Was habe ich auf?", "Meine Hausaufgaben"],
+  ["naechste", "Nächste Stunde", "Was ist meine nächste Stunde"],
+  ["heute", "Stundenplan heute", "Was ist mein Stundenplan heute"],
+  ["morgen", "Stundenplan morgen", "Was ist mein Stundenplan morgen"],
+  ["schluss", "Schulschluss", "Wann ist heute Schule aus"],
+  ["ausfall", "Ausfälle", "Fällt Unterricht aus"],
+  ["klausur", "Nächste Klausur", "Wann ist die nächste Klausur"],
+  ["hausaufgaben", "Hausaufgaben", "Was sind meine Hausaufgaben"],
 ];
 // Fertige Kurzbefehle als iCloud-Links: tippen, „Hinzufügen“, fertig. "frag" versteht jede Frage, die anderen sind je eine Frage.
 // Anlegen und teilen geht nur auf einem iPhone oder Mac, die Anleitung steht in docs/kurzbefehle.md
