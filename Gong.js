@@ -4,6 +4,8 @@
 
 // Gong: Stundenplan-Widgets für WebUntis. Inoffiziell, nicht mit der Untis GmbH verbunden.
 // Diese Datei wird aus src/ gebaut (node build.mjs).
+// Copyright (C) 2026 LeviiiCraft. Freie Software unter der GNU GPL, Version 3 oder neuer:
+// https://github.com/LeviiiCraft/gong-untis-widget/blob/main/LICENSE
 
 const VERSION = "1.3.1";
 const REPO = "LeviiiCraft/gong-untis-widget";
