@@ -1,8 +1,9 @@
 {
-  "version": "1.3.0",
+  "version": "1.3.1",
   "notes": [
-    "Fertige Siri-Kurzbefehle zum Hinzufügen mit einem Tipp: „Frag Gong“ für jede Frage und sieben einzelne, etwa „Was ist meine nächste Stunde?“.",
-    "Unter Mehr → Siri lassen sich mehrere Kurzbefehle auf einmal hinzufügen.",
-    "Gong versteht frei formulierte Fragen wie „Wann ist heute Schule aus?“."
+    "Siri antwortet schneller: Gong lädt für eine Frage nur das Nötigste und öffnet Scriptable nicht mehr bei entsperrtem iPhone.",
+    "Siri liest alles ausgeschrieben vor, etwa „Dienstag, 22. Dezember“ und „5 Stunden und 25 Minuten“.",
+    "Als „unterrichtsfrei“ eingetragene Stunden zählen jetzt als Ausfall, auch beim Schulschluss.",
+    "An freien Tagen sagt Siri, wann es weitergeht."
   ]
 }

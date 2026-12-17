@@ -141,4 +141,7 @@ const EN = {
   "Nächste Stunde": "Next lesson", "Schulschluss": "End of school", "Stundenplan heute": "Timetable today", "Stundenplan morgen": "Timetable tomorrow",
   "Was ist meine nächste Stunde": "What's my next lesson", "Was ist mein Stundenplan heute": "What's my timetable today", "Was ist mein Stundenplan morgen": "What's my timetable tomorrow",
   "Wann ist heute Schule aus": "When does school end today", "Fällt Unterricht aus": "Are any lessons cancelled", "Wann ist die nächste Klausur": "When is my next exam", "Was sind meine Hausaufgaben": "What's my homework",
+  "1 Stunde": "1 hour", "{h} Stunden": "{h} hours", "1 Minute": "1 minute", "{m} Minuten": "{m} minutes", "{a} und {b}": "{a} and {b}",
+  "Heute ist schon Schluss.": "You're done for today.",
+  "Das ist der Stand von {d}, {t} Uhr.": "This is from {d}, {t}.",
 };

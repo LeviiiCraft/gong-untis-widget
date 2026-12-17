@@ -82,7 +82,8 @@ function parseWeek(data, id) {
   return (data.elementPeriods[id] || []).map(p => {
     const join = t => (p.elements || []).filter(e => e.type === t && e.id).map(e => names[t + "/" + e.id] || "").filter(Boolean).join(", ");
     const is = p.is || {}, state = p.cellState || "";
-    const kind = is.cancelled || /CANCEL/.test(state) ? "cancel"
+    // FREE: manche Schulen tragen Entfall als "unterrichtsfrei" ein
+    const kind = is.cancelled || is.free || /CANCEL|FREE/.test(state) ? "cancel"
       : is.event ? "event" : is.exam || p.exam ? "exam"
       : is.shift || state === "SHIFT" ? "shift" : is.additional || state === "ADDITIONAL" ? "add"
       : is.roomSubstitution || state === "ROOMSUBSTITUTION" ? "room"
@@ -97,7 +98,8 @@ function parseWeek(data, id) {
 }
 
 // Lädt diese und nächste Woche frisch, dazu Vergleichswochen für die Ausfall-Erkennung
-async function update(today, all, ready) {
+// quick: für Siri nur diese und nächste Woche, damit die Antwort in wenigen Sekunden kommt. quick.extras nennt, was zusätzlich geladen wird
+async function update(today, all, ready, quick = null) {
   const cur = monday(today), stamp = Date.now();
   const session = S.demo ? null : ready || await login(Keychain.get(KEY_USER), Keychain.get(KEY_PASS));
   if (session) S.person = { id: session.id, type: session.type };
@@ -105,7 +107,7 @@ async function update(today, all, ready) {
   await Promise.all([load(cur), load(addDays(cur, 7))]);
 
   const todo = [];
-  for (const n of [2, 3, 4, 5, 6, 7, 8, -1, -2, -3, -4, -5, -6]) {
+  if (!quick) for (const n of [2, 3, 4, 5, 6, 7, 8, -1, -2, -3, -4, -5, -6]) {
     const mon = addDays(cur, n * 7), w = store.weeks[mon];
     const stale = !w || (n > 0 ? stamp - w.t > 3 * 864e5 : w.t < toDate(addDays(mon, 5)).getTime());
     if (stale) todo.push(mon);
@@ -113,14 +115,14 @@ async function update(today, all, ready) {
   await Promise.all(todo.slice(0, all ? 20 : 4).map(mon => load(mon).catch(() => {})));
   for (const k of Object.keys(store.weeks)) if (Number(k) < addDays(cur, -49)) delete store.weeks[k];
 
-  if (stamp - store.holidaysAt > 864e5) {
+  if (!quick && stamp - store.holidaysAt > 864e5) {
     try {
       const list = S.demo ? demoHolidays(cur) : (await rpc("getHolidays", {}, session.sid)).result || [];
       store.holidays = list.map(h => ({ a: h.startDate, b: h.endDate, name: h.longName || h.name })).filter(h => h.b >= today).sort((x, y) => x.a - y.a).slice(0, 12);
     } catch (e) {}
     store.holidaysAt = stamp;
   }
-  if (session) await fetchExtras(session, today, all);
+  if (session) await fetchExtras(session, today, all, quick && (quick.extras || []));
   else if (S.demo && all) extra = { ...demoExtras(today), seen: extra.seen };
   store.ok = stamp;
   if (session) { try { await rpc("logout", {}, session.sid); } catch (e) {} }
@@ -150,7 +152,7 @@ const parseAbsences = d => ((d && d.absences) || []).map(a => ({
   a: a.startDate, b: a.endDate, s: a.startTime, e: a.endTime, reason: clip(strip(a.reason), 40), text: clip(strip(a.text), 120), ok: !!a.isExcused, status: clip(strip(a.excuseStatus), 30),
 })).sort((x, y) => y.a - x.a || y.s - x.s).slice(0, 60);
 
-async function fetchExtras(session, today, all) {
+async function fetchExtras(session, today, all, only = null) {
   const h = { Cookie: cookie(session.sid) }, now = Date.now();
   const jobs = {
     homework: async () => { extra.homework = parseHomework((await get(`${base()}/api/homeworks/lessons?startDate=${addDays(today, -7)}&endDate=${addDays(today, 28)}`, h)).data); },
@@ -161,7 +163,7 @@ async function fetchExtras(session, today, all) {
       extra.absences = parseAbsences((await get(`${base()}/api/classreg/absences/students?startDate=${addDays(today, -300)}&endDate=${today}&studentId=${session.id}&excuseStatusId=-1`, h)).data);
     },
   };
-  await Promise.all(Object.entries(jobs).filter(([k]) => all || now - (extra.at[k] || 0) > EXTRA_EVERY[k])
+  await Promise.all(Object.entries(jobs).filter(([k]) => (!only || only.includes(k)) && (all || now - (extra.at[k] || 0) > EXTRA_EVERY[k]))
     .map(([k, run]) => run().then(() => { extra.at[k] = now; }, e => console.warn(`${k}: ${e}`))));
 }
 

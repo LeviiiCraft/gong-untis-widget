@@ -5,7 +5,7 @@
 // Gong: Stundenplan-Widgets für WebUntis. Inoffiziell, nicht mit der Untis GmbH verbunden.
 // Diese Datei wird aus src/ gebaut (node build.mjs).
 
-const VERSION = "1.3.0";
+const VERSION = "1.3.1";
 const REPO = "LeviiiCraft/gong-untis-widget";
 
 // Farben für Fächer: [hell, dunkel, dunkle Schrift]
@@ -89,6 +89,13 @@ const LANGS = { de: ["Deutsch", null], en: ["English", () => EN] };
 let LANG = "de", DICT = null;
 let DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 let MONTHS = ["Jan", "Feb", "März", "Apr", "Mai", "Juni", "Juli", "Aug", "Sep", "Okt", "Nov", "Dez"];
+// Ausgeschrieben für Siri, sonst liest sie "Dez" statt "Dezember"
+const LONG_NAMES = {
+  de: [["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"], ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"]],
+  en: [["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]],
+};
+// true, solange eine Antwort für Siri entsteht
+let SPOKEN = false;
 const DATE_NAMES = {
   de: [DAYS, MONTHS],
   en: [["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], ["Jan", "Feb", "Mar", "Apr", "May", "June", "July", "Aug", "Sep", "Oct", "Nov", "Dec"]],
@@ -253,6 +260,9 @@ const EN = {
   "Nächste Stunde": "Next lesson", "Schulschluss": "End of school", "Stundenplan heute": "Timetable today", "Stundenplan morgen": "Timetable tomorrow",
   "Was ist meine nächste Stunde": "What's my next lesson", "Was ist mein Stundenplan heute": "What's my timetable today", "Was ist mein Stundenplan morgen": "What's my timetable tomorrow",
   "Wann ist heute Schule aus": "When does school end today", "Fällt Unterricht aus": "Are any lessons cancelled", "Wann ist die nächste Klausur": "When is my next exam", "Was sind meine Hausaufgaben": "What's my homework",
+  "1 Stunde": "1 hour", "{h} Stunden": "{h} hours", "1 Minute": "1 minute", "{m} Minuten": "{m} minutes", "{a} und {b}": "{a} and {b}",
+  "Heute ist schon Schluss.": "You're done for today.",
+  "Das ist der Stand von {d}, {t} Uhr.": "This is from {d}, {t}.",
 };
 
 // ---------- Datum ----------
@@ -271,7 +281,10 @@ function isoWeek(i) {
   const first = new Date(d.getFullYear(), 0, 4, 12);
   return 1 + Math.round(((d - first) / 864e5 - 3 + (first.getDay() + 6) % 7) / 7);
 }
-const dayName = i => LANG === "de" ? `${DAYS[weekday(i)]}, ${i % 100}. ${MONTHS[Math.floor(i / 100) % 100 - 1]}` : `${DAYS[weekday(i)]}, ${MONTHS[Math.floor(i / 100) % 100 - 1]} ${i % 100}`;
+function dayName(i) {
+  const [days, months] = SPOKEN ? LONG_NAMES[LANG] || LONG_NAMES.en : [DAYS, MONTHS], m = months[Math.floor(i / 100) % 100 - 1];
+  return LANG === "de" ? `${days[weekday(i)]}, ${i % 100}. ${m}` : `${days[weekday(i)]}, ${m} ${i % 100}`;
+}
 const shortDate = i => LANG === "de" ? `${i % 100}.${Math.floor(i / 100) % 100}.` : `${Math.floor(i / 100) % 100}/${i % 100}`;
 function dayLabel(i, today) {
   const n = dayDiff(today, i);
@@ -279,7 +292,13 @@ function dayLabel(i, today) {
 }
 const inDays = n => n === 0 ? tr("heute") : n === 1 ? tr("morgen") : tr("in {n} Tagen", { n });
 const days = n => n === 1 ? tr("1 Tag") : tr("{n} Tage", { n });
-const duration = m => m < 60 ? tr("{m} Min.", { m }) : tr("{h} Std.", { h: Math.floor(m / 60) }) + (m % 60 ? " " + tr("{m} Min.", { m: m % 60 }) : "");
+function duration(m) {
+  if (SPOKEN) {
+    const h = Math.floor(m / 60), r = m % 60, hours = h === 1 ? tr("1 Stunde") : tr("{h} Stunden", { h }), mins = r === 1 ? tr("1 Minute") : tr("{m} Minuten", { m: r });
+    return !h ? mins : !r ? hours : tr("{a} und {b}", { a: hours, b: mins });
+  }
+  return m < 60 ? tr("{m} Min.", { m }) : tr("{h} Std.", { h: Math.floor(m / 60) }) + (m % 60 ? " " + tr("{m} Min.", { m: m % 60 }) : "");
+}
 const clip = (str, n) => str.length > n ? str.slice(0, n - 1).trim() + "…" : str;
 const details = (...l) => l.filter(Boolean).join(" · ");
 const plural = (n, one, many) => `${n} ${n === 1 ? tr(one) : tr(many)}`;
@@ -395,7 +414,8 @@ function parseWeek(data, id) {
   return (data.elementPeriods[id] || []).map(p => {
     const join = t => (p.elements || []).filter(e => e.type === t && e.id).map(e => names[t + "/" + e.id] || "").filter(Boolean).join(", ");
     const is = p.is || {}, state = p.cellState || "";
-    const kind = is.cancelled || /CANCEL/.test(state) ? "cancel"
+    // FREE: manche Schulen tragen Entfall als "unterrichtsfrei" ein
+    const kind = is.cancelled || is.free || /CANCEL|FREE/.test(state) ? "cancel"
       : is.event ? "event" : is.exam || p.exam ? "exam"
       : is.shift || state === "SHIFT" ? "shift" : is.additional || state === "ADDITIONAL" ? "add"
       : is.roomSubstitution || state === "ROOMSUBSTITUTION" ? "room"
@@ -410,7 +430,8 @@ function parseWeek(data, id) {
 }
 
 // Lädt diese und nächste Woche frisch, dazu Vergleichswochen für die Ausfall-Erkennung
-async function update(today, all, ready) {
+// quick: für Siri nur diese und nächste Woche, damit die Antwort in wenigen Sekunden kommt. quick.extras nennt, was zusätzlich geladen wird
+async function update(today, all, ready, quick = null) {
   const cur = monday(today), stamp = Date.now();
   const session = S.demo ? null : ready || await login(Keychain.get(KEY_USER), Keychain.get(KEY_PASS));
   if (session) S.person = { id: session.id, type: session.type };
@@ -418,7 +439,7 @@ async function update(today, all, ready) {
   await Promise.all([load(cur), load(addDays(cur, 7))]);
 
   const todo = [];
-  for (const n of [2, 3, 4, 5, 6, 7, 8, -1, -2, -3, -4, -5, -6]) {
+  if (!quick) for (const n of [2, 3, 4, 5, 6, 7, 8, -1, -2, -3, -4, -5, -6]) {
     const mon = addDays(cur, n * 7), w = store.weeks[mon];
     const stale = !w || (n > 0 ? stamp - w.t > 3 * 864e5 : w.t < toDate(addDays(mon, 5)).getTime());
     if (stale) todo.push(mon);
@@ -426,14 +447,14 @@ async function update(today, all, ready) {
   await Promise.all(todo.slice(0, all ? 20 : 4).map(mon => load(mon).catch(() => {})));
   for (const k of Object.keys(store.weeks)) if (Number(k) < addDays(cur, -49)) delete store.weeks[k];
 
-  if (stamp - store.holidaysAt > 864e5) {
+  if (!quick && stamp - store.holidaysAt > 864e5) {
     try {
       const list = S.demo ? demoHolidays(cur) : (await rpc("getHolidays", {}, session.sid)).result || [];
       store.holidays = list.map(h => ({ a: h.startDate, b: h.endDate, name: h.longName || h.name })).filter(h => h.b >= today).sort((x, y) => x.a - y.a).slice(0, 12);
     } catch (e) {}
     store.holidaysAt = stamp;
   }
-  if (session) await fetchExtras(session, today, all);
+  if (session) await fetchExtras(session, today, all, quick && (quick.extras || []));
   else if (S.demo && all) extra = { ...demoExtras(today), seen: extra.seen };
   store.ok = stamp;
   if (session) { try { await rpc("logout", {}, session.sid); } catch (e) {} }
@@ -463,7 +484,7 @@ const parseAbsences = d => ((d && d.absences) || []).map(a => ({
   a: a.startDate, b: a.endDate, s: a.startTime, e: a.endTime, reason: clip(strip(a.reason), 40), text: clip(strip(a.text), 120), ok: !!a.isExcused, status: clip(strip(a.excuseStatus), 30),
 })).sort((x, y) => y.a - x.a || y.s - x.s).slice(0, 60);
 
-async function fetchExtras(session, today, all) {
+async function fetchExtras(session, today, all, only = null) {
   const h = { Cookie: cookie(session.sid) }, now = Date.now();
   const jobs = {
     homework: async () => { extra.homework = parseHomework((await get(`${base()}/api/homeworks/lessons?startDate=${addDays(today, -7)}&endDate=${addDays(today, 28)}`, h)).data); },
@@ -474,7 +495,7 @@ async function fetchExtras(session, today, all) {
       extra.absences = parseAbsences((await get(`${base()}/api/classreg/absences/students?startDate=${addDays(today, -300)}&endDate=${today}&studentId=${session.id}&excuseStatusId=-1`, h)).data);
     },
   };
-  await Promise.all(Object.entries(jobs).filter(([k]) => all || now - (extra.at[k] || 0) > EXTRA_EVERY[k])
+  await Promise.all(Object.entries(jobs).filter(([k]) => (!only || only.includes(k)) && (all || now - (extra.at[k] || 0) > EXTRA_EVERY[k]))
     .map(([k, run]) => run().then(() => { extra.at[k] = now; }, e => console.warn(`${k}: ${e}`))));
 }
 
@@ -870,22 +891,44 @@ const where = p => p.room ? tr(" in {r}", { r: p.room }) : "";
 // Mitten im Satz: "heute", "morgen" oder "am Mo, 21. Dez"
 const spoken = (d, today) => { const n = dayDiff(today, d); return n === 0 ? tr("heute") : n === 1 ? tr("morgen") : tr("am {d}", { d: dayName(d) }); };
 const until = (d, today) => { const n = dayDiff(today, d); return n === 0 ? tr("heute") : n === 1 ? tr("morgen") : dayName(d); };
+// An freien Tagen: wann es weitergeht
+function ahead(d, today) {
+  const n = nextSchoolDay(addDays(d, 1)), first = n && active(planDay(n))[0];
+  return first ? " " + tr("Weiter geht es {d} um {t}", { d: spoken(n, today), t: hm(first.s) }) + "." : "";
+}
 function dayText(d, today) {
   const list = planDay(d), real = active(list), label = dayLabel(d, today), hol = holidayOn(d);
-  if (!real.length) return hol ? tr("{d} sind Ferien: {n}.", { d: label, n: hol.name }) : tr("{d} ist kein Unterricht.", { d: label });
+  if (!real.length) return (hol ? tr("{d} sind Ferien: {n}.", { d: label, n: hol.name }) : tr("{d} ist kein Unterricht.", { d: label })) + ahead(d, today);
   const gone = list.filter(p => p.kind === "cancel").map(p => subject(p).name), names = [...new Set(real.map(p => subject(p).name))];
   return [tr("{d} von {a} bis {b}: {l}.", { d: label, a: hm(real[0].s), b: hm(Math.max(...real.map(p => p.e))), l: names.join(", ") }),
     gone.length ? tr("Es entfällt {l}.", { l: gone.join(", ") }) : ""].filter(Boolean).join(" ");
 }
+const questionCode = question => QUESTION_ALIAS[question] || (QUESTIONS.some(x => x[0] === question) ? question : understand(question));
+// Abkürzungen aus Untis-Texten (Hausaufgaben) ausschreiben, damit Siri sie richtig vorliest
+const SPEAK = {
+  de: [[/\bS\.\s*(?=\d)/g, "Seite "], [/\bNr\.\s*/g, "Nummer "], [/\bAufg\.\s*/g, "Aufgabe "], [/\bz\.\s?B\./g, "zum Beispiel"], [/\bbzw\./g, "beziehungsweise"],
+    [/\busw\./g, "und so weiter"], [/\bggf\./g, "gegebenenfalls"], [/\bStd\./g, "Stunden"], [/\bMin\./g, "Minuten"], [/\bAB\b/g, "Arbeitsblatt"], [/\bHA\b/g, "Hausaufgabe"]],
+  en: [[/\bp\.\s*(?=\d)/g, "page "], [/\bpp\.\s*/g, "pages "], [/\bEx\.\s*/gi, "exercise "], [/\bNo\.\s*(?=\d)/g, "number "], [/\be\.g\./g, "for example"]],
+};
+const speakable = text => (SPEAK[LANG] || []).reduce((s, [re, to]) => s.replace(re, to), text).replace(/\.\.+/g, ".").replace(/\s{2,}/g, " ").trim();
 function siriAnswer(question, view) {
-  const q = QUESTION_ALIAS[question] || (QUESTIONS.some(x => x[0] === question) ? question : understand(question)), { today, t } = view;
+  SPOKEN = true;
+  try {
+    // Kam WebUntis nicht rechtzeitig und ist der letzte Stand alt, sagt Siri, von wann er ist
+    const at = store.ok ? toInt(new Date(store.ok)) : 0, old = at && Date.now() - store.ok > 3 * 36e5 && hasLogin() && !S.demo;
+    const note = old ? " " + tr("Das ist der Stand von {d}, {t} Uhr.", { d: at === view.today ? tr("heute") : dayName(at), t: hm(new Date(store.ok).getHours() * 100 + new Date(store.ok).getMinutes()) }) : "";
+    return speakable(answer(questionCode(question), view)) + note;
+  } finally { SPOKEN = false; }
+}
+function answer(q, view) {
+  const { today, t } = view;
   if (!hasLogin()) return tr("Gong ist noch nicht eingerichtet. Öffne Gong in Scriptable.");
   if (q === "heute") return dayText(today, today);
   if (q === "morgen") return dayText(addDays(today, 1), today);
   if (q === "schluss") {
     const real = active(planDay(today)), last = real.length ? Math.max(...real.map(p => p.e)) : 0;
     if (last > t) return tr("Noch {d}, dann hast du um {t} Schluss.", { t: hm(last), d: duration(mins(last) - mins(t)) });
-    return view.next ? tr("Heute ist schon Schluss. {d} geht es um {t} los.", { d: dayLabel(view.day, today), t: hm(view.next.s) }) : tr("Heute ist kein Unterricht.");
+    return (real.length ? tr("Heute ist schon Schluss.") : tr("Heute ist kein Unterricht.")) + ahead(today, today);
   }
   if (q === "ausfall") {
     const gone = upcoming(today, t, 14, p => p.kind === "cancel");
@@ -1856,10 +1899,10 @@ async function runApp(query = {}) {
 }
 
 // ---------- Start ----------
-async function refresh(all) {
+async function refresh(all, quick = null) {
   if (!hasLogin() || S.blocked) return "";
   try {
-    await update(toInt(new Date()), all);
+    await update(toInt(new Date()), all, null, quick);
     await notify(buildView(new Date()));
     saveSettings();
     saveCache();
@@ -1873,7 +1916,7 @@ async function refresh(all) {
 }
 
 // Mehrere Widgets laden oft kurz nacheinander. Nur das erste fragt WebUntis, die anderen nehmen den frischen Plan
-const FRESH = 4 * 60e3;
+const FRESH = 4 * 60e3, SIRI_FRESH = 60e3, SIRI_WAIT = 6000;
 // Fragen kommen aus der Kurzbefehle-App (Parameter) oder aus einem in Scriptable angelegten Siri-Kurzbefehl (Argument "frage")
 const siriArgs = args.siriShortcutArguments || {};
 const question = String(args.shortcutParameter || siriArgs.frage || siriArgs.question || Object.values(siriArgs)[0] || "").trim().toLowerCase();
@@ -1884,8 +1927,14 @@ if (config.runsInWidget) {
 } else if (config.runsInNotification) {
   await notificationView();
 } else if (question || config.runsWithSiri) {
-  // Kurzbefehle: "check" prüft nur und meldet Änderungen, alles andere ist eine Frage an Gong
-  if (question === "check" || Date.now() - store.ok > FRESH) await refresh(false);
+  // Kurzbefehle: "check" prüft nur und meldet Änderungen, alles andere ist eine Frage an Gong.
+  // Siri gibt Scripts nur wenige Sekunden. Dauert es länger, holt iOS Scriptable nach vorn.
+  // Deshalb lädt Gong für eine Frage nur das Nötigste und antwortet spätestens nach SIRI_WAIT mit dem letzten Stand.
+  if (question === "check") await refresh(false);
+  else if (Date.now() - store.ok > SIRI_FRESH) {
+    const code = questionCode(question || "naechste");
+    await Promise.race([refresh(false, { extras: code === "hausaufgaben" ? ["homework"] : [] }), new Promise(r => Timer.schedule(SIRI_WAIT, false, r))]);
+  }
   if (question !== "check") {
     const text = siriAnswer(question || "naechste", buildView(new Date()));
     Script.setShortcutOutput(text);

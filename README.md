@@ -124,7 +124,7 @@ Fertige Kurzbefehle: Auf dem iPhone antippen und in der Kurzbefehle-App **Kurzbe
 | [**Nächste Klausur**](https://www.icloud.com/shortcuts/7f21294cba9949598bf3a2170ddf8432) | „Wann ist die nächste Klausur?“ | Klausur Englisch am Di, 22. Dez um 08:00. Das ist in 5 Tagen. |
 | [**Hausaufgaben**](https://www.icloud.com/shortcuts/f995539a79f94d7089ba194754cea649) | „Was sind meine Hausaufgaben?“ | Mathe bis morgen: Buch S. 84, Aufgaben 3 bis 6. |
 
-Die Kurzbefehle brauchen Gong in Scriptable unter dem Namen **Gong**. Beim ersten Mal fragt iOS, ob sie Scriptable verwenden dürfen.
+Die Kurzbefehle brauchen Gong in Scriptable unter dem Namen **Gong**. Beim ersten Mal fragt iOS, ob sie Scriptable verwenden dürfen. Siri bekommt immer den aktuellen Plan, ausgefallene Stunden zählen nicht mit. Antwortet WebUntis nicht innerhalb weniger Sekunden, nimmt Gong den letzten Stand und sagt dazu, von wann er ist, wenn er älter als drei Stunden ist.
 
 Eigene Kurzbefehle: Aktion **Run Script** von Scriptable, Script Gong, als Parameter `naechste`, `heute`, `morgen`, `schluss`, `ausfall`, `klausur` oder `hausaufgaben` (englisch: `next`, `today`, `tomorrow`, `end`, `cancelled`, `exam`, `homework`), danach **Text sprechen** oder **Ergebnis anzeigen**. Gong versteht auch frei formulierte Fragen als Parameter. Wie die fertigen Kurzbefehle gebaut sind, steht in [docs/kurzbefehle.md](docs/kurzbefehle.md).
 

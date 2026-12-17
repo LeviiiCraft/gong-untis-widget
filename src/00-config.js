@@ -5,7 +5,7 @@
 // Gong: Stundenplan-Widgets für WebUntis. Inoffiziell, nicht mit der Untis GmbH verbunden.
 // Diese Datei wird aus src/ gebaut (node build.mjs).
 
-const VERSION = "1.3.0";
+const VERSION = "1.3.1";
 const REPO = "LeviiiCraft/gong-untis-widget";
 
 // Farben für Fächer: [hell, dunkel, dunkle Schrift]
