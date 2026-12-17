@@ -36,9 +36,9 @@ const EN = {
   "Posteingang": "Inbox", "Nichts eingetragen": "Nothing scheduled", "Gong ist bereit": "Gong is ready",
   "So sehen deine Mitteilungen aus. Halte sie gedrückt für die Gong-Ansicht.": "This is what your notifications look like. Press and hold for the Gong view.",
   // Siri
-  "Was ist meine nächste Stunde?": "What's my next lesson?", "Nächste Stunde": "Next lesson", "Wie sieht mein Tag aus?": "What does my day look like?", "Mein Tag": "My day",
-  "Was habe ich morgen?": "What do I have tomorrow?", "Morgen in der Schule": "School tomorrow", "Wann habe ich Schluss?": "When am I done?", "Wann ist Schluss": "When am I done",
-  "Fällt etwas aus?": "Is anything cancelled?", "Fällt was aus": "Anything cancelled", "Wann ist die nächste Klausur?": "When is my next exam?", "Was habe ich auf?": "What homework do I have?", "Meine Hausaufgaben": "My homework",
+  "Was ist meine nächste Stunde?": "What's my next lesson?", "Nächste Stunde": "Next lesson", "Wie sieht mein Tag aus?": "What does my day look like?", "Stundenplan heute": "Timetable today",
+  "Was habe ich morgen?": "What do I have tomorrow?", "Stundenplan morgen": "Timetable tomorrow", "Wann habe ich Schluss?": "When am I done?", "Wann ist Schule aus": "When is school over",
+  "Fällt etwas aus?": "Is anything cancelled?", "Fällt Unterricht aus": "Any lessons cancelled", "Wann ist die nächste Klausur?": "When is my next exam?", "Was habe ich auf?": "What homework do I have?", "Meine Hausaufgaben": "My homework",
   " in {r}": " in {r}", "{d} sind Ferien: {n}.": "{d} is a holiday: {n}.", "{d} ist kein Unterricht.": "{d} there are no lessons.", "{d} von {a} bis {b}: {l}.": "{d} from {a} to {b}: {l}.",
   "Es entfällt {l}.": "Cancelled: {l}.", "Gong ist noch nicht eingerichtet. Öffne Gong in Scriptable.": "Gong isn't set up yet. Open Gong in Scriptable.",
   "Noch {d}, dann hast du um {t} Schluss.": "{d} to go, you're done at {t}.", "Heute ist schon Schluss. {d} geht es um {t} los.": "You're done for today. {d} you start at {t}.",
@@ -138,4 +138,7 @@ const EN = {
   "Sag „Hey Siri, Frag Gong“ und dann deine Frage, zum Beispiel „Wann hab ich heute Schluss?“": "Say “Hey Siri, Ask Gong” and then your question, for example “When am I done today?”",
   "Tippe auf „Kurzbefehl laden“ und dann in der Kurzbefehle-App auf „Kurzbefehl hinzufügen“. Mehr ist nicht zu tun.": "Tap “Get shortcut”, then “Add Shortcut” in the Shortcuts app. That's all.",
   "Einzelne Fragen": "Single questions", "Oder selbst bauen": "Or build it yourself", "Füge „Ergebnis anzeigen“ hinzu, dann liest Siri die Antwort vor.": "Add “Show Result” so Siri reads the answer out loud.",
+  "Mehrere auf einmal": "Several at once", "Ausgewählte hinzufügen ({n})": "Add selected ({n})", "{i} von {n}": "{i} of {n}", "Nächster": "Next",
+  "Frag jetzt Siri, zum Beispiel „Hey Siri, Nächste Stunde“.": "Now ask Siri, for example “Hey Siri, Next lesson”.",
+  "Tippe in Kurzbefehle unten auf „Kurzbefehl hinzufügen“.": "In Shortcuts, tap “Add Shortcut” at the bottom.", "Komm zurück zu Scriptable. Gong öffnet dann den nächsten.": "Come back to Scriptable. Gong then opens the next one.",
 };

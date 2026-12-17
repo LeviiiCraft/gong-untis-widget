@@ -1,43 +1,91 @@
 # Kurzbefehle für Gong anlegen und teilen
 
-Fertige Kurzbefehle zum Herunterladen sind iCloud-Links. Solche Links kann nur ein iPhone, iPad oder Mac erzeugen. Deshalb legt sie einmal jemand an, teilt sie, und die Links kommen in `SHORTCUT_LINKS` in [`src/45-siri.js`](../src/45-siri.js). Danach zeigt Gong unter **Mehr → Siri** und im Assistenten den Knopf **Kurzbefehl laden**. Alle anderen tippen nur noch auf **Kurzbefehl hinzufügen**.
+Fertige Kurzbefehle zum Herunterladen sind iCloud-Links. Die kann nur ein iPhone, iPad oder Mac erzeugen. Deshalb legt sie einmal jemand an und teilt sie. Die Links kommen in `SHORTCUT_LINKS` in [`src/45-siri.js`](../src/45-siri.js). Danach zeigt Gong unter **Mehr → Siri** und im Assistenten **Kurzbefehl laden** und **Ausgewählte hinzufügen**. Wer Gong nutzt, tippt dann nur noch auf **Kurzbefehl hinzufügen**.
 
-Gong muss auf dem iPhone als Script mit genau dem Namen **Gong** in Scriptable liegen.
+**Wichtig:** Der Name eines Kurzbefehls ist genau der Satz, den man zu Siri sagt. „Hey Siri, Nächste Stunde“ startet den Kurzbefehl mit dem Namen **Nächste Stunde**. Nimm deshalb genau die Namen aus der Tabelle unten. Sie sind so gewählt, dass Siri sie nicht selbst beantwortet. „Mein Tag“ oder „Was habe ich morgen“ würde Siri zum Beispiel mit dem Kalender beantworten.
 
-## 1. „Frag Gong“ (ein Kurzbefehl für alle Fragen)
+## Vorbereitung
 
-1. Kurzbefehle-App öffnen, oben rechts auf **+**.
-2. Aktion **Nach Eingabe fragen** hinzufügen.
-   - Eingabetyp: **Text**
-   - Frage: `Was willst du wissen?`
-3. Aktion **Run Script** von **Scriptable** hinzufügen.
-   - Script: **Gong**
-   - Parameter: die Variable **Gefragte Eingabe** (über der Tastatur antippen)
-   - **Run In App** bleibt aus.
-4. Aktion **Ergebnis anzeigen** hinzufügen, Inhalt: die Variable **Script-Ergebnis** (das Ergebnis von Run Script).
-5. Oben auf den Namen tippen und `Frag Gong` eintragen. Symbol: Glocke, Farbe Gelb.
-6. Ausprobieren: „Hey Siri, Frag Gong“, dann „Wann hab ich heute Schluss?“.
+- Gong liegt in Scriptable und heißt genau **Gong**.
+- Gong ist eingerichtet. Mit Beispieldaten reicht das auch.
+- Mach das am besten im Querformat oder auf dem iPad, dann siehst du mehr.
 
-Gong versteht frei gesprochene Fragen zu nächster Stunde, heute, morgen, Schluss, Ausfällen, Klausuren und Hausaufgaben.
+## 1. „Frag Gong“: ein Kurzbefehl für alle Fragen
 
-## 2. Einzelne Fragen (optional)
+So funktioniert er: „Hey Siri, Frag Gong“. Siri fragt „Was willst du wissen?“, du sagst zum Beispiel „Wann ist heute Schule aus?“ und Siri liest die Antwort vor.
 
-Wie oben, aber ohne „Nach Eingabe fragen“. Bei Run Script trägst du als Parameter fest das Wort ein. Der Name des Kurzbefehls ist das, was man zu Siri sagt.
+1. Öffne die App **Kurzbefehle**, Tab **Kurzbefehle**, oben rechts **+**.
+2. Tippe auf **Aktion hinzufügen**, such `Nach Eingabe fragen` und tippe darauf.
+3. In der Aktion:
+   - Tippe auf **Text**, falls dort etwas anderes steht, und wähle **Text**.
+   - Tippe auf **Eingabeaufforderung** und schreib: `Was willst du wissen?`
+4. Tippe unten in die Suchleiste, such `Run Script` und wähle die Aktion von **Scriptable** (gelbes Symbol).
+5. In der Aktion **Run Script**:
+   - Tippe auf **Script** und wähle **Gong**.
+   - Tippe auf **Parameter**. Über der Tastatur erscheint die Variable **Gefragte Eingabe**. Tippe darauf, damit sie im Feld steht.
+   - Tippe auf den kleinen Pfeil **›** in der Aktion und lass **Run In App** aus.
+6. Such unten `Ergebnis anzeigen` und füge die Aktion hinzu. Sie muss die letzte sein. Im Feld steht automatisch **Script Result** oder **Ergebnis**. Wenn nicht, tippe hinein und wähle die Variable von Run Script.
+7. Tippe oben in der Mitte auf den Namen (**Nach Eingabe fragen** oder **Neuer Kurzbefehl**) → **Umbenennen** → `Frag Gong`.
+8. Im selben Menü: **Symbol auswählen** → Glocke, Farbe Gelb.
+9. Tippe auf **Fertig**.
+10. Probier es aus: „Hey Siri, Frag Gong“, dann „Wann ist heute Schule aus?“. Beim ersten Mal fragt iOS, ob der Kurzbefehl Scriptable verwenden darf: **Erlauben**.
 
-| Name | Parameter |
-| --- | --- |
-| Nächste Stunde | `naechste` |
-| Mein Tag | `heute` |
-| Morgen in der Schule | `morgen` |
-| Wann ist Schluss | `schluss` |
-| Fällt was aus | `ausfall` |
-| Nächste Klausur | `klausur` |
-| Meine Hausaufgaben | `hausaufgaben` |
+Fertig sieht er so aus:
 
-## 3. Teilen
+```
+Nach Eingabe fragen   Text   „Was willst du wissen?“
+Run Script            Gong   Parameter: Gefragte Eingabe
+Ergebnis anzeigen     Script Result
+```
 
-1. In der Kurzbefehle-Übersicht den Kurzbefehl gedrückt halten.
-2. **Teilen** → **iCloud-Link kopieren**.
-3. Den Link (`https://www.icloud.com/shortcuts/…`) in `SHORTCUT_LINKS` eintragen: `frag` für „Frag Gong“, sonst das Wort aus der Tabelle.
+## 2. Einzelne Fragen
 
-Gong öffnet nur Links, die mit `https://www.icloud.com/shortcuts/` beginnen. Ändert man einen Kurzbefehl später, muss man ihn neu teilen: Der alte Link zeigt weiter auf die alte Fassung.
+Jede Frage ist ein eigener, sehr kurzer Kurzbefehl mit nur zwei Aktionen.
+
+1. Kurzbefehle → **+** → **Aktion hinzufügen** → `Run Script` (Scriptable).
+2. **Script**: Gong. **Parameter**: das Wort aus der Tabelle, klein und ohne Anführungszeichen, zum Beispiel `naechste`.
+3. `Ergebnis anzeigen` dahinter, mit **Script Result**.
+4. Oben auf den Namen → **Umbenennen** → Name aus der Tabelle, genau so geschrieben.
+5. Symbol: Glocke, Gelb. **Fertig**.
+
+| Name (= Satz für Siri) | Parameter | Siri antwortet zum Beispiel |
+| --- | --- | --- |
+| `Nächste Stunde` | `naechste` | Gerade hast du Englisch in 204 bis 11:20. Danach Musik um 14:00 in M1. |
+| `Stundenplan heute` | `heute` | Heute von 08:00 bis 15:30: Chemie, Englisch, Musik. Es entfällt Deutsch. |
+| `Stundenplan morgen` | `morgen` | Morgen von 08:00 bis 13:05: Geographie, Mathe, Ethik. |
+| `Wann ist Schule aus` | `schluss` | Noch 5 Std. 25 Min., dann hast du um 15:30 Schluss. |
+| `Fällt Unterricht aus` | `ausfall` | Es entfällt: Deutsch heute um 11:35, … |
+| `Nächste Klausur` | `klausur` | Klausur Englisch am Di, 22. Dez um 08:00. Das ist in 5 Tagen. |
+| `Meine Hausaufgaben` | `hausaufgaben` | Mathe bis morgen: Buch S. 84, Aufgaben 3 bis 6. |
+
+Tipp: Wenn der erste fertig ist, halte ihn in der Übersicht gedrückt → **Duplizieren**. Dann änderst du nur Parameter und Namen.
+
+## 3. Teilen und die Links schicken
+
+Für jeden Kurzbefehl:
+
+1. In der Übersicht den Kurzbefehl gedrückt halten → **Teilen**.
+2. Im Teilen-Menü **iCloud-Link kopieren** wählen. Steht dort nur „Datei“, tippe oben auf **Optionen** und stell auf **iCloud-Link**.
+3. Den Link (`https://www.icloud.com/shortcuts/…`) mit dem Namen dazu in eine Notiz einfügen.
+
+Am Ende hast du bis zu acht Links:
+
+```
+Frag Gong:            https://www.icloud.com/shortcuts/…
+Nächste Stunde:       https://www.icloud.com/shortcuts/…
+Stundenplan heute:    …
+Stundenplan morgen:   …
+Wann ist Schule aus:  …
+Fällt Unterricht aus: …
+Nächste Klausur:      …
+Meine Hausaufgaben:   …
+```
+
+Die kommen in `SHORTCUT_LINKS`: `frag` für „Frag Gong“, sonst das Wort aus der Spalte Parameter.
+
+## Gut zu wissen
+
+- Ändert man einen Kurzbefehl später, muss man ihn neu teilen. Ein alter Link zeigt weiter auf die alte Fassung.
+- Gong öffnet nur Links, die mit `https://www.icloud.com/shortcuts/` beginnen.
+- Ein Kurzbefehl kann keine anderen Kurzbefehle selbst hinzufügen, iOS lässt jeden einzeln bestätigen. Deshalb öffnet Gong bei **Ausgewählte hinzufügen** einen nach dem anderen, und man tippt jeweils auf **Kurzbefehl hinzufügen**.
+- Englische Kurzbefehle („Next lesson“ …) kann man genauso anlegen. Die Parameter sind gleich, Gong antwortet in der Sprache des iPhones.

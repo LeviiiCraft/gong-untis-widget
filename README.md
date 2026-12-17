@@ -120,15 +120,15 @@ Siri-Fragen legst du direkt aus Gong an, ohne die Kurzbefehle-App:
 
 Alternativ geht es in der App **Kurzbefehle**: Aktion „Run Script“ von Scriptable, Script Gong, bei Parameter das Wort. So kannst du die Antwort auch in eigenen Kurzbefehlen weiterverwenden.
 
-| Parameter | Frage | Beispiel-Antwort |
+| Parameter | Satz für Siri | Beispiel-Antwort |
 | --- | --- | --- |
-| `naechste` | Was ist meine nächste Stunde? | Gerade hast du Englisch in 204 bis 11:20. Danach Musik um 14:00 in M1. |
-| `heute` | Wie sieht mein Tag aus? | Heute von 08:00 bis 15:30: Chemie, Englisch, Musik. Es entfällt Deutsch. |
-| `morgen` | Was habe ich morgen? | Morgen von 08:00 bis 13:05: Geographie, Mathe, Ethik. |
-| `schluss` | Wann habe ich Schluss? | Noch 5 Std. 25 Min., dann hast du um 15:30 Schluss. |
-| `ausfall` | Fällt etwas aus? | Es entfällt: Deutsch heute um 11:35, … |
-| `klausur` | Wann ist die nächste Klausur? | Klausur Englisch am Di, 22. Dez um 08:00. Das ist in 5 Tagen. |
-| `hausaufgaben` | Was habe ich auf? | Mathe bis morgen: Buch S. 84, Aufgaben 3 bis 6. |
+| `naechste` | Nächste Stunde | Gerade hast du Englisch in 204 bis 11:20. Danach Musik um 14:00 in M1. |
+| `heute` | Stundenplan heute | Heute von 08:00 bis 15:30: Chemie, Englisch, Musik. Es entfällt Deutsch. |
+| `morgen` | Stundenplan morgen | Morgen von 08:00 bis 13:05: Geographie, Mathe, Ethik. |
+| `schluss` | Wann ist Schule aus | Noch 5 Std. 25 Min., dann hast du um 15:30 Schluss. |
+| `ausfall` | Fällt Unterricht aus | Es entfällt: Deutsch heute um 11:35, … |
+| `klausur` | Nächste Klausur | Klausur Englisch am Di, 22. Dez um 08:00. Das ist in 5 Tagen. |
+| `hausaufgaben` | Meine Hausaufgaben | Mathe bis morgen: Buch S. 84, Aufgaben 3 bis 6. |
 
 Die gleiche Liste mit deinen echten Antworten steht in Gong unter **Mehr → Siri**. Englische Wörter gehen auch: `next`, `today`, `tomorrow`, `end`, `cancelled`, `exam`, `homework`.
 
@@ -172,6 +172,7 @@ npm run preview   # rendert alle Widgets und die App als HTML in preview/
 | `src/50-draw.js` / `60-views.js` | Zeichnen der Widgets |
 | `src/70-app.js` / `app.html` | App mit Einrichtung, Plan und Einstellungen |
 | `install.js` | Installer aus dem README, ein Test prüft, dass beide gleich sind |
+| `docs/kurzbefehle.md` | Anleitung, um die Siri-Kurzbefehle anzulegen und als iCloud-Link zu teilen |
 
 Wird dein Fach nicht erkannt? Ergänze eine Zeile in `RULES` in `src/00-config.js` und einen Fall im Test „Fächer werden aus Kürzeln erkannt“.
 
