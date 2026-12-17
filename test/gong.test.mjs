@@ -149,7 +149,7 @@ test("Siri beantwortet Fragen über Kurzbefehle", async () => {
   assert.match(d.log.output[1], /Deutsch heute um 11:35/);
   assert.equal(d.log.spoken.length, 0, "aus der Kurzbefehle-App spricht Siri selbst");
   await d.run({ shortcut: "hausaufgaben" });
-  assert.match(d.log.output[2], /^Mathe bis morgen: Buch S\. 84/);
+  assert.match(d.log.output[2], /^Mathe bis morgen: Buch Seite 84, Aufgaben 3 bis 6\. Englisch bis Dienstag, 22\. Dezember:/);
   const before = d.log.output.length;
   await d.run({ shortcut: "check" });
   assert.equal(d.log.output.length, before);
@@ -305,4 +305,42 @@ test("frei gesprochene Fragen für „Frag Gong“", async () => {
 test("alle fertigen Kurzbefehle sind als gültige iCloud-Links eingetragen", async () => {
   const r = await (await demo()).run({ extra: `const a = appState(); return [a.ask, a.questions.map(q => q.link), Object.keys(SHORTCUT_LINKS).length];` });
   assert.deepEqual(r, [true, [true, true, true, true, true, true, true], 8]);
+});
+
+test("Siri: ausgeschrieben, ohne Ausfälle, und an freien Tagen mit Ausblick", async () => {
+  const d = await demo("2026-12-15T09:00");
+  const ask = q => d.run({ extra: `return siriAnswer("${q}", buildView(new Date()));` });
+  assert.equal(await ask("schluss"), "Noch 4 Stunden und 5 Minuten, dann hast du um 13:05 Schluss.");
+  assert.equal(await ask("heute"), "Heute von 08:00 bis 13:05: Englisch, Physik, Geschichte. Es entfällt Sport.");
+  assert.match(await ask("ausfall"), /Deutsch am Donnerstag, 17\. Dezember um 11:35/);
+  assert.doesNotMatch(await ask("klausur") + await ask("ausfall"), /\b(Dez|Do|Di|Std|Min)\b/);
+  d.clock.now = "2026-12-17T11:25";
+  assert.match(await ask("naechste"), /^Heute um 14:00: Musik in M1\./);
+  d.clock.now = "2026-12-20T12:00";
+  assert.equal(await ask("heute"), "Heute ist kein Unterricht. Weiter geht es morgen um 09:50.");
+  assert.equal(await ask("schluss"), "Heute ist kein Unterricht. Weiter geht es morgen um 09:50.");
+  d.clock.now = "2026-12-18T09:00";
+  assert.equal(await ask("morgen"), "Morgen ist kein Unterricht. Weiter geht es am Montag, 21. Dezember um 09:50.");
+  const widget = await d.run({ extra: `return dayName(20261222) + " " + duration(85);` });
+  assert.equal(widget, "Di, 22. Dez 1 Std. 25 Min.", "Widgets bleiben kurz");
+  const free = await d.run({ extra: `return parseWeek({ elementPeriods: { 1: [{ date: 20261218, startTime: 800, endTime: 845, cellState: "FREE", is: {}, elements: [] }] }, elements: [] }, 1)[0].kind;` });
+  assert.equal(free, "cancel");
+});
+
+test("Siri wartet höchstens kurz auf WebUntis und lädt nur das Nötigste", async () => {
+  let slow = false;
+  const server = r => slow ? new Promise(() => {}) : null;
+  const d = await demo(THURSDAY, { server });
+  d.files["docs/gong-settings.json"] = JSON.stringify({ ...JSON.parse(d.files["docs/gong-settings.json"]), demo: false, school: { server: "abc.webuntis.com", login: "abc", name: "ABC" } });
+  d.keys["gong-user"] = "a"; d.keys["gong-pass"] = "b";
+  d.clock.now = "2026-12-17T10:20";
+  slow = true;
+  const start = Date.now();
+  await d.run({ shortcut: "naechste" });
+  assert.ok(Date.now() - start < 9000, "Antwort kam zu spät");
+  assert.match(d.log.output.at(-1), /Englisch/);
+  assert.doesNotMatch(d.log.output.at(-1), /Stand von/);
+  d.clock.now = "2026-12-17T14:30";
+  await d.run({ shortcut: "naechste" });
+  assert.match(d.log.output.at(-1), /Das ist der Stand von heute, 10:05 Uhr\.$/);
 });

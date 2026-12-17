@@ -6,6 +6,13 @@ const LANGS = { de: ["Deutsch", null], en: ["English", () => EN] };
 let LANG = "de", DICT = null;
 let DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 let MONTHS = ["Jan", "Feb", "März", "Apr", "Mai", "Juni", "Juli", "Aug", "Sep", "Okt", "Nov", "Dez"];
+// Ausgeschrieben für Siri, sonst liest sie "Dez" statt "Dezember"
+const LONG_NAMES = {
+  de: [["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"], ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"]],
+  en: [["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]],
+};
+// true, solange eine Antwort für Siri entsteht
+let SPOKEN = false;
 const DATE_NAMES = {
   de: [DAYS, MONTHS],
   en: [["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], ["Jan", "Feb", "Mar", "Apr", "May", "June", "July", "Aug", "Sep", "Oct", "Nov", "Dec"]],

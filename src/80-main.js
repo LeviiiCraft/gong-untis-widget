@@ -1,8 +1,8 @@
 // ---------- Start ----------
-async function refresh(all) {
+async function refresh(all, quick = null) {
   if (!hasLogin() || S.blocked) return "";
   try {
-    await update(toInt(new Date()), all);
+    await update(toInt(new Date()), all, null, quick);
     await notify(buildView(new Date()));
     saveSettings();
     saveCache();
@@ -16,7 +16,7 @@ async function refresh(all) {
 }
 
 // Mehrere Widgets laden oft kurz nacheinander. Nur das erste fragt WebUntis, die anderen nehmen den frischen Plan
-const FRESH = 4 * 60e3;
+const FRESH = 4 * 60e3, SIRI_FRESH = 60e3, SIRI_WAIT = 6000;
 // Fragen kommen aus der Kurzbefehle-App (Parameter) oder aus einem in Scriptable angelegten Siri-Kurzbefehl (Argument "frage")
 const siriArgs = args.siriShortcutArguments || {};
 const question = String(args.shortcutParameter || siriArgs.frage || siriArgs.question || Object.values(siriArgs)[0] || "").trim().toLowerCase();
@@ -27,8 +27,14 @@ if (config.runsInWidget) {
 } else if (config.runsInNotification) {
   await notificationView();
 } else if (question || config.runsWithSiri) {
-  // Kurzbefehle: "check" prüft nur und meldet Änderungen, alles andere ist eine Frage an Gong
-  if (question === "check" || Date.now() - store.ok > FRESH) await refresh(false);
+  // Kurzbefehle: "check" prüft nur und meldet Änderungen, alles andere ist eine Frage an Gong.
+  // Siri gibt Scripts nur wenige Sekunden. Dauert es länger, holt iOS Scriptable nach vorn.
+  // Deshalb lädt Gong für eine Frage nur das Nötigste und antwortet spätestens nach SIRI_WAIT mit dem letzten Stand.
+  if (question === "check") await refresh(false);
+  else if (Date.now() - store.ok > SIRI_FRESH) {
+    const code = questionCode(question || "naechste");
+    await Promise.race([refresh(false, { extras: code === "hausaufgaben" ? ["homework"] : [] }), new Promise(r => Timer.schedule(SIRI_WAIT, false, r))]);
+  }
   if (question !== "check") {
     const text = siriAnswer(question || "naechste", buildView(new Date()));
     Script.setShortcutOutput(text);

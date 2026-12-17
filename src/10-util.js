@@ -14,7 +14,10 @@ function isoWeek(i) {
   const first = new Date(d.getFullYear(), 0, 4, 12);
   return 1 + Math.round(((d - first) / 864e5 - 3 + (first.getDay() + 6) % 7) / 7);
 }
-const dayName = i => LANG === "de" ? `${DAYS[weekday(i)]}, ${i % 100}. ${MONTHS[Math.floor(i / 100) % 100 - 1]}` : `${DAYS[weekday(i)]}, ${MONTHS[Math.floor(i / 100) % 100 - 1]} ${i % 100}`;
+function dayName(i) {
+  const [days, months] = SPOKEN ? LONG_NAMES[LANG] || LONG_NAMES.en : [DAYS, MONTHS], m = months[Math.floor(i / 100) % 100 - 1];
+  return LANG === "de" ? `${days[weekday(i)]}, ${i % 100}. ${m}` : `${days[weekday(i)]}, ${m} ${i % 100}`;
+}
 const shortDate = i => LANG === "de" ? `${i % 100}.${Math.floor(i / 100) % 100}.` : `${Math.floor(i / 100) % 100}/${i % 100}`;
 function dayLabel(i, today) {
   const n = dayDiff(today, i);
@@ -22,7 +25,13 @@ function dayLabel(i, today) {
 }
 const inDays = n => n === 0 ? tr("heute") : n === 1 ? tr("morgen") : tr("in {n} Tagen", { n });
 const days = n => n === 1 ? tr("1 Tag") : tr("{n} Tage", { n });
-const duration = m => m < 60 ? tr("{m} Min.", { m }) : tr("{h} Std.", { h: Math.floor(m / 60) }) + (m % 60 ? " " + tr("{m} Min.", { m: m % 60 }) : "");
+function duration(m) {
+  if (SPOKEN) {
+    const h = Math.floor(m / 60), r = m % 60, hours = h === 1 ? tr("1 Stunde") : tr("{h} Stunden", { h }), mins = r === 1 ? tr("1 Minute") : tr("{m} Minuten", { m: r });
+    return !h ? mins : !r ? hours : tr("{a} und {b}", { a: hours, b: mins });
+  }
+  return m < 60 ? tr("{m} Min.", { m }) : tr("{h} Std.", { h: Math.floor(m / 60) }) + (m % 60 ? " " + tr("{m} Min.", { m: m % 60 }) : "");
+}
 const clip = (str, n) => str.length > n ? str.slice(0, n - 1).trim() + "…" : str;
 const details = (...l) => l.filter(Boolean).join(" · ");
 const plural = (n, one, many) => `${n} ${n === 1 ? tr(one) : tr(many)}`;

@@ -40,22 +40,44 @@ const where = p => p.room ? tr(" in {r}", { r: p.room }) : "";
 // Mitten im Satz: "heute", "morgen" oder "am Mo, 21. Dez"
 const spoken = (d, today) => { const n = dayDiff(today, d); return n === 0 ? tr("heute") : n === 1 ? tr("morgen") : tr("am {d}", { d: dayName(d) }); };
 const until = (d, today) => { const n = dayDiff(today, d); return n === 0 ? tr("heute") : n === 1 ? tr("morgen") : dayName(d); };
+// An freien Tagen: wann es weitergeht
+function ahead(d, today) {
+  const n = nextSchoolDay(addDays(d, 1)), first = n && active(planDay(n))[0];
+  return first ? " " + tr("Weiter geht es {d} um {t}", { d: spoken(n, today), t: hm(first.s) }) + "." : "";
+}
 function dayText(d, today) {
   const list = planDay(d), real = active(list), label = dayLabel(d, today), hol = holidayOn(d);
-  if (!real.length) return hol ? tr("{d} sind Ferien: {n}.", { d: label, n: hol.name }) : tr("{d} ist kein Unterricht.", { d: label });
+  if (!real.length) return (hol ? tr("{d} sind Ferien: {n}.", { d: label, n: hol.name }) : tr("{d} ist kein Unterricht.", { d: label })) + ahead(d, today);
   const gone = list.filter(p => p.kind === "cancel").map(p => subject(p).name), names = [...new Set(real.map(p => subject(p).name))];
   return [tr("{d} von {a} bis {b}: {l}.", { d: label, a: hm(real[0].s), b: hm(Math.max(...real.map(p => p.e))), l: names.join(", ") }),
     gone.length ? tr("Es entfällt {l}.", { l: gone.join(", ") }) : ""].filter(Boolean).join(" ");
 }
+const questionCode = question => QUESTION_ALIAS[question] || (QUESTIONS.some(x => x[0] === question) ? question : understand(question));
+// Abkürzungen aus Untis-Texten (Hausaufgaben) ausschreiben, damit Siri sie richtig vorliest
+const SPEAK = {
+  de: [[/\bS\.\s*(?=\d)/g, "Seite "], [/\bNr\.\s*/g, "Nummer "], [/\bAufg\.\s*/g, "Aufgabe "], [/\bz\.\s?B\./g, "zum Beispiel"], [/\bbzw\./g, "beziehungsweise"],
+    [/\busw\./g, "und so weiter"], [/\bggf\./g, "gegebenenfalls"], [/\bStd\./g, "Stunden"], [/\bMin\./g, "Minuten"], [/\bAB\b/g, "Arbeitsblatt"], [/\bHA\b/g, "Hausaufgabe"]],
+  en: [[/\bp\.\s*(?=\d)/g, "page "], [/\bpp\.\s*/g, "pages "], [/\bEx\.\s*/gi, "exercise "], [/\bNo\.\s*(?=\d)/g, "number "], [/\be\.g\./g, "for example"]],
+};
+const speakable = text => (SPEAK[LANG] || []).reduce((s, [re, to]) => s.replace(re, to), text).replace(/\.\.+/g, ".").replace(/\s{2,}/g, " ").trim();
 function siriAnswer(question, view) {
-  const q = QUESTION_ALIAS[question] || (QUESTIONS.some(x => x[0] === question) ? question : understand(question)), { today, t } = view;
+  SPOKEN = true;
+  try {
+    // Kam WebUntis nicht rechtzeitig und ist der letzte Stand alt, sagt Siri, von wann er ist
+    const at = store.ok ? toInt(new Date(store.ok)) : 0, old = at && Date.now() - store.ok > 3 * 36e5 && hasLogin() && !S.demo;
+    const note = old ? " " + tr("Das ist der Stand von {d}, {t} Uhr.", { d: at === view.today ? tr("heute") : dayName(at), t: hm(new Date(store.ok).getHours() * 100 + new Date(store.ok).getMinutes()) }) : "";
+    return speakable(answer(questionCode(question), view)) + note;
+  } finally { SPOKEN = false; }
+}
+function answer(q, view) {
+  const { today, t } = view;
   if (!hasLogin()) return tr("Gong ist noch nicht eingerichtet. Öffne Gong in Scriptable.");
   if (q === "heute") return dayText(today, today);
   if (q === "morgen") return dayText(addDays(today, 1), today);
   if (q === "schluss") {
     const real = active(planDay(today)), last = real.length ? Math.max(...real.map(p => p.e)) : 0;
     if (last > t) return tr("Noch {d}, dann hast du um {t} Schluss.", { t: hm(last), d: duration(mins(last) - mins(t)) });
-    return view.next ? tr("Heute ist schon Schluss. {d} geht es um {t} los.", { d: dayLabel(view.day, today), t: hm(view.next.s) }) : tr("Heute ist kein Unterricht.");
+    return (real.length ? tr("Heute ist schon Schluss.") : tr("Heute ist kein Unterricht.")) + ahead(today, today);
   }
   if (q === "ausfall") {
     const gone = upcoming(today, t, 14, p => p.kind === "cancel");
