@@ -10,6 +10,23 @@ const QUESTIONS = [
   ["klausur", "Wann ist die nächste Klausur?", "Nächste Klausur"],
   ["hausaufgaben", "Was habe ich auf?", "Meine Hausaufgaben"],
 ];
+// Fertige Kurzbefehle als iCloud-Links: tippen, „Hinzufügen“, fertig. "frag" versteht jede Frage, die anderen sind je eine Frage.
+// Anlegen und teilen geht nur auf einem iPhone oder Mac, die Anleitung steht in docs/kurzbefehle.md
+const SHORTCUT_LINKS = {
+  frag: "", naechste: "", heute: "", morgen: "", schluss: "", ausfall: "", klausur: "", hausaufgaben: "",
+};
+const shortcutLink = code => /^https:\/\/www\.icloud\.com\/shortcuts\/[0-9a-f]{32}$/.test(SHORTCUT_LINKS[code] || "") ? SHORTCUT_LINKS[code] : "";
+// Frei gesprochene Fragen ("wann hab ich heute aus?") einer Frage zuordnen. Die Reihenfolge zählt:
+// "was habe ich morgen auf" sind Hausaufgaben, nicht der Plan von morgen
+const UNDERSTAND = [
+  [/hausaufgab|aufgaben|\bauf\b\W*$|homework|assignment/, "hausaufgaben"],
+  [/klausur|klassenarbeit|arbeit|\btest|prüfung|exam/, "klausur"],
+  [/fällt|fallt|ausfall|entfällt|entfall|vertret|cancel/, "ausfall"],
+  [/schluss|wann.*\baus\b|feierabend|wie lange noch|wann.*(fertig|frei|ende)|when.*(done|finish|over)|end of/, "schluss"],
+  [/morgen|tomorrow/, "morgen"],
+  [/heute|tag\b|today|my day/, "heute"],
+];
+const understand = text => (UNDERSTAND.find(([re]) => re.test(String(text).toLowerCase())) || [0, "naechste"])[1];
 const QUESTION_ALIAS = { next: "naechste", nächste: "naechste", today: "heute", tomorrow: "morgen", end: "schluss", cancelled: "ausfall", ausfälle: "ausfall", exam: "klausur", exams: "klausur", homework: "hausaufgaben" };
 const where = p => p.room ? tr(" in {r}", { r: p.room }) : "";
 // Mitten im Satz: "heute", "morgen" oder "am Mo, 21. Dez"
@@ -23,7 +40,7 @@ function dayText(d, today) {
     gone.length ? tr("Es entfällt {l}.", { l: gone.join(", ") }) : ""].filter(Boolean).join(" ");
 }
 function siriAnswer(question, view) {
-  const q = QUESTION_ALIAS[question] || question, { today, t } = view;
+  const q = QUESTION_ALIAS[question] || (QUESTIONS.some(x => x[0] === question) ? question : understand(question)), { today, t } = view;
   if (!hasLogin()) return tr("Gong ist noch nicht eingerichtet. Öffne Gong in Scriptable.");
   if (q === "heute") return dayText(today, today);
   if (q === "morgen") return dayText(addDays(today, 1), today);
