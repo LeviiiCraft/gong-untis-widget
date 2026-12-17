@@ -1,0 +1,63 @@
+// Kleine Attrappe der Scriptable-APIs, damit Gong.js in Node läuft
+import { readFileSync } from "node:fs";
+const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
+
+// Verhält sich wie Scriptable: Wer während des Einblendens JavaScript auswertet, bekommt eine leere Seite
+export class StrictWebView {
+  static blank = false; static html = ""; static answers = []; static close = null;
+  async loadHTML(html) { StrictWebView.html = html; }
+  present() { this.since = Date.now(); return new Promise(r => { StrictWebView.close = r; }); }
+  evaluateJavaScript(js, callback) {
+    if (this.since && Date.now() - this.since < 900) StrictWebView.blank = true;
+    if (!callback) { StrictWebView.answers.push(js); return Promise.resolve("ok"); }
+    const m = StrictWebView.messages.shift();
+    return m ? Promise.resolve(JSON.stringify(m)) : new Promise(() => {});
+  }
+}
+
+export function device({ now, files = {}, keys = {}, server = null, width = 393, webView = null, icon = () => "" } = {}) {
+  const log = { notes: [], requests: [], errors: [], opened: [] };
+  class Plain { constructor(...a) { this.args = a; } }
+  class Size { constructor(w, h) { this.width = w; this.height = h; } }
+  class Color { constructor(hex, alpha = 1) { if (!/^#[0-9a-f]{6}$/i.test(hex)) throw new Error("Farbe " + hex); this.hex = hex; this.alpha = alpha; } static dynamic(a, b) { return new Color(b.hex); } }
+  class Stack {
+    kids = [];
+    addStack() { const s = new Stack(); this.kids.push(s); return s; }
+    addText(text) { if (typeof text !== "string") throw new Error("addText braucht Text"); const t = { text, centerAlignText() {} }; this.kids.push(t); return t; }
+    addImage(image) { const i = { image }; this.kids.push(i); return i; }
+    addSpacer() {} layoutVertically() {} centerAlignContent() {}
+    setPadding(...p) { if (p.length !== 4 || p.some(x => typeof x !== "number")) throw new Error("Padding " + p); }
+    get texts() { return this.kids.flatMap(k => k.text !== undefined ? [k.text] : k.texts || []); }
+  }
+  class ListWidget extends Stack { async presentSmall() {} async presentMedium() {} async presentLarge() {} }
+  class DrawContext { setStrokeColor() {} setLineWidth() {} strokeEllipse() {} setFillColor() {} fillEllipse() {} getImage() { return {}; } }
+  class SFSymbol { static named(name) { const s = new SFSymbol(); s.image = { name }; return s; } applyFont() {} }
+  class Notification { setTriggerDate(d) { this.at = d; } async schedule() { log.notes.push({ id: this.identifier, title: this.title, body: this.body, at: this.at }); } static removePending() {} }
+  class Request {
+    constructor(url) { this.url = url; }
+    async load() { log.requests.push(this); const r = server ? await server(this) : null; if (r === null || r === undefined) throw new Error("offline"); return r; }
+    async loadJSON() { const r = await this.load(); return typeof r === "string" ? JSON.parse(r) : r; }
+    async loadString() { const r = await this.load(); return typeof r === "string" ? r : JSON.stringify(r); }
+  }
+  const Data = { fromString: s => ({ toBase64String: () => Buffer.from(s).toString("base64") }), fromPNG: i => ({ toBase64String: () => icon(i.name) }) };
+  const manager = { documentsDirectory: () => "docs", joinPath: (a, b) => a + "/" + b, fileExists: f => f in files, readString: f => files[f], writeString: (f, s) => { files[f] = s; }, remove: f => { delete files[f]; } };
+  const Keychain = { contains: k => k in keys, get: k => { if (!(k in keys)) throw new Error("Schlüssel fehlt"); return keys[k]; }, set: (k, v) => { keys[k] = v; }, remove: k => { delete keys[k]; } };
+  const clock = { now };
+
+  // extra: zusätzlicher Code am Ende, um interne Funktionen zu erreichen
+  async function run({ widget = null, param = "", shortcut = null, extra = null } = {}) {
+    let shown = null;
+    class FakeDate extends Date { constructor(...a) { if (a.length) super(...a); else super(FakeDate.now()); } static now() { return clock.now ? new Date(clock.now).getTime() : Date.now(); } }
+    const env = {
+      Date: FakeDate, FileManager: { local: () => manager, iCloud: () => manager }, module: { filename: "scripts/Gong.js" }, Safari: { open: url => log.opened.push(url) }, Keychain, Data, Color, Size, Point: Plain, Rect: Plain, LinearGradient: Plain, DrawContext, ListWidget, SFSymbol, Notification, Request,
+      Font: new Proxy({}, { get: (_, name) => size => ({ name, size }) }), Device: { screenSize: () => new Size(width, 852) }, WebView: webView, Timer: { schedule: (ms, repeats, f) => setTimeout(f, ms) },
+      console: { log() {}, warn: m => log.errors.push(m), error: m => log.errors.push(m) },
+      Script: { name: () => "Gong", setWidget: w => { shown = w; }, complete() {} }, config: { runsInWidget: !!widget, widgetFamily: widget }, args: { widgetParameter: param, shortcutParameter: shortcut },
+    };
+    let code = readFileSync(new URL("../Gong.js", import.meta.url), "utf8");
+    if (extra) code = code.slice(0, code.indexOf("if (config.runsInWidget) {")) + extra;
+    const result = await new AsyncFunction(...Object.keys(env), code)(...Object.values(env));
+    return extra ? result : shown;
+  }
+  return { run, log, files, keys, clock };
+}

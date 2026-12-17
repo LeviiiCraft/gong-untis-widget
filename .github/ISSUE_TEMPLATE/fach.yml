@@ -1,0 +1,24 @@
+name: Fach wird nicht erkannt
+description: Ein Fach hat einen falschen Namen, eine falsche Farbe oder kein passendes Symbol
+labels: [fächer]
+body:
+  - type: markdown
+    attributes:
+      value: In der App kannst du jedes Fach selbst ändern. Damit Gong es für alle richtig vorschlägt, brauchen wir nur das Kürzel und den Namen aus WebUntis.
+  - type: input
+    id: kuerzel
+    attributes:
+      label: Kürzel in WebUntis
+      placeholder: "CH-LÜ"
+    validations:
+      required: true
+  - type: input
+    id: langname
+    attributes:
+      label: Langer Name in WebUntis, falls bekannt
+      placeholder: Chemie Laborübung
+  - type: input
+    id: richtig
+    attributes:
+      label: Was wäre richtig?
+      placeholder: "Chemie Labor, Kurzname Labor"

@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline' 'unsafe-eval';img-src data:">
+<title>Gong</title>
+<style>/*ICONS*/</style>
+<style>
+:root{color-scheme:light dark;--bg:#F3F4F0;--card:#FFFFFF;--text:#14161B;--dim:#666C78;--line:#E2E4DE;--soft:#E9EBE5;--accent:#FFC93C;--on:#2B1D00;--red:#C81E3A;--redsoft:#FFE3E6;--green:#0B7F48;--greensoft:#DDF4E6;--gold:#805300;--goldsoft:#FFEFC4;--violet:#6A35DB;--violetsoft:#EBE1FF;--sheet:#FFFFFF;--spring:cubic-bezier(.2,.9,.25,1.15)}
+@media(prefers-color-scheme:dark){:root{--bg:#0E1014;--card:#1A1D24;--text:#FFFFFF;--dim:#9BA2B0;--line:#2A2E38;--soft:#242832;--red:#FF7A82;--redsoft:#41212A;--green:#4ADE91;--greensoft:#17382A;--gold:#FFD15C;--goldsoft:#41341A;--violet:#C3A6FF;--violetsoft:#33275A;--sheet:#1D2028}}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);overflow:hidden}
+body{font:500 16px/1.35 ui-rounded,"SF Pro Rounded",-apple-system,system-ui,"Nunito Variable",sans-serif;color:var(--text);-webkit-user-select:none;user-select:none}
+button,input{font:inherit;color:inherit;border:0;background:none;outline-offset:3px}
+button{cursor:pointer}input{-webkit-user-select:text;user-select:text}
+:focus-visible{outline:3px solid var(--accent)}
+.sf{display:inline-block;flex-shrink:0;-webkit-mask:center/contain no-repeat;mask:center/contain no-repeat;background:currentColor;width:20px;height:20px}
+#app{height:100%;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+main{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:22px 20px 32px}
+h1{font-size:34px;line-height:1.1;font-weight:800;letter-spacing:-.4px;text-wrap:balance}
+h2{font-size:19px;font-weight:700;margin:28px 0 10px}
+p{color:var(--dim);text-wrap:pretty}h1+p{margin-top:8px}
+.in{animation:in .42s var(--spring) both}@keyframes in{from{opacity:0;transform:translateY(14px)}}
+.cta{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:54px;border-radius:18px;background:var(--accent);color:var(--on);font-weight:700;font-size:17px;transition:transform .18s var(--spring)}
+.cta:active,.tap:active{transform:scale(.97)}.cta[disabled]{opacity:.45}
+.ghost{background:none;color:var(--text);min-height:48px}
+.foot{padding:10px 20px calc(14px + env(safe-area-inset-bottom))}
+.card{background:var(--card);border-radius:22px;padding:16px}.card+.card{margin-top:10px}
+.row{display:flex;align-items:center;gap:12px}.grow{flex:1;min-width:0}.cut{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.small{font-size:13.5px;color:var(--dim)}.b{font-weight:700}
+.tile{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;color:#fff;flex-shrink:0}.tile .sf{width:22px;height:22px}
+.tag{font-size:12.5px;font-weight:700;padding:4px 9px;border-radius:10px;white-space:nowrap}
+.k-cancel{background:var(--redsoft);color:var(--red)}.k-exam{background:var(--goldsoft);color:var(--gold)}.k-event{background:var(--violetsoft);color:var(--violet)}.k-room,.k-subst,.k-shift,.k-add{background:var(--greensoft);color:var(--green)}
+.err{background:var(--redsoft);color:var(--red);border-radius:16px;padding:12px 14px;font-weight:600;font-size:15px;margin-top:12px}
+/* Willkommen */
+.hero{position:relative;height:min(46vh,380px);margin:-22px -20px 24px;overflow:hidden;-webkit-mask:linear-gradient(#000 72%,transparent);mask:linear-gradient(#000 72%,transparent)}
+.hero div{position:absolute;inset:-30px -40px auto;display:grid;grid-template-columns:repeat(5,1fr);gap:9px;transform:rotate(-9deg) scale(1.08)}
+.hero i{display:block;border-radius:15px;animation:drop .7s var(--spring) both}@keyframes drop{from{opacity:0;transform:translateY(-70px) scale(.8)}}
+.logo{width:68px;height:68px;border-radius:21px;background:var(--accent);color:var(--on);display:grid;place-items:center;margin-bottom:16px}.logo .sf{width:36px;height:36px;transform-origin:50% 12%}
+.ringing .sf{animation:ring 1.1s ease-in-out infinite}@keyframes ring{0%,100%{transform:rotate(0)}20%{transform:rotate(16deg)}45%{transform:rotate(-13deg)}70%{transform:rotate(7deg)}}
+/* Assistent */
+.steps{display:flex;align-items:center;gap:6px;padding:14px 20px 0}.steps button{width:40px;height:40px;margin-left:-10px;display:grid;place-items:center}
+.steps span{flex:1;height:6px;border-radius:3px;background:var(--soft);overflow:hidden}.steps span:after{content:"";display:block;height:100%;width:0;background:var(--accent);border-radius:3px;transition:width .5s var(--spring)}.steps span.on:after{width:100%}
+.field{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:18px;padding:0 16px;margin-top:10px;border:2px solid transparent}.field:focus-within{border-color:var(--accent)}
+.field input{flex:1;min-width:0;height:54px;outline:none;font-size:17px;font-weight:600}.field input::placeholder{color:var(--dim);font-weight:500}.field .sf{color:var(--dim)}
+.list{display:flex;flex-direction:column;gap:8px;margin-top:14px}.item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border-radius:18px;padding:12px 14px;transition:transform .18s var(--spring)}
+.load{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px}
+/* Schalter */
+.sw{width:54px;height:32px;border-radius:16px;background:var(--line);position:relative;flex-shrink:0;transition:background .25s}.sw:after{content:"";position:absolute;width:26px;height:26px;border-radius:13px;background:#fff;top:3px;left:3px;transition:transform .28s var(--spring)}.sw[aria-checked=true]{background:#2FBF71}.sw[aria-checked=true]:after{transform:translateX(22px)}
+.step{width:40px;height:40px;border-radius:13px;background:var(--soft);display:grid;place-items:center}.step .sf{width:16px;height:16px}
+/* Segmente */
+.seg{display:flex;background:var(--soft);border-radius:15px;padding:4px;margin:16px 0}.seg button{flex:1;min-height:38px;border-radius:11px;font-weight:700;font-size:15px;color:var(--dim)}.seg button[aria-pressed=true]{background:var(--card);color:var(--text)}
+/* Plan */
+.days{display:flex;gap:6px;overflow-x:auto;margin:18px -20px 18px;padding:2px 20px;scrollbar-width:none;scroll-snap-type:x proximity}.days::-webkit-scrollbar,.car::-webkit-scrollbar,.sws::-webkit-scrollbar{display:none}
+.day{flex:0 0 52px;height:66px;border-radius:17px;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;scroll-snap-align:center;transition:transform .18s var(--spring)}.day small{font-size:12px;font-weight:600;color:var(--dim)}.day strong{font-size:19px;font-weight:800;line-height:1.2}
+.day[aria-pressed=true]{background:var(--text);color:var(--bg)}.day[aria-pressed=true] small{color:inherit;opacity:.7}.day:after{content:"";width:6px;height:6px;border-radius:3px;position:absolute;bottom:6px}.day.c:after{background:var(--red)}.day.x:after{background:#E8A400}.day.m:after{background:#2FBF71}
+.day.gap{margin-left:14px}
+.les{display:flex;gap:12px;margin-bottom:8px}.les time{width:44px;flex-shrink:0;padding-top:13px;font-weight:700;font-size:14.5px;font-variant-numeric:tabular-nums;text-align:right}.les time small{display:block;font-weight:500;font-size:12.5px;color:var(--dim)}
+.les .card{flex:1;min-width:0;padding:12px 14px;border-radius:19px}.les.past{opacity:.5}.les.run .card{color:#fff;background:linear-gradient(135deg,var(--a),var(--b))}.les.run.dk .card{color:#2B1D00}.les.run .small,.les.run .tag{color:inherit;opacity:.92}.les.run .tag{background:rgba(255,255,255,.24)}.les.run .tile{background:rgba(255,255,255,.22)!important;color:inherit}
+.les.off .name{text-decoration:line-through;text-decoration-thickness:2px;color:var(--dim)}.les.off .card{background:none;border:2px dashed var(--line);padding:10px 12px}
+.pbar{height:6px;border-radius:3px;background:rgba(255,255,255,.28);margin-top:12px;overflow:hidden}.pbar i{display:block;height:100%;border-radius:3px;background:currentColor}.gaprow{margin:0 0 8px 56px;font-size:13px;color:var(--dim);font-weight:600}
+.empty{text-align:center;padding:54px 20px}.empty .sf{width:46px;height:46px;color:var(--green);margin-bottom:12px}
+.ban{display:flex;gap:10px;align-items:center;background:var(--goldsoft);color:var(--gold);border-radius:17px;padding:12px 14px;font-weight:700;margin-bottom:14px}
+.ban.new{width:100%;background:var(--greensoft);color:var(--green)}.notes{margin-top:14px;padding-left:20px;color:var(--dim)}.notes li{padding:3px 0}
+/* Widget-Vorschau */
+.car{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -20px;padding:6px 20px 10px;scrollbar-width:none}.car figure{scroll-snap-align:center;flex-shrink:0}.car figcaption{text-align:center;font-weight:700;margin-top:10px;color:var(--dim)}.car figure[aria-current=true] figcaption{color:var(--text)}
+.shot{overflow:hidden;border-radius:26px;box-shadow:0 8px 22px rgba(10,14,25,.16)}
+.widget,.widget u{display:flex;min-width:0;text-decoration:none;box-sizing:border-box}.widget{transform-origin:0 0;overflow:hidden;border-radius:24px}.widget s{display:block;text-decoration:none;min-width:0;min-height:0}.widget .t{white-space:nowrap;flex-shrink:0;line-height:1.2;font-family:ui-rounded,"SF Pro Rounded",-apple-system,"Nunito Variable",sans-serif}.widget .fix{overflow:hidden}
+.sws{display:flex;gap:10px;overflow-x:auto;margin:0 -20px;padding:4px 20px;scrollbar-width:none}.swatch{flex:0 0 66px;text-align:center;font-size:12px;font-weight:600;color:var(--dim)}.swatch i{display:block;height:50px;border-radius:16px;margin-bottom:5px;border:3px solid var(--bg);outline:2px solid var(--line)}.swatch[aria-pressed=true]{color:var(--text)}.swatch[aria-pressed=true] i{outline:3px solid var(--accent)}
+code{font:600 14px ui-monospace,Menlo,monospace;background:var(--soft);padding:3px 8px;border-radius:8px;-webkit-user-select:all;user-select:all}
+ol{padding:0;list-style:none;counter-reset:n}ol li{counter-increment:n;display:flex;gap:12px;padding:9px 0}ol li:before{content:counter(n);flex:0 0 28px;height:28px;border-radius:10px;background:var(--accent);color:var(--on);display:grid;place-items:center;font-weight:800;font-size:14px}
+/* Tabs und Blatt */
+nav{display:flex;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}nav button{flex:1;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11.5px;font-weight:700;color:var(--dim)}nav button .sf{width:23px;height:23px}nav button[aria-current=page]{color:var(--text)}nav button[aria-current=page] .sf{background:var(--text)}
+.veil{position:fixed;inset:0;background:rgba(5,8,14,.5);display:flex;align-items:flex-end;animation:fade .2s both;z-index:9}@keyframes fade{from{opacity:0}}
+.sheet{width:100%;max-height:88%;overflow-y:auto;background:var(--sheet);border-radius:30px 30px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));animation:up .4s var(--spring) both}@keyframes up{from{transform:translateY(60%)}}
+.sheet .field{background:var(--soft)}.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:9px;margin-top:10px}.cols button{aspect-ratio:1;border-radius:14px;display:grid;place-items:center;background:var(--soft)}.cols button[aria-pressed=true]{outline:3px solid var(--text);outline-offset:2px}
+.toast{position:fixed;left:20px;right:20px;bottom:calc(92px + env(safe-area-inset-bottom));background:var(--text);color:var(--bg);border-radius:17px;padding:14px 16px;font-weight:700;text-align:center;animation:in .35s var(--spring) both;z-index:12}
+.danger{color:var(--red);font-weight:700}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body><div id="app"></div>
+<script>
+// Brücke zum Script: call() schickt eine Aktion, die Antwort kommt über Gong.reply
+const queue=[],pending={};let waiter=null,ids=0;
+window.Gong={next(cb){queue.length?cb(queue.shift()):waiter=cb},reply(id,data){const f=pending[id];delete pending[id];f&&f(data)}};
+const call=(t,data={})=>new Promise(r=>{const id=++ids;pending[id]=r;const m=JSON.stringify({...data,id,t});if(waiter){const w=waiter;waiter=null;w(m)}else queue.push(m)});
+
+const $=(s,e=document)=>e.querySelector(s),$$=(s,e=document)=>[...e.querySelectorAll(s)],app=$("#app");
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const ico=n=>{const v="--sf-"+n.replace(/\./g,"-");return `<i class="sf" aria-hidden="true" style="-webkit-mask-image:var(${v});mask-image:var(${v})"></i>`};
+const grad=(a,b)=>`background:linear-gradient(135deg,${a},${b})`;
+const isDark=()=>matchMedia("(prefers-color-scheme:dark)").matches;
+let A=null,tab="plan",day=0,step="",pick={school:null,user:"",family:"medium",view:"tag",theme:"auto"},timer=0;
+const on=(sel,fn,ev="click")=>$$(sel).forEach(e=>e.addEventListener(ev,x=>fn(e,x)));
+const toast=t=>{$(".toast")?.remove();const e=document.createElement("div");e.className="toast";e.setAttribute("role","status");e.textContent=t;document.body.append(e);setTimeout(()=>e.remove(),2600)};
+
+/* ---------- Assistent ---------- */
+const STEPS=["school","login","subjects","push","widget","done"];
+const bar=(back)=>`<div class="steps"><button id="back" aria-label="Zurück">${ico("chevron.left")}</button>${STEPS.map(s=>`<span class="${STEPS.indexOf(s)<=STEPS.indexOf(step)?"on":""}"></span>`).join("")}</div>`;
+function go(s){step=s;({welcome,school,login,subjects:wizSubjects,push:wizPush,widget:wizWidget,done})[s]();const m=$("main");if(m)m.scrollTop=0}
+function wizard(body,foot,back){app.innerHTML=bar()+`<main class="in">${body}</main><div class="foot">${foot}</div>`;on("#back",()=>go(back))}
+
+function welcome(){
+  const c=A.palette,order=[5,6,2,0,4,0,9,5,3,6,2,4,8,10,1,6,3,0,5,12,1,7,4,2,9];
+  app.innerHTML=`<main><div class="hero" aria-hidden="true"><div>${order.map((n,i)=>`<i style="height:${[92,60,92,74,60][(i*3+(i/5|0))%5]}px;${grad(...c[n])};animation-delay:${i*32}ms"></i>`).join("")}</div></div>
+  <div class="in" style="animation-delay:.35s"><div class="logo">${ico("bell.fill")}</div><h1>Gong</h1><p style="font-size:18px">Dein Untis-Stundenplan auf dem Home-Bildschirm. Mit Ausfällen, Klausuren und Countdown bis Schluss.</p></div></main>
+  <div class="foot"><button class="cta" id="start">Einrichten</button><button class="cta ghost" id="demo">Erst mal mit Beispieldaten ansehen</button></div>`;
+  on("#start",()=>go("school"));
+  on("#demo",async()=>{loading("Einen Moment");A=await call("demo");A=await call("finish");tab="plan";day=0;home()});
+}
+function loading(text,sub=""){app.innerHTML=`<div class="load"><div class="logo ringing">${ico("bell.fill")}</div><h1 style="font-size:26px">${text}</h1><p>${sub}</p></div>`}
+
+function school(){
+  wizard(`<h1>Auf welche Schule gehst du?</h1><p>Such nach Name oder Ort.</p>
+  <label class="field">${ico("magnifyingglass")}<input id="q" type="search" placeholder="z. B. Goethe-Gymnasium" autocomplete="off" autocorrect="off" aria-label="Schule suchen"></label>
+  <div id="res" class="list" aria-live="polite"></div><button class="cta ghost" id="url" style="margin-top:8px">${ico("link")} Adresse stattdessen eingeben</button>`,"","welcome");
+  $(".foot").remove();
+  const show=list=>{$("#res").innerHTML=list.map((s,i)=>`<button class="item tap in" data-i="${i}" style="animation-delay:${i*25}ms"><span class="tile" style="${grad(...A.palette[6])}">${ico("building.2.fill")}</span><span class="grow"><span class="b" style="display:block">${esc(s.name)}</span><span class="small">${esc(s.address)}</span></span>${ico("chevron.right")}</button>`).join("");on("#res .item",e=>{pick.school=list[e.dataset.i];go("login")})};
+  const note=t=>$("#res").innerHTML=`<p style="padding:8px 4px">${t}</p>`;
+  let last=0;
+  on("#q",e=>{clearTimeout(timer);const q=e.value.trim();if(q.length<3)return note(q?"Noch etwas genauer, mindestens 3 Buchstaben.":"");
+    timer=setTimeout(async()=>{const n=++last;note("Suche …");const r=await call("search",{q});if(n!==last||step!=="school")return;
+      r.error?note(esc(r.error)+" Du kannst auch die Adresse eingeben."):r.many?note("Zu viele Treffer. Gib noch den Ort dazu ein."):r.list.length?show(r.list):note("Nichts gefunden. Versuch es nur mit dem Ort oder gib die Adresse ein.")},450)},"input");
+  on("#url",()=>sheet(`<h1 style="font-size:26px">Adresse eingeben</h1><p>Öffne WebUntis im Browser und kopier die Adresse hierher.</p><label class="field">${ico("link")}<input id="u" placeholder="schule.webuntis.com" autocapitalize="off" autocorrect="off" inputmode="url" aria-label="Adresse"></label><div id="ue"></div><button class="cta" id="ok" style="margin-top:16px">Weiter</button>`,()=>{
+    on("#ok",async()=>{const r=await call("url",{q:$("#u").value});if(r.error)return $("#ue").innerHTML=`<div class="err">${esc(r.error)}</div>`;pick.school=r;closeSheet();go("login")})}));
+}
+
+function login(error){
+  const s=pick.school;
+  wizard(`<h1>Melde dich an</h1><p>Mit den gleichen Daten wie bei WebUntis.</p>
+  <div class="item" style="margin-top:16px"><span class="tile" style="${grad(...A.palette[6])}">${ico("building.2.fill")}</span><span class="grow"><span class="b">${esc(s.name)}</span><br><span class="small">${esc(s.server)}</span></span></div>
+  <form id="f"><label class="field">${ico("person.crop.circle.fill")}<input id="user" placeholder="Benutzername" autocapitalize="off" autocorrect="off" autocomplete="username" value="${esc(pick.user)}" aria-label="Benutzername"></label>
+  <label class="field">${ico("lock.fill")}<input id="pass" type="password" placeholder="Passwort" autocomplete="current-password" aria-label="Passwort"><button type="button" id="eye" aria-label="Passwort anzeigen">${ico("eye.fill")}</button></label><button hidden></button></form>
+  ${typeof error==="string"?`<div class="err" role="alert">${esc(error)}</div>`:""}
+  <p class="small" style="margin-top:16px">Dein Passwort bleibt im Schlüsselbund dieses iPhones. Gong schickt es nur an ${esc(s.server)}.</p>`,`<button class="cta" id="ok">Anmelden</button>`,"school");
+  on("#eye",e=>{const p=$("#pass"),h=p.type==="password";p.type=h?"text":"password";e.innerHTML=ico(h?"eye.slash.fill":"eye.fill")});
+  const run=async()=>{const user=$("#user").value.trim(),pass=$("#pass").value;if(!user||!pass)return login("Gib Benutzername und Passwort ein.");pick.user=user;
+    loading("Hole deinen Stundenplan","Das dauert beim ersten Mal ein paar Sekunden.");const r=await call("login",{school:s,user,pass});
+    if(r.error)return login(r.error);A=r;if(A.ready){home();toast("Angemeldet")}else go("subjects")};
+  on("#ok",run);on("#f",(e,x)=>{x.preventDefault();run()},"submit");
+}
+
+const subjectRow=s=>{const c=A.palette[s.color]||A.palette[0];return `<button class="item tap" data-code="${esc(s.code)}"><span class="tile" style="${grad(c[0],c[1])};${c[2]?"color:#2B1D00":""}">${ico(s.icon)}</span><span class="grow"><span class="b cut" style="display:block">${esc(s.name)}</span><span class="small">${esc(s.code)}</span></span>${ico("chevron.right")}</button>`};
+const bindSubjects=after=>on("[data-code]",e=>editSubject(A.subjects.find(s=>s.code===e.dataset.code),after));
+function wizSubjects(){
+  wizard(`<h1>${A.subjects.length?"Deine Fächer":"Noch keine Fächer"}</h1><p>${A.subjects.length?"Gong hat Namen, Farben und Symbole vorgeschlagen. Tippe auf ein Fach, um es zu ändern.":"In deinem Plan steht gerade nichts. Sobald Stunden eingetragen sind, tauchen sie hier auf."}</p><div class="list">${A.subjects.map(subjectRow).join("")}</div>`,`<button class="cta" id="ok">Passt so</button>`,"login");
+  bindSubjects(()=>{const y=$("main").scrollTop;wizSubjects();$("main").scrollTop=y});on("#ok",()=>go("push"));
+}
+function editSubject(s,after){
+  const d={...s};
+  const draw=()=>{const c=A.palette[d.color];sheet(`<div class="row"><span class="tile" style="width:60px;height:60px;border-radius:19px;${grad(c[0],c[1])};${c[2]?"color:#2B1D00":""}">${ico(d.icon)}</span><div class="grow"><h1 class="cut" style="font-size:26px">${esc(d.name)||"Fach"}</h1><p class="cut">${esc(s.code)}${s.long!==s.code?", "+esc(s.long):""}</p></div></div>
+  <label class="field"><input id="n" value="${esc(d.name)}" maxlength="24" placeholder="Name" aria-label="Name"></label><label class="field"><input id="k" value="${esc(d.short)}" maxlength="9" placeholder="Kurz, für kleine Widgets" aria-label="Kurzname"></label>
+  <div class="cols">${A.palette.map((p,i)=>`<button data-c="${i}" aria-label="Farbe ${i+1}" aria-pressed="${i===d.color}" style="${grad(p[0],p[1])}"></button>`).join("")}</div>
+  <div class="cols" style="margin-top:18px">${A.icons.map(n=>`<button data-i="${n}" aria-label="Symbol ${n}" aria-pressed="${n===d.icon}">${ico(n)}</button>`).join("")}</div>
+  <button class="cta" id="save" style="margin-top:20px">Speichern</button>${s.own?`<button class="cta ghost" id="reset">Vorschlag wiederherstellen</button>`:""}`,()=>{
+    const keep=()=>{d.name=$("#n").value;d.short=$("#k").value};
+    on("[data-c]",e=>{keep();d.color=+e.dataset.c;const y=$(".sheet").scrollTop;draw();$(".sheet").scrollTop=y});on("[data-i]",e=>{keep();d.icon=e.dataset.i;const y=$(".sheet").scrollTop;draw();$(".sheet").scrollTop=y});
+    const save=async name=>{A=await call("saveSubject",{code:s.code,name,short:d.short.trim(),color:d.color,icon:d.icon});closeSheet();after()};
+    on("#save",()=>{keep();save(d.name.trim()||s.name)});on("#reset",()=>save(""))},!!$(".sheet"))};
+  draw();
+}
+
+const toggle=(id,title,sub,val)=>`<div class="card row"><div class="grow"><div class="b">${title}</div><div class="small">${sub}</div></div><button class="sw" role="switch" aria-checked="${val}" aria-label="${title}" data-k="${id}"></button></div>`;
+const pushHTML=()=>`${toggle("changes","Ausfälle und Änderungen","Sobald dein Widget etwas Neues entdeckt",A.push.changes)}${toggle("evening","Erinnerung am Vorabend","Nur wenn am nächsten Schultag etwas anders ist",A.push.evening)}
+  ${A.push.evening?`<div class="card row"><div class="grow b">Uhrzeit</div><button class="step" data-h="-1" aria-label="Früher">${ico("minus")}</button><div class="b" style="width:58px;text-align:center">${A.push.hour}:00</div><button class="step" data-h="1" aria-label="Später">${ico("plus")}</button></div>`:""}`;
+function bindPush(after){on("[data-k]",async e=>{A=await call("savePush",{...A.push,[e.dataset.k]:e.getAttribute("aria-checked")!=="true"});after()});on("[data-h]",async e=>{A=await call("savePush",{...A.push,hour:A.push.hour+ +e.dataset.h});after()})}
+function wizPush(){
+  wizard(`<h1>Weißt du Bescheid, bevor du losfährst?</h1><p>Gong meldet sich nur, wenn sich wirklich etwas ändert.</p>
+  <div class="card row" style="margin:18px 0"><span class="tile" style="background:var(--accent);color:var(--on)">${ico("bell.fill")}</span><div class="grow"><div class="b">Morgen: 1 Änderung</div><div class="small">08:00 Mathe entfällt</div></div></div>${pushHTML()}`,`<button class="cta" id="ok">${A.push.changes||A.push.evening?"Mitteilungen erlauben":"Weiter ohne Mitteilungen"}</button>`,"subjects");
+  bindPush(wizPush);on("#ok",async()=>{if(A.push.changes||A.push.evening)await call("testPush");go("widget")});
+}
+
+/* ---------- Widget-Galerie ---------- */
+const SIZES={small:"Klein",medium:"Mittel",large:"Groß"};
+const galleryHTML=use=>`<div class="seg" role="group" aria-label="Größe">${Object.entries(SIZES).map(([k,v])=>`<button data-f="${k}" aria-pressed="${k===pick.family}">${v}</button>`).join("")}</div><div class="car" id="car"></div>${use?`<button class="cta" id="use" style="margin-top:10px"></button>`:""}
+  <h2 style="margin-top:${use?24:14}px">Design</h2><div class="sws">${Object.entries(A.names.themes).map(([k,[n,a,b]])=>`<button class="swatch" data-t="${k}" aria-pressed="${k===pick.theme}"><i style="${k==="auto"?`background:linear-gradient(115deg,${a} 50%,${b} 50%)`:grad(a,b)}"></i>${n}</button>`).join("")}</div>`;
+function fit(root){$$(".t",root).forEach(t=>{const f=t.closest(".fix,.widget"),lim=()=>{const r=f.getBoundingClientRect(),z=r.width/f.offsetWidth||1;return t.getBoundingClientRect().right>r.right-parseFloat(getComputedStyle(f).paddingRight)*z+.5||f.scrollWidth>f.clientWidth+.5};const s0=parseFloat(t.style.fontSize),min=s0*t.dataset.m;let s=s0;while(s>min&&lim())t.style.fontSize=(s=Math.max(min,s*.96))+"px"})}
+async function drawCar(keep){
+  const list=await call("gallery",{family:pick.family,theme:pick.theme,dark:isDark()}),car=$("#car");if(!car)return;
+  const room=Math.min(innerWidth-56,420),z=pick.family==="small"?1.12:Math.min(1.08,room/list[0].w),x=car.scrollLeft;
+  car.innerHTML=list.map(p=>`<figure data-v="${p.view}" aria-current="${p.view===pick.view}"><div class="shot" style="width:${p.w*z}px;height:${p.h*z}px;border-radius:${24*z}px"><div style="transform:scale(${z});transform-origin:0 0;width:${p.w}px">${p.html}</div></div><figcaption>${A.names.views[p.view]}</figcaption></figure>`).join("");
+  fit(car);
+  const cur=$(`[data-v=${pick.view}]`,car);if(keep)car.scrollLeft=x;else if(cur)car.scrollLeft=cur.offsetLeft-(car.clientWidth-cur.offsetWidth)/2;
+  let w=0;car.onscroll=()=>{cancelAnimationFrame(w);w=requestAnimationFrame(()=>{const m=car.scrollLeft+car.clientWidth/2;let b=null,d=1e9;$$("figure",car).forEach(f=>{const k=Math.abs(f.offsetLeft+f.offsetWidth/2-m);if(k<d){d=k;b=f}});
+    const end=car.scrollLeft+car.clientWidth>=car.scrollWidth-4,start=car.scrollLeft<=4,all=$$("figure",car);if(end)b=all[all.length-1];else if(start)b=all[0];select(b)})};
+  $$("figure",car).forEach(f=>f.onclick=()=>{f.scrollIntoView({behavior:"smooth",inline:"center",block:"nearest"});select(f)});
+  function select(f){if(!f||f.dataset.v===pick.view)return;pick.view=f.dataset.v;$$("figure",car).forEach(g=>g.setAttribute("aria-current",g===f));refreshPick()}
+  refreshPick();
+}
+function refreshPick(){const s=A.views[pick.family],same=s.view===pick.view&&s.theme===pick.theme,b=$("#use");if(b){b.textContent=same?`Aktiv für ${SIZES[pick.family]}`:`${A.names.views[pick.view]} für ${SIZES[pick.family]} verwenden`;b.disabled=same}else if(!same){clearTimeout(timer);const{family,view,theme}=pick;s.view=view;s.theme=theme;timer=setTimeout(async()=>{A=await call("saveView",{family,view,theme})},250)}const c=$("#param");if(c)c.textContent=pick.view+(pick.theme==="auto"?"":" "+pick.theme)}
+function bindGallery(){
+  on("[data-f]",async e=>{if(!$("#use")&&timer){clearTimeout(timer);A=await call("saveView",{family:pick.family,view:pick.view,theme:pick.theme})}pick.family=e.dataset.f;Object.assign(pick,A.views[pick.family]);$$("[data-f]").forEach(b=>b.setAttribute("aria-pressed",b===e));$$("[data-t]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===pick.theme));drawCar()});
+  on("[data-t]",e=>{pick.theme=e.dataset.t;$$("[data-t]").forEach(b=>b.setAttribute("aria-pressed",b===e));drawCar(true)});
+  on("#use",async()=>{A=await call("saveView",{family:pick.family,view:pick.view,theme:pick.theme});refreshPick();toast(`Gespeichert für ${SIZES[pick.family]}`)});
+  drawCar();
+}
+const HOWTO=`<ol><li><span>Halte deinen Home-Bildschirm gedrückt, tippe oben auf „Bearbeiten“ und dann auf „Widget hinzufügen“.</span></li><li><span>Such nach Scriptable und wähle eine Größe.</span></li><li><span>Halte das neue Widget gedrückt, tippe auf „Widget bearbeiten“ und wähle bei Script „Gong“.</span></li></ol>`;
+function wizWidget(){
+  Object.assign(pick,A.views[pick.family]);
+  wizard(`<h1>Such dir deinen Look aus</h1><p>Wisch durch die Ansichten. Jede Größe kann anders aussehen.</p>${galleryHTML()}`,`<button class="cta" id="ok">Weiter</button>`,"push");
+  bindGallery();on("#ok",async()=>{A=await call("saveView",{family:pick.family,view:pick.view,theme:pick.theme});go("done")});
+}
+function done(){wizard(`<div class="logo ringing" style="margin-top:12px">${ico("bell.fill")}</div><h1>Fast geschafft</h1><p>Jetzt noch das Widget auf den Home-Bildschirm legen:</p><div class="card" style="margin-top:16px">${HOWTO}</div>`,`<button class="cta" id="ok">Zu meinem Stundenplan</button>`,"widget");on("#ok",async()=>{A=await call("finish");tab="plan";home()})}
+
+/* ---------- App ---------- */
+const TABS={plan:["Plan","calendar"],widgets:["Widgets","square.grid.2x2.fill"],subjects:["Fächer","book.fill"],more:["Mehr","gearshape.fill"]};
+function home(){
+  step="";clearTimeout(timer);
+  app.innerHTML=`<main></main><nav aria-label="Bereiche">${Object.entries(TABS).map(([k,[n,i]])=>`<button data-tab="${k}" ${k===tab?'aria-current="page"':""}>${ico(i)}${n}</button>`).join("")}</nav>`;
+  on("[data-tab]",e=>{tab=e.dataset.tab;$(".toast")?.remove();home()});
+  ({plan,widgets,subjects,more})[tab]();
+}
+const kindOf=d=>d.list.some(p=>p.kind==="cancel")?"c":d.list.some(p=>p.kind==="exam")?"x":d.list.some(p=>p.tag)?"m":"";
+function plan(){
+  if(!A.days.some(d=>d.d===day))day=A.day;
+  const d=A.days.find(x=>x.d===day)||A.days[0],m=$("main"),min=t=>+t.slice(0,2)*60+ +t.slice(3);
+  if(!d){m.innerHTML=`<div class="empty">${ico("calendar")}<h1 style="font-size:26px">Noch kein Plan</h1><p>Sobald deine Schule Stunden einträgt, stehen sie hier.</p></div>`;return}
+  let prev=0;const held=d.list.filter(p=>p.kind!=="cancel"),span=held.length?`${held[0].s} bis ${held.map(p=>p.e).sort().pop()}`:"";const rows=d.list.map((p,i)=>{const off=p.kind==="cancel",gap=prev&&!off?min(p.s)-prev:0;if(!off)prev=Math.max(prev,min(p.e));
+    return (gap>=40?`<div class="gaprow">${gap>=60?Math.floor(gap/60)+" Std. ":""}${gap%60?gap%60+" Min. ":""}frei</div>`:"")+`<div class="les in ${p.past?"past":""} ${off?"off":""} ${p.run>=0?"run":""} ${p.dark?"dk":""}" style="--a:${p.c1};--b:${p.c2};animation-delay:${i*35}ms"><time>${p.s}<small>${p.e}</small></time><div class="card"><div class="row"><span class="tile" style="${off?"background:var(--redsoft);color:var(--red)":grad(p.c1,p.c2)+(p.dark?";color:#2B1D00":"")}">${ico(off?"xmark":p.icon)}</span><div class="grow"><div class="b cut name" style="font-size:17px">${esc(p.name)}</div><div class="small cut">${esc([p.room,p.teacher].filter(Boolean).join(" · "))}</div></div>${p.tag?`<span class="tag k-${p.kind}">${p.tag}</span>`:""}</div>${p.text?`<div class="small" style="margin-top:8px">${esc(p.text)}</div>`:""}${p.run>=0?`<div class="pbar"><i style="width:${p.run*100}%"></i></div><div class="small" style="margin-top:6px">noch ${p.left} Min.</div>`:""}</div></div>`}).join("");
+  m.innerHTML=`<div class="row"><div class="grow"><h1>${esc(d.title)}</h1><p>${esc(d.d===A.today&&A.facts?A.facts:[span,d.full.split(" · ")[d.title===d.full.split(" · ")[0]?1:0]].filter(Boolean).join(" · "))}</p></div><button class="step" id="re" aria-label="Aktualisieren" style="width:46px;height:46px;background:var(--card)">${ico("arrow.clockwise")}</button></div>
+  <div class="days">${A.days.map((x,i)=>`<button class="day tap ${kindOf(x)} ${i&&x.label==="Mo"?"gap":""}" data-d="${x.d}" aria-pressed="${x.d===d.d}" aria-label="${esc(x.full)}"><small>${x.label}</small><strong>${x.n}</strong></button>`).join("")}</div>
+  ${A.update?`<button class="ban new tap" id="upd">${ico("sparkles")}<span class="grow" style="text-align:left">Gong ${esc(A.update.version)} ist da</span><span class="b" style="text-decoration:underline">Ansehen</span></button>`:""}
+  ${A.demo?`<div class="ban">${ico("sparkles")}<span class="grow">Das sind Beispieldaten.</span><button class="b" id="real" style="text-decoration:underline">Anmelden</button></div>`:""}${A.exam?`<div class="ban">${ico("pencil.and.list.clipboard")}<span>${esc(A.exam)}</span></div>`:""}
+  ${rows||`<div class="empty in">${ico(d.holiday?"airplane":"checkmark.circle.fill")}<h1 style="font-size:26px">${esc(d.holiday||"Kein Unterricht")}</h1><p>${d.holiday?"Genieß die freie Zeit.":"Für diesen Tag steht nichts im Plan."}</p></div>`}
+  <p class="small" style="text-align:center;margin-top:18px">${A.stand?"Stand "+esc(A.stand):"Noch nicht geladen"}</p>`;
+  const cur=$(".day[aria-pressed=true]"),strip=$(".days");if(cur)strip.scrollLeft=cur.offsetLeft-strip.clientWidth/2+26;
+  on("[data-d]",e=>{const x=strip.scrollLeft;day=+e.dataset.d;plan();const t=$(".days"),c=$(".day[aria-pressed=true]");t.scrollLeft=Math.max(Math.min(x,c.offsetLeft-20),c.offsetLeft+72-t.clientWidth)});
+  on("#real",()=>go("school"));on("#upd",updateSheet);
+  on("#re",async e=>{e.firstChild.style.animation="spin 1s linear infinite";const r=await call("refresh");A=r;if(tab==="plan"&&!step)plan();toast(r.error||"Aktualisiert")});
+}
+function widgets(){
+  Object.assign(pick,A.views[pick.family]);
+  $("main").innerHTML=`<h1>Widgets</h1>${galleryHTML(true)}
+  <h2>Hinzufügen</h2><div class="card">${HOWTO}</div><h2>Mehrere Ansichten gleichzeitig</h2><div class="card"><p>Schreib bei „Widget bearbeiten“ ins Feld Parameter, was genau dieses Widget zeigen soll. Für deine Auswahl:</p><p style="margin-top:10px"><code id="param"></code></p></div>`;
+  bindGallery();
+}
+function subjects(){
+  $("main").innerHTML=`<h1>Fächer</h1><p>Tippe auf ein Fach für Name, Farbe und Symbol.</p><div class="list">${A.subjects.map(subjectRow).join("")}</div>${A.teachers.length?`<h2>Lehrkräfte</h2><p>Gib den Kürzeln Namen, dann stehen sie auch in den Widgets.</p><div class="list">${A.teachers.map(t=>`<label class="field" style="margin:0"><span class="b" style="width:52px">${esc(t.code)}</span><input data-p="${esc(t.code)}" value="${esc(t.name)}" placeholder="Name" maxlength="24" aria-label="Name für ${esc(t.code)}"></label>`).join("")}</div>`:""}`;
+  const again=()=>{const y=$("main").scrollTop;subjects();$("main").scrollTop=y};bindSubjects(again);
+  on("[data-p]",async e=>{A=await call("saveTeacher",{code:e.dataset.p,name:e.value.trim()})},"change");
+}
+function more(){
+  $("main").innerHTML=`<h1>Mehr</h1><h2>Konto</h2><div class="card row"><span class="tile" style="${grad(...A.palette[6])}">${ico("building.2.fill")}</span><div class="grow"><div class="b cut">${A.demo?"Beispieldaten":esc(A.school?.name)}</div><div class="small cut">${A.demo?"Kein Konto verbunden":esc(A.user)}</div></div><button class="b" id="re" style="padding:10px">${A.demo?"Anmelden":"Ändern"}</button></div>
+  <h2>Mitteilungen</h2><div id="ph">${pushHTML()}</div><button class="cta ghost" id="test">${ico("bell.fill")} Test-Mitteilung schicken</button>
+  <h2>Pünktlich am Morgen</h2><div class="card"><p>iOS entscheidet selbst, wann Widgets neu laden. Mit einer Automation prüft Gong den Plan zu einer festen Zeit:</p><ol style="margin-top:8px"><li><span>Öffne die App Kurzbefehle und tippe auf „Automation“.</span></li><li><span>Wähle „Tageszeit“, zum Beispiel 6:30, und „Sofort ausführen“.</span></li><li><span>Füge „Run Script“ von Scriptable hinzu, wähle Gong und trage als Parameter <code>check</code> ein.</span></li></ol></div>
+  <h2>Updates</h2><div class="card row"><span class="tile" style="background:var(--accent);color:var(--on)">${ico("bell.fill")}</span><div class="grow"><div class="b">Gong ${esc(A.version)}</div><div class="small">${A.update?`Version ${esc(A.update.version)} ist verfügbar`:"Du hast die neueste Version"}</div></div>${A.update?`<button class="b" id="upd" style="padding:10px">Ansehen</button>`:`<button class="step" id="look" aria-label="Nach Updates suchen" style="background:var(--soft)">${ico("arrow.clockwise")}</button>`}</div>
+  ${toggle("updates","Automatisch nachsehen","Fragt höchstens zweimal am Tag bei GitHub nach",A.updates).replace('data-k="updates"','data-u="1"')}
+  <h2>Datenschutz</h2><div class="card"><p>Gong hat keinen Server. Dein Login liegt im Schlüsselbund, dein Plan nur auf diesem iPhone. Dein Plan und dein Login gehen ausschließlich an WebUntis. Für Updates fragt Gong bei GitHub nach der neuesten Versionsnummer, ohne Daten von dir mitzuschicken.</p></div>
+  <div class="list"><button class="item tap" id="bug">${ico("questionmark.circle.fill")}<span class="grow b">Problem melden</span>${ico("chevron.right")}</button><button class="item tap" id="gh">${ico("star.fill")}<span class="grow b">Gong auf GitHub</span>${ico("chevron.right")}</button></div>
+  <button class="cta ghost danger" id="out" style="margin-top:18px">${ico("trash.fill")} ${A.demo?"Beispieldaten löschen":"Abmelden und alles löschen"}</button><p class="small" style="text-align:center;margin-top:10px">Gong ${esc(A.version)}. Inoffiziell, nicht mit der Untis GmbH verbunden.</p>`;
+  const again=()=>{const y=$("main").scrollTop;more();$("main").scrollTop=y};bindPush(again);
+  on("#upd",updateSheet);on("#bug",()=>call("open",{what:"issue"}));on("#gh",()=>call("open",{what:"home"}));
+  on("[data-u]",async e=>{A=await call("saveUpdates",{on:e.getAttribute("aria-checked")!=="true"});again()});
+  on("#look",async e=>{e.firstChild.style.animation="spin 1s linear infinite";const r=await call("checkUpdate",{force:true});A=r;if(tab==="more"&&!step)again();toast(r.error||(A.update?`Gong ${A.update.version} ist verfügbar`:"Du hast die neueste Version"))});
+  on("#test",async()=>{await call("testPush");toast("Mitteilung ist unterwegs")});
+  on("#re",()=>{if(A.demo||!A.school)return go("school");pick.school=A.school;pick.user=A.user;go("login")});
+  on("#out",()=>sheet(`<h1 style="font-size:26px">Wirklich alles löschen?</h1><p>Login, Fächer, Designs und der gespeicherte Plan werden von diesem iPhone entfernt.</p><button class="cta" id="yes" style="margin-top:18px;background:var(--red);color:var(--bg)">Alles löschen</button><button class="cta ghost" id="no">Abbrechen</button>`,()=>{on("#no",closeSheet);on("#yes",async()=>{A=await call("logout");closeSheet();go("welcome")})}));
+}
+
+function updateSheet(){
+  const u=A.update;if(!u)return;
+  sheet(`<div class="logo">${ico("sparkles")}</div><h1 style="font-size:26px">Gong ${esc(u.version)}</h1><p>Du hast ${esc(A.version)}. Deine Einstellungen und dein Login bleiben erhalten.</p>
+  ${u.notes.length?`<ul class="notes">${u.notes.map(n=>`<li>${esc(n)}</li>`).join("")}</ul>`:""}<div id="ue"></div>
+  <button class="cta" id="go" style="margin-top:18px">Jetzt installieren</button><button class="cta ghost" id="log">Alle Änderungen ansehen</button>`,()=>{
+    on("#log",()=>call("open",{what:"changes"}));
+    on("#go",async e=>{e.disabled=true;e.textContent="Lädt …";const r=await call("install");
+      if(r.error){e.disabled=false;e.textContent="Noch mal versuchen";return $("#ue").innerHTML=`<div class="err">${esc(r.error)}</div>`}
+      sheet(`<div class="logo ringing">${ico("checkmark")}</div><h1 style="font-size:26px">Installiert</h1><p>Schließ Gong und öffne es neu, dann läuft Version ${esc(r.installed)}. Deine Widgets nehmen sie beim nächsten Laden von selbst.</p><button class="cta" id="ok" style="margin-top:18px">OK</button>`,()=>on("#ok",closeSheet),true)})});
+}
+function sheet(html,bind,still){$(".veil")?.remove();const v=document.createElement("div");v.className="veil";v.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" ${still?'style="animation:none"':""}>${html}</div>`;if(still)v.style.animation="none";v.onclick=e=>e.target===v&&closeSheet();document.body.append(v);bind()}
+const closeSheet=()=>$(".veil")?.remove();
+document.head.insertAdjacentHTML("beforeend","<style>@keyframes spin{to{transform:rotate(360deg)}}</style>");
+matchMedia("(prefers-color-scheme:dark)").addEventListener("change",()=>$("#car")&&drawCar(true));
+
+// Der Anfangszustand wird vom Script eingesetzt, damit die Seite beim Einblenden nicht warten muss
+const START=/*START*/null;
+addEventListener("pointerdown",()=>{const m=JSON.stringify({t:"touched"});if(waiter){const w=waiter;waiter=null;w(m)}else queue.push(m)},{once:true});
+(async()=>{A=START||await call("state");
+  if(!A.ready)return go("welcome");
+  home();
+  if(A.blocked){pick.school=A.school;pick.user=A.user;step="login";return login("WebUntis hat die Anmeldung abgelehnt. Hast du dein Passwort geändert?")}
+  await new Promise(r=>setTimeout(r,1500));
+  const r=await call("refresh");if(!r.error){A=r;if(tab==="plan"&&!step&&!$(".veil"))plan()}else toast(r.error);
+  const u=await call("checkUpdate",{force:false});if(u.update&&!A.update){A=u;if(!step&&!$(".veil"))home()}})();
+</script></body></html>
