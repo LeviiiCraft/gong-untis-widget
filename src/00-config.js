@@ -7,7 +7,7 @@
 // Copyright (C) 2026 LeviiiCraft. Freie Software unter der GNU GPL, Version 3 oder neuer:
 // https://github.com/LeviiiCraft/gong-untis-widget/blob/main/LICENSE
 
-const VERSION = "1.3.2";
+const VERSION = "1.3.3";
 const REPO = "LeviiiCraft/gong-untis-widget";
 
 // Farben für Fächer: [hell, dunkel, dunkle Schrift]

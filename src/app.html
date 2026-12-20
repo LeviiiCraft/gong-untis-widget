@@ -262,9 +262,9 @@ function siriPage(){
 }
 
 /* ---------- Widget-Galerie ---------- */
-const SIZES={small:"Klein",medium:"Mittel",large:"Groß"};
+const SIZES={small:"Klein",medium:"Mittel",large:"Groß"},ALL={small:"alle kleinen Widgets",medium:"alle mittleren Widgets",large:"alle großen Widgets"};
 const swatch=(k,[n,a,b])=>`<button class="swatch" data-t="${k}" aria-pressed="${k===pick.theme}"><i style="${k==="auto"?`background:linear-gradient(115deg,${a} 50%,${b} 50%)`:k==="glas"?"background:linear-gradient(135deg,rgba(255,255,255,.55),rgba(255,255,255,.12)),linear-gradient(160deg,#6C8CF5,#B46BD8 60%,#F08A6A)":grad(a,b)}"></i>${esc(n)}</button>`;
-const galleryHTML=use=>`<div class="seg" role="group" aria-label="${t("Größe")}">${Object.entries(SIZES).map(([k,v])=>`<button data-f="${k}" aria-pressed="${k===pick.family}">${t(v)}</button>`).join("")}</div><div class="car" id="car"></div>${use?`<button class="cta" id="use" style="margin-top:10px"></button>`:""}
+const galleryHTML=use=>`<div class="seg" role="group" aria-label="${t("Größe")}">${Object.entries(SIZES).map(([k,v])=>`<button data-f="${k}" aria-pressed="${k===pick.family}">${t(v)}</button>`).join("")}</div><div class="car" id="car"></div>${use?`<button class="cta" id="use" style="margin-top:10px"></button><p class="small" style="margin-top:8px;text-align:center">${t("Gilt für jedes Widget dieser Größe, bei dem das Feld Parameter leer ist.")}</p>`:""}
   <h2 style="margin-top:${use?24:14}px">${t("Design")}</h2><div class="sws">${Object.entries(A.names.themes).map(([k,v])=>swatch(k,v)).join("")}</div><div id="themeinfo"></div>`;
 function themeInfo(){
   const box=$("#themeinfo");if(!box)return;
@@ -287,11 +287,11 @@ async function drawCar(keep){
   function select(f){if(!f||f.dataset.v===pick.view)return;pick.view=f.dataset.v;$$("figure",car).forEach(g=>g.setAttribute("aria-current",g===f));refreshPick()}
   refreshPick();
 }
-function refreshPick(){const s=A.views[pick.family],same=s.view===pick.view&&s.theme===pick.theme,b=$("#use"),size=t(SIZES[pick.family]);if(b){b.textContent=same?t("Aktiv für {s}",{s:size}):t("{v} für {s} verwenden",{v:A.names.views[pick.view],s:size});b.disabled=same}else if(!same){clearTimeout(timer);const{family,view,theme}=pick;s.view=view;s.theme=theme;timer=setTimeout(async()=>{A=await call("saveView",{family,view,theme})},250)}const c=$("#param");if(c)c.textContent=pick.view+(pick.theme==="auto"?"":" "+pick.theme)}
+function refreshPick(){const s=A.views[pick.family],same=s.view===pick.view&&s.theme===pick.theme,b=$("#use"),size=t(SIZES[pick.family]);if(b){b.textContent=same?t("Gilt für {s}",{s:t(ALL[pick.family])}):t("Für {s} übernehmen",{s:t(ALL[pick.family])});b.disabled=same}else if(!same){clearTimeout(timer);const{family,view,theme}=pick;s.view=view;s.theme=theme;timer=setTimeout(async()=>{A=await call("saveView",{family,view,theme})},250)}const c=$("#param");if(c)c.textContent=pick.view+(pick.theme==="auto"?"":" "+pick.theme)}
 function bindGallery(){
   on("[data-f]",async e=>{if(!$("#use")&&timer){clearTimeout(timer);A=await call("saveView",{family:pick.family,view:pick.view,theme:pick.theme})}pick.family=e.dataset.f;Object.assign(pick,A.views[pick.family]);$$("[data-f]").forEach(b=>b.setAttribute("aria-pressed",b===e));$$("[data-t]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===pick.theme));themeInfo();drawCar()});
   on("[data-t]",e=>{pick.theme=e.dataset.t;$$("[data-t]").forEach(b=>b.setAttribute("aria-pressed",b===e));themeInfo();drawCar(true)});
-  on("#use",async()=>{A=await call("saveView",{family:pick.family,view:pick.view,theme:pick.theme});refreshPick();toast(t("Gespeichert für {s}",{s:t(SIZES[pick.family])}))});
+  on("#use",async()=>{A=await call("saveView",{family:pick.family,view:pick.view,theme:pick.theme});refreshPick();toast(t("Gespeichert für {s}",{s:t(ALL[pick.family])}))});
   themeInfo();drawCar();
 }
 const HOWTO=()=>`<ol><li><span>${t("Halte deinen Home-Bildschirm gedrückt, tippe oben auf „Bearbeiten“ und dann auf „Widget hinzufügen“.")}</span></li><li><span>${t("Such nach Scriptable und wähle eine Größe.")}</span></li><li><span>${t("Halte das neue Widget gedrückt, tippe auf „Widget bearbeiten“ und wähle bei Script „Gong“.")}</span></li></ol>`;
@@ -360,10 +360,14 @@ function widgets(){
   $("main").innerHTML=`<h1>Widgets</h1>${galleryHTML(true)}
   <h2>${t("Was die Widgets zeigen")}</h2><div class="group">${toggle("room",t("Raum"),"",L.room,"data-l")}${toggle("teacher",t("Lehrkraft"),"",L.teacher,"data-l")}${toggle("past",t("Vergangene Stunden"),t("In der Tagesansicht"),L.past,"data-l")}
   <div class="row"><div class="grow b">${t("Samstag in der Woche")}</div></div></div><div class="seg" style="margin-top:8px" role="group" aria-label="${t("Samstag in der Woche")}">${[["auto","Automatisch"],["on","Immer"],["off","Nie"]].map(([k,v])=>`<button data-sat="${k}" aria-pressed="${k===L.saturday}">${t(v)}</button>`).join("")}</div>
-  <h2>${t("Hinzufügen")}</h2><div class="card">${HOWTO()}</div><h2>${t("Mehrere Ansichten gleichzeitig")}</h2><div class="card"><p>${t("Schreib bei „Widget bearbeiten“ ins Feld Parameter, was genau dieses Widget zeigen soll. Für deine Auswahl:")}</p><p style="margin-top:10px"><code id="param"></code></p></div>`;
+  <h2>${t("Hinzufügen")}</h2><div class="card">${HOWTO()}</div><h2>${t("Ein Widget soll etwas anderes zeigen?")}</h2><div class="card"><p>${t("Zum Beispiel ein großes Widget mit der Woche und ein zweites großes mit den Klausuren. Dafür gibt es das Feld Parameter:")}</p>
+  <ol style="margin-top:8px"><li><span>${t("Wähl oben Ansicht und Design aus. Übernehmen musst du dafür nichts.")}</span></li><li><span>${t("Halte das Widget auf dem Home-Bildschirm gedrückt und tippe auf „Widget bearbeiten“.")}</span></li><li><span>${t("Tippe ins Feld „Parameter“ und füge diesen Text ein:")}</span></li></ol>
+  <div class="row" style="margin-top:10px"><code id="param" class="grow"></code><button class="b" id="cp" style="padding:10px">${t("Kopieren")}</button></div>
+  <p class="small" style="margin-top:10px">${t("Ein Widget mit Parameter ignoriert die Auswahl oben. Löschst du den Text wieder, folgt es ihr.")}</p></div>`;
   const saveLook=async x=>{A=await call("saveLook",{...A.look,...x});const y=$("main").scrollTop;widgets();$("main").scrollTop=y};
   on("[data-l]",e=>saveLook({[e.dataset.l]:e.getAttribute("aria-checked")!=="true"}));
   on("[data-sat]",e=>saveLook({saturday:e.dataset.sat}));
+  on("#cp",async()=>{const c=$("#param").textContent;await call("copy",{text:c});toast(t("„{c}“ kopiert",{c}))});
   bindGallery();
 }
 function subjects(){

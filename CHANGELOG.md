@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.3.3
+
+- Widgets-Tab genauer beschriftet: Der Knopf sagt jetzt, für welche Widgets die Auswahl gilt, und eine Schritt-für-Schritt-Anleitung erklärt das Feld Parameter, mit Knopf zum Kopieren.
+
 ## 1.3.2
 
 - Gong steht jetzt unter der GPL-3.0 statt MIT: Du darfst Gong benutzen, ändern und weitergeben, geänderte Fassungen aber nur wieder offen.

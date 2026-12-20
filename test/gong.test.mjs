@@ -35,6 +35,8 @@ test("Parameter und gespeicherte Auswahl", async () => {
   const r = await d.run({ extra: `await ACTIONS.saveView({ family: "small", view: "countdown", theme: "wald" });
     return [chosen("small", ""), chosen("small", "Klausuren ozean"), chosen("large", "quatsch")];` });
   assert.deepEqual(r, [{ view: "countdown", theme: "wald" }, { view: "klausur", theme: "ozean" }, { view: "woche", theme: "auto" }]);
+  await d.run({ extra: `await ACTIONS.copy({ text: "woche ozean" }); await ACTIONS.copy({ text: "https://boese.de" }); await ACTIONS.copy({ text: "tag" });` });
+  assert.deepEqual(d.log.copied, ["woche ozean", "tag"]);
 });
 
 test("Fächer werden aus Kürzeln erkannt", async () => {
