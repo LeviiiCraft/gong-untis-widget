@@ -143,6 +143,12 @@ const ACTIONS = {
     const view = buildView(new Date());
     return Object.keys(VIEWS).map(v => ({ view: v, ...previewHTML(view, family, { view: v, theme }, dark) }));
   },
+  // Nur Parameter aus Ansicht und Design, die Seite kann nichts anderes in die Zwischenablage legen
+  async copy({ text }) {
+    const [v, th, more] = String(text || "").split(" ");
+    if (VIEWS[v] && (!th || THEMES[th]) && !more) Pasteboard.copyString(text);
+    return {};
+  },
   async saveView({ family, view, theme }) { S.views[family] = { view, theme }; saveSettings(); return appState(); },
   async saveSubject({ code, name, short, color, icon }) {
     if (!name) delete S.subjects[code];
