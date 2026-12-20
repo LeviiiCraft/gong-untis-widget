@@ -24,6 +24,7 @@ export function device({ now, files = {}, keys = {}, server = null, width = 393,
     kids = [];
     addStack() { const s = new Stack(); this.kids.push(s); return s; }
     addText(text) { if (typeof text !== "string") throw new Error("addText braucht Text"); const t = { text, centerAlignText() {} }; this.kids.push(t); return t; }
+    addDate(date) { if (!(date instanceof Date) || isNaN(date)) throw new Error("addDate braucht ein Datum"); const t = { text: "timer " + date.toISOString(), date, applyTimerStyle() { t.timer = true; }, centerAlignText() {} }; this.kids.push(t); return t; }
     addImage(image) { const i = { image }; this.kids.push(i); return i; }
     addSpacer() {} layoutVertically() {} centerAlignContent() {}
     setPadding(...p) { if (p.length !== 4 || p.some(x => typeof x !== "number")) throw new Error("Padding " + p); }

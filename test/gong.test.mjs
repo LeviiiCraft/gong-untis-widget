@@ -346,3 +346,16 @@ test("Siri wartet höchstens kurz auf WebUntis und lädt nur das Nötigste", asy
   await d.run({ shortcut: "naechste" });
   assert.match(d.log.output.at(-1), /Das ist der Stand von heute, 10:05 Uhr\.$/);
 });
+
+test("Countdown läuft live: vor der Schule, im Unterricht, abends und am Wochenende", async () => {
+  const goal = async now => {
+    const d = await demo(now);
+    const r = await d.run({ extra: `const v = buildView(new Date()), g = countdownGoal(v);
+      return { label: g.label, note: g.note, live: g.live, timer: createWidget(v, "small", { view: "countdown", theme: "auto" }).texts.some(t => t.startsWith("timer ")) };` });
+    return r;
+  };
+  assert.deepEqual(await goal("2026-12-17T06:00"), { label: "bis Beginn", note: "08:00", live: true, timer: true });
+  assert.deepEqual(await goal("2026-12-17T10:05"), { label: "bis Schluss", note: "15:30", live: true, timer: true });
+  assert.deepEqual(await goal("2026-12-17T18:00"), { label: "bis morgen", note: "08:00", live: true, timer: true });
+  assert.deepEqual(await goal("2026-12-19T12:00"), { label: "bis Montag", note: "09:50", live: true, timer: true });
+});

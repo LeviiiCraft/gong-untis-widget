@@ -1,5 +1,10 @@
 # Änderungen
 
+## 1.4.0
+
+- Countdown zählt jetzt wirklich sekundengenau herunter, auch vor der Schule, in Freistunden (bis zur nächsten Stunde), abends und übers Wochenende. In den Ferien stehen die Tage bis zum ersten Schultag, und der Ring füllt sich.
+- Wochenansicht klein neu: eine Zeile pro Tag mit Stunden als Balken, Fachkürzeln, Ausfällen und Schulschluss. Vorher waren es unbeschriftete Kästchen.
+
 ## 1.3.3
 
 - Widgets-Tab genauer beschriftet: Der Knopf sagt jetzt, für welche Widgets die Auswahl gilt, und eine Schritt-für-Schritt-Anleitung erklärt das Feld Parameter, mit Knopf zum Kopieren.
