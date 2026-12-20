@@ -241,6 +241,50 @@ function weekGrid(parent, view, width, height) {
     c.addSpacer();
   });
 }
+// Kleine Woche: eine Zeile pro Tag. Jede Stunde steht als Balken an ihrer Uhrzeit, rechts daneben, wann Schluss ist
+function weekStrip(parent, view, width, height) {
+  const week = weekDays(view), n = week.length, g = n > 5 ? 3 : 4, rh = Math.floor((height - (n - 1) * g) / n), lw = 22, ew = 30, bw = width - lw - ew - 8;
+  const all = week.flatMap(d => planDay(d).filter(p => mins(p.e) - mins(p.s) <= 600));
+  const from = all.length ? Math.min(...all.map(p => mins(p.s))) : 480, to = all.length ? Math.max(...all.map(p => mins(p.e))) : 960;
+  const x = m => Math.round(Math.max(0, Math.min(1, (m - from) / (to - from || 1))) * bw);
+  week.forEach((d, i) => {
+    if (i) parent.addSpacer(g);
+    const today = d === view.today, list = planDay(d), held = active(list), row = stack(parent, { w: width, h: rh });
+    const day = stack(row, { w: lw, h: rh, radius: 6, bg: today ? T.text : null });
+    day.addSpacer();
+    txt(day, DAYS[weekday(d)], F.bold(10.5), today ? T.badge : T.dim, 0.7);
+    day.addSpacer();
+    row.addSpacer(4);
+    const track = stack(row, { w: bw, h: rh, radius: 5, bg: T.faint });
+    if (!list.length) {
+      track.addSpacer();
+      txt(track, holidayOn(d) ? tr("Ferien") : tr("frei"), F.med(9.5), T.dim, 0.7);
+      track.addSpacer();
+    } else {
+      let pos = 0;
+      // Parallele Stunden: die erste zählt, Ausfälle treten hinter stattfindende Stunden zurück
+      for (const p of [...list].sort((a, b) => a.s - b.s || (a.kind === "cancel") - (b.kind === "cancel"))) {
+        const x0 = Math.max(pos, x(mins(p.s))), x1 = x(mins(p.e)), w = x1 - x0 - (x1 < bw ? 1 : 0);
+        if (w < 3) continue;
+        if (x0 > pos) track.addSpacer(x0 - pos);
+        const off = p.kind === "cancel", past = d < view.today || (today && p.e <= view.t);
+        const b = stack(track, { w, h: rh, radius: 4, ...(off ? { bg: T.redSoft } : { grad: fill(p) }) });
+        if (runs(view, d, p)) border(b, 1.5, T.text);
+        else if (p.kind === "exam") border(b, 1.5, T.gold);
+        b.addSpacer();
+        if (off && w >= 9) icon(b, "xmark", 7, T.red);
+        else if (!past && w >= 16) txt(b, subject(p).short.slice(0, w >= 26 ? 3 : 2), F.bold(8.5), inkOf(p)(), 0.7);
+        b.addSpacer();
+        pos = x0 + w;
+      }
+      track.addSpacer();
+    }
+    row.addSpacer(4);
+    const end = stack(row, { w: ew, h: rh });
+    end.addSpacer();
+    txt(end, held.length ? hm(Math.max(...held.map(p => p.e))) : "–", F.semi(9.5), today ? T.text : T.dim, 0.7);
+  });
+}
 // Kompakte Woche als Tabelle, kurze Stunden stehen nebeneinander
 function weekTable(parent, view, width, height, words) {
   const cols = weekDays(view).length, g = words ? 4 : 3, cw = Math.floor((width - (cols - 1) * g) / cols), head = words ? 17 : 14, { rows } = timeGrid(), n = rows.length;
@@ -289,8 +333,8 @@ function viewWeek(w, view, family) {
     txt(h, tr("KW {n}", { n: isoWeek(mon) }), F.heavy(14), T.text);
     h.addSpacer();
     if (gone) pill(h, `${gone}×`, T.red, T.redSoft, 10);
-    w.addSpacer(6);
-    weekTable(w, view, W - 2 * P, H - 2 * P - 26, false);
+    w.addSpacer(8);
+    weekStrip(w, view, W - 2 * P, H - 2 * P - 28);
   } else if (family === "medium") weekTable(w, view, W - 2 * P, H - 2 * P, true);
   else {
     const h = title(w, tr("KW {n}", { n: isoWeek(mon) }), LANG === "de" ? `${mon % 100}. bis ${fri % 100}. ${MONTHS[Math.floor(fri / 100) % 100 - 1]}` : `${MONTHS[Math.floor(mon / 100) % 100 - 1]} ${mon % 100} – ${fri % 100}`, view), foot = view.exam ? 30 : 0;
@@ -311,17 +355,39 @@ function viewWeek(w, view, family) {
 }
 
 // ----- Countdown -----
-function countdownFacts(view, family) {
-  const { today, t } = view, list = active(planDay(today)), out = [];
-  const first = list.length ? list[0].s : 0, last = list.length ? Math.max(...list.map(p => p.e)) : 0;
-  let main;
-  if (list.length && t < last) {
-    const started = t >= first, left = mins(started ? last : first) - mins(t);
-    main = { share: started ? (mins(t) - mins(first)) / (mins(last) - mins(first)) : 0, value: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`, unit: "", label: started ? tr("bis Schluss") : tr("bis Beginn"), note: hm(started ? last : first) };
-  } else {
-    const d = view.day, n = d ? dayDiff(today, d) : 0;
-    main = { share: 1, value: tr("Frei"), unit: "", label: d ? tr("bis {d}", { d: n === 1 ? tr("morgen") : dayName(d) }) : "", note: d ? hm(active(planDay(d))[0].s) : "" };
+// Ende des letzten Schultags vor d, damit der Ring auch in der freien Zeit voller wird
+function lastEnd(d) {
+  for (let i = 1; i <= 49; i++) {
+    const x = addDays(d, -i), l = active(planDay(x));
+    if (l.length) return toDate(x, Math.max(...l.map(p => p.e)));
   }
+  return null;
+}
+// Worauf der Countdown zählt: Schulschluss, in einer Freistunde die nächste Stunde,
+// vor der Schule der Beginn und in der freien Zeit (Nachmittag, Wochenende, Ferien) der nächste Schultag
+function countdownGoal(view) {
+  const { today, t, now } = view, list = active(planDay(today)), at = x => toDate(today, x);
+  // Unter drei Tagen (auch übers Wochenende) läuft ein Timer, darüber stehen die Tage
+  const goal = (to, from, label, note) => ({ to, label, note, live: to - now < 3 * 864e5, value: days(Math.floor((to - now) / 864e5)), share: from && to > from ? cl01((now - from) / (to - from)) : 0 });
+  if (list.length && t < Math.max(...list.map(p => p.e))) {
+    const first = list[0].s, last = Math.max(...list.map(p => p.e));
+    if (t < first) return goal(at(first), lastEnd(today), tr("bis Beginn"), hm(first));
+    if (!list.some(p => p.s <= t && p.e > t)) {
+      const next = list.find(p => p.s > t), before = Math.max(...list.filter(p => p.e <= t).map(p => p.e));
+      return goal(at(next.s), at(before), tr("bis {d}", { d: subject(next).short }), hm(next.s));
+    }
+    return goal(at(last), at(first), tr("bis Schluss"), hm(last));
+  }
+  const d = view.day;
+  if (!d) return null;
+  const n = dayDiff(today, d), start = active(planDay(d))[0].s;
+  const when = n === 1 ? tr("morgen") : n < 7 ? (LONG_NAMES[LANG] || LONG_NAMES.en)[0][weekday(d)] : shortDate(d);
+  return goal(toDate(d, start), lastEnd(d), tr("bis {d}", { d: when }), hm(start));
+}
+const cl01 = x => Math.max(0, Math.min(1, x));
+function countdownFacts(view, family) {
+  const { today } = view, out = [], g = countdownGoal(view);
+  const main = g || { share: 1, value: tr("Frei"), label: "", note: "" };
   const wd = weekday(today), hol = view.holiday;
   if (wd > 0 && wd < 6 && !(hol && hol.a <= addDays(today, 6 - wd))) out.push(["sun.max.fill", tr("Wochenende"), 6 - wd === 1 ? tr("morgen") : days(6 - wd), T.green, T.greenSoft]);
   if (hol) out.push(["airplane", family === "medium" ? tr("Ferien") : clip(hol.name, 20), hol.a <= today ? tr("bis {d}", { d: shortDate(hol.b) }) : dayDiff(today, hol.a) === 1 ? tr("morgen") : days(dayDiff(today, hol.a)), T.violet, T.violetSoft]);
@@ -336,7 +402,7 @@ function viewCountdown(w, view, family) {
   const draw = host => {
     const r = stack(host, { v: true, w: size, h: size, image: ring(size, big ? 17 : 12, main.share, "#FFD84A", "#FF7A3D", T.faint) });
     r.addSpacer();
-    centered(r, size, l => txt(l, main.value, F.heavy(big ? 42 : 27), T.text, 0.6));
+    centered(r, size, c => centered(c, size - (big ? 46 : 34), l => main.live ? timer(l, main.to, F.heavy(big ? 36 : 22), T.text) : txt(l, main.value, F.heavy(big ? 38 : 24), T.text, 0.6)));
     centered(r, size, l => { l.addSpacer(16); txt(l, main.label, F.semi(big ? 14 : 11), T.dim, 0.6); l.addSpacer(16); });
     if (main.note) centered(r, size, l => txt(l, main.note, F.semi(big ? 14 : 11), T.dim, 0.7));
     r.addSpacer();
@@ -485,6 +551,9 @@ function createWidget(view, family, choice) {
   // Nächster Stundenwechsel, spätestens nach 15 bzw. 45 Minuten. iOS entscheidet am Ende selbst
   const busy = view.now.getDay() % 6 !== 0 && view.t >= 600 && view.t < 1700, limit = view.now.getTime() + (busy ? 15 : 45) * 60e3;
   const turn = view.day === view.today ? view.open.flatMap(p => [p.s, p.e]).map(t => toDate(view.today, t).getTime() + 5e3).filter(t => t > view.now.getTime()) : [];
+  // Der Countdown zählt nach Ablauf sonst hoch: Pünktlich zum Ziel neu zeichnen
+  const goal = choice && choice.view === "countdown" && countdownGoal(view);
+  if (goal && goal.to > view.now) turn.push(goal.to.getTime() + 1e3);
   w.refreshAfterDate = new Date(Math.min(limit, ...turn));
   return w;
 }

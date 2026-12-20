@@ -69,6 +69,7 @@ class Box {
     this.kids.push(t);
     return t;
   }
+  addDate(date) { return this.addText(timeLeft(date - Date.now())); }
   addIcon(name, size, color) { this.kids.push({ html: () => `<i class="sf" style="width:${size}px;height:${size}px;background:${color.css};-webkit-mask-image:var(--${iconVar(name)});mask-image:var(--${iconVar(name)})"></i>` }); }
   layoutVertically() { this.v = true; }
   centerAlignContent() { this.center = true; }
@@ -90,6 +91,22 @@ const iconVar = name => "sf-" + name.replace(/\./g, "-");
 
 function txt(parent, str, f, color, scale = 0.75) {
   const x = parent.addText(String(str));
+  x.font = f;
+  x.textColor = color;
+  x.lineLimit = 1;
+  x.minimumScaleFactor = scale;
+  return x;
+}
+// Restzeit wie der Timer von iOS: 25:13 oder 1:25:13
+function timeLeft(ms) {
+  const s = Math.max(0, Math.round(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, two = x => String(x).padStart(2, "0");
+  return h ? `${h}:${two(m)}:${two(s % 60)}` : `${m}:${two(s % 60)}`;
+}
+// Zählt im Widget sekundengenau herunter, ohne dass Gong neu laden muss. In der Vorschau steht der Stand von jetzt
+function timer(parent, date, f, color, scale = 0.55) {
+  const x = parent.addDate(date);
+  if (x.applyTimerStyle) x.applyTimerStyle();
+  if (x.centerAlignText) x.centerAlignText();
   x.font = f;
   x.textColor = color;
   x.lineLimit = 1;
