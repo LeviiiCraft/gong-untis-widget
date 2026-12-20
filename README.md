@@ -16,7 +16,7 @@ Mit Ausfällen, Klausuren und Countdown bis Schluss.
 
 <sub>Auf dem iPhone in Safari tippen. [So geht es weiter](#installieren)</sub>
 
-[Webseite](https://leviiicraft.github.io/gong-untis-widget/) · [Ansichten](#ansichten-und-designs) · [Mitteilungen](#mitteilungen) · [Siri-Kurzbefehle](#siri) · [Datenschutz](#datenschutz) · [Mitmachen](#mitmachen) · [English](#english)
+[Webseite](https://leviiicraft.github.io/gong-untis-widget/) · [Demo-Video](https://leviiicraft.github.io/gong-untis-widget/demo.mp4) · [Ansichten](#ansichten-und-designs) · [Mitteilungen](#mitteilungen) · [Siri-Kurzbefehle](#siri) · [Datenschutz](#datenschutz) · [Mitmachen](#mitmachen) · [English](#english)
 
 </div>
 
