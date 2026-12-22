@@ -359,3 +359,166 @@ test("Countdown läuft live: vor der Schule, im Unterricht, abends und am Wochen
   assert.deepEqual(await goal("2026-12-17T18:00"), { label: "bis morgen", note: "08:00", live: true, timer: true });
   assert.deepEqual(await goal("2026-12-19T12:00"), { label: "bis Montag", note: "09:50", live: true, timer: true });
 });
+
+// ---------- Schulmanager und Anmeldung mit Schlüssel ----------
+// Antworten sind nach der öffentlichen Beschreibung der Schnittstelle erfunden, keine echten Daten
+const SM = { type: "sm", id: 7, server: "login.schulmanager-online.de", login: "", name: "Testschule" };
+const hour = (n, from, until, friday = from) => ({ id: 100 + n, number: String(n), from: from + ":00", until: until + ":00", fromByDay: [from, from, from, from, from, friday, from].map(x => x + ":00"), untilByDay: Array(7).fill(until + ":00") });
+const HOURS = [hour(1, "08:00", "08:45", "08:10"), hour(2, "08:50", "09:35"), hour(3, "09:50", "10:35"), hour(4, "10:40", "11:25")];
+const les = (abbreviation, name, room = "204", t = "Kl") => ({ subject: { abbreviation, name }, room: { name: room }, teachers: [{ abbreviation: t, lastname: "Klein" }] });
+const at = (date, n, x) => ({ date, classHour: { id: 100 + n, number: String(n) }, type: "regularLesson", ...x });
+const M = les("M", "Mathematik"), D = les("D", "Deutsch", "112", "Wb");
+function smServer(o = {}) {
+  const log = [];
+  const fn = r => {
+    if (!r.url.includes("schulmanager-online")) return null;
+    const path = r.url.split("/api/")[1], body = JSON.parse(r.body);
+    log.push({ path, body, auth: r.headers.Authorization });
+    const deny = () => { r.response = { statusCode: 401 }; return "Unauthorized"; };
+    if (path === "login") return o.login ? o.login(body, deny) : { jwt: "J1", user: { associatedStudent: { id: 1, firstname: "A", lastname: "B", sex: "Male", classId: 5 } } };
+    if (path === "login-with-user-device") return o.device ? o.device(body, deny) : deny();
+    if (o.calls && o.calls(r) === false) return deny();
+    return { results: body.requests.map(q => {
+      const p = q.parameters, inWeek = x => x.date >= p.start && x.date <= p.end;
+      if (q.endpointName === "find-schools") return { status: 200, data: [{ id: 7, name: "Testschule", city: "Ulm", zipcode: "89073" }] };
+      if (q.endpointName === "get-class-hours") return { status: 200, data: HOURS };
+      if (q.endpointName === "get-actual-lessons") return { status: 200, data: (o.lessons || [at("2026-12-17", 3, { actualLesson: M }), at("2026-12-18", 1, { actualLesson: D })]).filter(inWeek) };
+      if (q.endpointName === "get-exams") return o.exams ? { status: 200, data: o.exams.filter(inWeek) } : { status: 403 };
+      if (q.endpointName === "get-homework") return { status: 200, data: o.homework || [] };
+      return { status: 404 };
+    }) };
+  };
+  return Object.assign(fn, { log });
+}
+const smLoginCode = (extra = {}, more = {}) => `return await ACTIONS.login(${JSON.stringify({ school: { ...SM, ...extra }, user: "a@b.de", pass: "geheim", ...more })});`;
+
+test("Schulmanager: Stunden, Ausfälle, Räume, Termine und Klausuren", async () => {
+  const r = await (await demo()).run({ extra: `return smParse(${JSON.stringify([
+    at("2026-12-17", 1, { actualLesson: M }), at("2026-12-18", 1, { actualLesson: M }),
+    at("2026-12-17", 2, { type: "cancelledLesson", isCancelled: true, originalLessons: [D] }),
+    at("2026-12-17", 3, { type: "changedLesson", actualLesson: les("M", "Mathematik", "B1"), originalLessons: [M] }),
+    at("2026-12-17", 4, { type: "changedLesson", actualLesson: les("D", "Deutsch", "112", "Neu"), originalLessons: [D], comment: "Arbeitsblatt" }),
+    at("2026-12-16", 2, { type: "event", event: { text: "Wandertag" } }), at("2026-12-16", 3, { type: "event", event: { text: "Wandertag" } }),
+    at("2026-12-15", 1, { actualLesson: D }),
+  ])}, ${JSON.stringify(HOURS)}, ${JSON.stringify([{ date: "2026-12-15", subject: { abbreviation: "D", name: "Deutsch" }, type: { name: "Klassenarbeit" }, startClassHour: { id: 101 } }, { date: "2026-12-15", subject: { abbreviation: "E", name: "Englisch" }, startClassHour: { id: 104 } }])})
+    .map(p => [p.d, p.s, p.e, p.subj, p.kind, p.room, p.text].join("|"));` });
+  assert.deepEqual(r, ["20261217|800|845|M|std|204|", "20261218|810|845|M|std|204|", "20261217|850|935|D|cancel|112|", "20261217|950|1035|M|room|B1|",
+    "20261217|1040|1125|D|subst|112|Arbeitsblatt", "20261216|850|1035||event||Wandertag", "20261215|800|845|D|exam|112|Klassenarbeit", "20261215|1040|1125|E|exam||"]);
+});
+
+test("Schulmanager: anmelden, Widget zeigt den Plan, Sitzung wird weiterbenutzt und erneuert", async () => {
+  let valid = "J1", n = 0;
+  const server = smServer({
+    login: () => ({ jwt: valid = "J" + ++n, user: { associatedStudent: { id: 1, firstname: "A", lastname: "B", classId: 5 } } }),
+    calls: r => r.headers.Authorization === "Bearer " + valid,
+    homework: [{ date: "2026-12-16", subject: "Deutsch", homework: "Buch S. 3" }],
+  });
+  const d = device({ now: THURSDAY, server });
+  const a = await d.run({ extra: smLoginCode() });
+  assert.equal(a.error, undefined);
+  assert.equal(a.portal, "Schulmanager");
+  assert.deepEqual(a.info.homework.map(h => [h.due, h.subj, h.remark]), [[20261218, "Deutsch", "Aufgegeben am Mi, 16. Dez"]]);
+  await d.run({ extra: "await ACTIONS.finish();" });
+  const logins = () => server.log.filter(x => x.path === "login").length;
+  assert.equal(logins(), 1);
+  assert.deepEqual([server.log[0].body.institutionId, server.log[0].body.mobileApp], [7, false]);
+  d.clock.now = "2026-12-17T10:20";
+  assert.ok((await d.run({ widget: "medium", param: "tag" })).texts.some(t => t.includes("Mathe")));
+  assert.equal(logins(), 1, "kein neuer Login für ein Widget");
+  valid = "abgelaufen";
+  d.clock.now = "2026-12-17T10:30";
+  await d.run({ widget: "small" });
+  assert.equal(logins(), 2, "abgelaufene Sitzung meldet sich genau einmal neu an");
+  assert.equal(JSON.parse(d.files["docs/gong-cache.json"]).ok, new Date("2026-12-17T10:30").getTime());
+  assert.ok(d.log.requests.every(r => r.url.startsWith("https://login.schulmanager-online.de/")), "nichts geht an Untis");
+});
+
+test("Schulmanager: falsches Passwort sperrt weitere Versuche", async () => {
+  const server = smServer({ login: (b, deny) => deny() });
+  const d = device({ now: THURSDAY, server, keys: { "gong-user": "a", "gong-pass": "b" }, files: { "docs/gong-settings.json": JSON.stringify({ ready: true, school: SM }) } });
+  for (let i = 0; i < 3; i++) await d.run({ widget: "small" });
+  assert.equal(server.log.length, 1);
+});
+
+test("Schulmanager: mehrere Schulen, mehrere Kinder", async () => {
+  const kids = [{ student: { id: 1, firstname: "Ada", lastname: "B", classId: 5 } }, { student: { id: 2, firstname: "Ben", lastname: "B", classId: 6 } }];
+  const server = smServer({ login: b => b.userId === 11 ? { jwt: "J1", user: { associatedParents: kids } } : { multipleAccounts: [{ id: 11, label: "Schule A" }, { id: 12, label: "Schule B" }] } });
+  const d = device({ now: THURSDAY, server });
+  const r = await d.run({ extra: `const go = async x => { const r = await ACTIONS.login({ school: { ...${JSON.stringify(SM)}, ...x }, user: "a", pass: "b" }); return r.choose ? [r.choose, r.list.map(y => y.name)] : r.error || S.person.id; };
+    return [await go({}), S.school, await go({ userId: 11 }), await go({ userId: 11, child: 2 })];` });
+  assert.deepEqual(r, [["userId", ["Schule A", "Schule B"]], null, ["child", ["Ada B", "Ben B"]], 2]);
+  assert.equal(server.log.filter(x => x.path === "login").length, 2, "die Wahl des Kindes braucht keinen weiteren Login");
+  assert.equal(server.log.at(-1).body.requests[0].parameters.student?.id ?? 2, 2);
+});
+
+test("Schulmanager: Zwei-Faktor fragt einmal nach dem Code und merkt sich das Gerät", async () => {
+  let valid = true, known = true;
+  const user = { associatedStudent: { id: 1, classId: 5 } };
+  const server = smServer({
+    login: b => b.twoFactorCode === "123456" && b.mobileApp ? { jwt: "J1", user, userDevice: { id: 1, token: "t1" } } : { requireTwoFactorEmailCode: true },
+    device: (b, deny) => known && b.device.token === "t1" ? (valid = true, { jwt: "J2", user }) : deny(), calls: () => valid,
+  });
+  const d = device({ now: THURSDAY, server });
+  assert.deepEqual(await d.run({ extra: smLoginCode() }), { code: true });
+  assert.match((await d.run({ extra: smLoginCode({}, { code: "999999" }) })).error, /Code/);
+  assert.equal((await d.run({ extra: smLoginCode({}, { code: " 123456 " }) })).error, undefined);
+  await d.run({ extra: "await ACTIONS.finish();" });
+  const logins = () => server.log.filter(x => x.path === "login").length, before = logins();
+  valid = false;
+  d.clock.now = "2026-12-17T10:20";
+  await d.run({ widget: "small" });
+  assert.equal(logins(), before);
+  assert.equal(JSON.parse(d.keys["gong-token"]).jwt, "J2");
+  valid = known = false;
+  for (const t of ["10:30", "10:40", "10:50"]) { d.clock.now = "2026-12-17T" + t; await d.run({ widget: "small" }); }
+  assert.equal(logins(), before, "im Hintergrund werden keine Code-Mails ausgelöst");
+  assert.equal(server.log.filter(x => x.path === "login-with-user-device").length, 2);
+  await d.run({ extra: "await ACTIONS.logout();" });
+  assert.deepEqual(Object.keys(d.keys), []);
+});
+
+test("Schulsuche findet beide Portale, auch wenn eins ausfällt", async () => {
+  const sm = smServer();
+  let untis = { result: { schools: [{ server: "x.webuntis.com", loginName: "x", displayName: "X", address: "Ulm" }] } };
+  const d = device({ now: THURSDAY, server: r => r.url.includes("schoolquery2") ? untis : sm(r) });
+  const find = () => d.run({ extra: `return (await ACTIONS.search({ q: "Test" }));` });
+  assert.deepEqual((await find()).list.map(s => s.name), ["X", "Testschule"]);
+  untis = null;
+  assert.deepEqual((await find()).list.map(s => [s.type, s.address]), [["sm", "89073 Ulm"]]);
+});
+
+test("ein misslungener Wechsel lässt Schule und Login unberührt", async () => {
+  const server = smServer({ login: (b, deny) => deny() }), school = { server: "abc.webuntis.com", login: "abc", name: "ABC" };
+  const d = device({ now: THURSDAY, server, keys: { "gong-user": "u", "gong-pass": "p" }, files: { "docs/gong-settings.json": JSON.stringify({ ready: true, school, person: { id: 3, type: 5 } }) } });
+  assert.match((await d.run({ extra: smLoginCode() })).error, /falsche Schule/);
+  const s = JSON.parse(d.files["docs/gong-settings.json"]);
+  assert.deepEqual([s.school, s.person, d.keys["gong-user"]], [school, { id: 3, type: 5 }, "u"]);
+});
+
+test("WebUntis mit Schlüssel statt Passwort", async () => {
+  const codes = await (await demo()).run({ extra: `const k = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"; return [59, 1111111109, 1234567890, 20000000000].map(s => totp(k, s * 1000));` });
+  assert.deepEqual(codes, ["287082", "081804", "005924", "353130"], "Prüfwerte aus RFC 6238");
+  let error = null;
+  const server = r => {
+    if (r.url.includes("jsonrpc_intern.do")) { if (error) return { error }; r.response = { cookies: [{ name: "JSESSIONID", value: "S1" }] }; return { result: {} }; }
+    if (r.url.endsWith("/api/token/new")) return "T";
+    if (r.url.endsWith("/app/data")) return { user: { person: { id: 9 }, roles: [] } };
+    if (r.url.includes("weekly/data")) return { data: { result: { data: { elements: [], elementPeriods: { 9: [] } } } } };
+    return {};
+  };
+  const d = device({ now: THURSDAY, server });
+  const go = pass => d.run({ extra: `return await ACTIONS.login({ school: { server: "abc.webuntis.com", login: "abc", name: "ABC", auth: "key" }, user: "max", pass: ${JSON.stringify(pass)} });` });
+  assert.equal((await go("untis://setschool?url=xyz.webuntis.com&school=meine+schule&user=max.m&key=GEZDGNBVGY3TQOJQ&schoolNumber=1")).error, undefined);
+  const first = d.log.requests.find(r => r.url.includes("intern")), auth = JSON.parse(first.body).params[0].auth;
+  assert.match(first.url, /^https:\/\/xyz\.webuntis\.com\/.*school=meine%20schule/);
+  assert.equal(auth.user, "max.m");
+  assert.match(auth.otp, /^\d{6}$/);
+  assert.ok(!first.body.includes("GEZDGNBVGY3TQOJQ"), "der Schlüssel selbst wird nie verschickt");
+  assert.equal(d.keys["gong-pass"], "GEZDGNBVGY3TQOJQ");
+  assert.match((await go("untis://setschool?url=boese.de&school=x&user=y&key=GEZDGNBVGY3TQOJQ")).error, /Server/);
+  assert.match((await go("falsch!")).error, /Schlüssel/);
+  error = { code: -8504 };
+  assert.match((await go("GEZDGNBVGY3TQOJQ")).error, /Schlüssel/);
+  error = { code: -8524 };
+  assert.match((await go("GEZDGNBVGY3TQOJQ")).error, /Uhr/);
+});

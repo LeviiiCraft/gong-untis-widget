@@ -1,0 +1,45 @@
+# Gong 1.5.0 testen (Beta)
+
+Danke fürs Testen! Neu sind **Schulmanager Online** und die Anmeldung bei **WebUntis mit Microsoft, IServ oder Zwei-Faktor**. Beides ist noch nicht mit echten Konten erprobt, es kann also haken. Du brauchst ein iPhone oder iPad, es dauert etwa fünf Minuten.
+
+## Installieren
+
+1. Installiere [Scriptable](https://apps.apple.com/app/scriptable/id1405459188) aus dem App Store.
+2. Kopier den Code unten (Symbol rechts oben im Kasten).
+3. Öffne Scriptable, tippe oben rechts auf **+**, füge den Code ein und tippe unten rechts auf **▶︎**. Gong wird geladen und öffnet sich.
+
+```js
+// Gong-Beta installieren: in Scriptable einfügen und einmal starten
+const url = "https://raw.githubusercontent.com/LeviiiCraft/gong-untis-widget/beta-schulmanager/Gong.js";
+const code = await new Request(url).loadString();
+if (!code.startsWith("// Variables used by Scriptable.") || !code.includes("Script.complete()")) throw new Error("Download unvollständig, bitte noch mal starten.");
+const fm = module.filename.includes("/Mobile Documents/") ? FileManager.iCloud() : FileManager.local();
+const gong = module.filename.replace(/[^/]+$/, "Gong.js");
+fm.writeString(gong, code);
+if (gong !== module.filename) fm.remove(module.filename);
+Safari.open("scriptable:///run/Gong");
+```
+
+Hast du Gong schon, wird es durch die Beta ersetzt. Deine Einstellungen bleiben. Gibt es eine neue Beta, machst du dasselbe noch mal.
+
+## Anmelden
+
+**Schulmanager:** Such deine Schule und nimm den Eintrag, unter dem „Schulmanager“ steht. Melde dich mit E-Mail oder Benutzername und Passwort von Schulmanager an. Anmelden über Microsoft oder IServ geht dort noch nicht.
+
+**WebUntis mit Microsoft, IServ oder Zwei-Faktor:** Such deine Schule, tippe auf **Microsoft, IServ oder Zwei-Faktor?** und folge den drei Schritten auf dem Bildschirm.
+
+## Bitte prüfen
+
+1. Klappt die Anmeldung? Wenn nicht: Welche Meldung kommt?
+2. Stimmen Fächer, Uhrzeiten und Räume mit deinem Portal überein?
+3. Werden Ausfälle, Vertretungen und Klausuren richtig angezeigt? In den Ferien kannst du im Plan die Tage danach ansehen.
+4. Zeigt Gong in den Ferien fälschlich Unterricht?
+5. Funktioniert ein Widget auf dem Home-Bildschirm auch am nächsten Tag noch?
+
+## Rückmeldung
+
+Schreib auf TikTok an [@gong.widget](https://www.tiktok.com/@gong.widget) oder [auf GitHub](https://github.com/LeviiiCraft/gong-untis-widget/issues/new/choose).
+
+**Schick niemandem dein Passwort, deinen Schlüssel oder den QR-Code**, auch uns nicht. Mach auf Screenshots Namen unkenntlich, auf GitHub kann sie jeder sehen.
+
+Dein Login bleibt im Schlüsselbund deines iPhones und geht nur an das Portal deiner Schule. Gong ist inoffiziell und nicht mit Untis oder Schulmanager verbunden.

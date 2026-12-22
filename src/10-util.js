@@ -38,7 +38,7 @@ const plural = (n, one, many) => `${n} ${n === 1 ? tr(one) : tr(many)}`;
 
 // ---------- Speicher ----------
 // Login liegt im iOS-Schlüsselbund, Einstellungen und geladener Plan als Dateien nur auf diesem Gerät
-const KEY_USER = "gong-user", KEY_PASS = "gong-pass";
+const KEY_USER = "gong-user", KEY_PASS = "gong-pass", KEY_TOKEN = "gong-token", KEY_DEVICE = "gong-device";
 const fm = FileManager.local();
 const file = name => fm.joinPath(fm.documentsDirectory(), name);
 const FILES = { settings: file("gong-settings.json"), cache: file("gong-cache.json"), extra: file("gong-extra.json") };

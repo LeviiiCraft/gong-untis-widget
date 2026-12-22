@@ -530,7 +530,7 @@ function drawWidget(w, view, family, choice) {
   setTheme(choice.theme);
   const message = !hasLogin() || !S.ready && !HTML ? tr("Öffne Gong in Scriptable, um es einzurichten")
     : S.blocked ? tr("Anmeldung abgelehnt. Öffne Gong und melde dich neu an")
-    : !store.ok ? tr("WebUntis ist gerade nicht erreichbar")
+    : !store.ok ? tr("{p} ist gerade nicht erreichbar", { p: portal() })
     : !view.next ? tr("Kein Unterricht eingetragen") : "";
   if (message) {
     if (!lock) {

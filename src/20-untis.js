@@ -19,8 +19,16 @@ async function get(url, headers) {
 const rpc = async (method, params, sid) =>
   (await post(`${base()}/jsonrpc.do?school=${encodeURIComponent(S.school.login)}`, { id: "gong", jsonrpc: "2.0", method, params }, sid ? { Cookie: cookie(sid) } : {})).json;
 
-// Schulsuche, dieselbe wie in der Untis-App
+// Sucht gleichzeitig bei WebUntis und Schulmanager. Fällt eins aus, bleiben die Treffer des anderen
 async function searchSchools(query) {
+  const [a, b] = await Promise.all([untisSchools(query), smSchools(query)].map(p => p.catch(error => ({ error }))));
+  if (a.error && b.error) throw a.error;
+  const untis = a.list || [], sm = Array.isArray(b) ? b : [], list = [];
+  for (let i = 0; i < Math.max(untis.length, sm.length); i++) list.push(...[untis[i], sm[i]].filter(Boolean));
+  return { list, many: !!a.many && !list.length, more: !!a.many };
+}
+// dieselbe Suche wie in der Untis-App
+async function untisSchools(query) {
   const { json } = await post("https://mobile.webuntis.com/ms/schoolquery2", { id: "gong", jsonrpc: "2.0", method: "searchSchool", params: [{ search: query }] });
   if (json.error) return json.error.code === -6003 ? { many: true, list: [] } : { list: [] };
   return { list: ((json.result && json.result.schools) || []).slice(0, 25).map(s => ({ server: s.server, login: s.loginName, name: s.displayName, address: s.address || "" })) };
@@ -34,7 +42,20 @@ function schoolFromURL(text) {
   return { server, login, name: login, address: server };
 }
 
+// Schlüssel für die Untis-App statt Passwort, siehe 15-totp.js
+async function keyLogin(user, key) {
+  const now = Date.now(), { json, response } = await post(`${base()}/jsonrpc_intern.do?m=getUserData2017&school=${encodeURIComponent(S.school.login)}&v=i2.2`,
+    { id: "gong", jsonrpc: "2.0", method: "getUserData2017", params: [{ auth: { clientTime: now, user, otp: totp(key, now) } }] });
+  if (json.error) {
+    const c = json.error.code;
+    throw new Error(c === -8524 ? "UHR" : c === -8500 ? "SCHULE" : c <= -8500 && c > -8600 ? "LOGIN" : json.error.message || "WebUntis " + c);
+  }
+  const c = (response.cookies || []).find(x => x.name === "JSESSIONID");
+  if (!c) throw new Error(tr("WebUntis hat keine Sitzung geöffnet"));
+  return { sid: c.value, ...(S.person || await whoAmI(c.value)) };
+}
 async function login(user, pass) {
+  if (S.school.auth === "key") return await keyLogin(user, pass);
   const j = await rpc("authenticate", { user, password: pass, client: "Gong" });
   let sid = j.result && j.result.sessionId, person = sid ? { id: j.result.personId, type: j.result.personType } : null;
   if (!sid) {
@@ -67,6 +88,7 @@ async function whoAmI(sid) {
 }
 
 async function fetchWeek(session, mon) {
+  if (session.sm) return await smWeek(session, mon);
   const j = await get(`${base()}/api/public/timetable/weekly/data?elementType=${session.type}&elementId=${session.id}&date=${iso(mon)}&formatId=1`, { Cookie: cookie(session.sid) });
   const data = j && j.data && j.data.result && j.data.result.data;
   if (!data || !data.elementPeriods) throw new Error(tr("Untis hat keinen Stundenplan geschickt"));
@@ -101,7 +123,7 @@ function parseWeek(data, id) {
 // quick: für Siri nur diese und nächste Woche, damit die Antwort in wenigen Sekunden kommt. quick.extras nennt, was zusätzlich geladen wird
 async function update(today, all, ready, quick = null) {
   const cur = monday(today), stamp = Date.now();
-  const session = S.demo ? null : ready || await login(Keychain.get(KEY_USER), Keychain.get(KEY_PASS));
+  const session = S.demo ? null : ready || await (isSM() ? smOpen() : login(Keychain.get(KEY_USER), Keychain.get(KEY_PASS)));
   if (session) S.person = { id: session.id, type: session.type };
   const load = async mon => { store.weeks[mon] = { t: stamp, p: S.demo ? parseWeek(demoWeek(mon, cur), 1) : await fetchWeek(session, mon) }; };
   await Promise.all([load(cur), load(addDays(cur, 7))]);
@@ -117,15 +139,16 @@ async function update(today, all, ready, quick = null) {
 
   if (!quick && stamp - store.holidaysAt > 864e5) {
     try {
-      const list = S.demo ? demoHolidays(cur) : (await rpc("getHolidays", {}, session.sid)).result || [];
+      const list = S.demo ? demoHolidays(cur) : session.sm ? [] : (await rpc("getHolidays", {}, session.sid)).result || [];
       store.holidays = list.map(h => ({ a: h.startDate, b: h.endDate, name: h.longName || h.name })).filter(h => h.b >= today).sort((x, y) => x.a - y.a).slice(0, 12);
     } catch (e) {}
     store.holidaysAt = stamp;
   }
-  if (session) await fetchExtras(session, today, all, quick && (quick.extras || []));
+  if (session && session.sm) await smExtras(session, all, quick && (quick.extras || []));
+  else if (session) await fetchExtras(session, today, all, quick && (quick.extras || []));
   else if (S.demo && all) extra = { ...demoExtras(today), seen: extra.seen };
   store.ok = stamp;
-  if (session) { try { await rpc("logout", {}, session.sid); } catch (e) {} }
+  if (session && !session.sm) { try { await rpc("logout", {}, session.sid); } catch (e) {} }
 }
 
 // ---------- Mehr aus Untis ----------

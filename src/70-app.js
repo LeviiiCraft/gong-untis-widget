@@ -33,7 +33,7 @@ function appState(open = null) {
   const facts = store.ok && view.next ? countdownLine(view) : "";
   const names = map => Object.fromEntries(Object.entries(map).map(([k, v]) => [k, Array.isArray(v) ? [tr(v[0]), ...v.slice(1)] : tr(v)]));
   return {
-    version: VERSION, ready: S.ready, demo: S.demo, blocked: S.blocked, loggedIn: hasLogin(), school: S.school, user: S.demo ? "Demo" : Keychain.contains(KEY_USER) ? Keychain.get(KEY_USER) : "",
+    version: VERSION, ready: S.ready, demo: S.demo, blocked: S.blocked, loggedIn: hasLogin(), school: S.school, portal: portal(), user: S.demo ? "Demo" : Keychain.contains(KEY_USER) ? Keychain.get(KEY_USER) : "",
     today, day: view.day || today, facts, stand: store.ok ? stand(view) : "", days, exam: view.exam ? tr("Klausur {n} {w}", { n: subject(view.exam).name, w: inDays(dayDiff(today, view.exam.d)) }) : "",
     subjects: codes.map(code => ({ code, long: store.names[code] || code, own: !!S.subjects[code], ...subject({ subj: code }) })),
     teachers: people.map(code => ({ code, name: S.teachers[code] || "" })), push: S.push, look: S.look,
@@ -96,31 +96,42 @@ function countdownLine(view) {
 }
 const explain = e => {
   const m = String((e && e.message) || e);
-  return m === "LOGIN" ? tr("Benutzername oder Passwort stimmt nicht.") : m === "SCHULE" ? tr("Diese Schule kennt der Untis-Server nicht. Prüfe die Adresse.")
-    : /offline|internet|timed|connection|netzwerk|zeit/i.test(m) ? tr("Keine Verbindung zu WebUntis. Prüfe dein Internet und versuch es noch mal.") : m;
+  return m === "LOGIN" ? isSM() ? tr("E-Mail oder Passwort stimmt nicht, oder es ist die falsche Schule.") : S.school && S.school.auth === "key" ? tr("Benutzername oder Schlüssel stimmt nicht.") : tr("Benutzername oder Passwort stimmt nicht.")
+    : m === "CODE" ? tr("Der Code stimmt nicht oder ist abgelaufen.") : m === "UHR" ? tr("Die Uhr deines iPhones geht falsch. Stell sie auf automatisch und versuch es noch mal.")
+     : m === "SCHULE" ? tr("Diese Schule kennt der Untis-Server nicht. Prüfe die Adresse.")
+    : /offline|internet|timed|connection|netzwerk|zeit/i.test(m) ? tr("Keine Verbindung zu {p}. Prüfe dein Internet und versuch es noch mal.", { p: portal() }) : m;
 };
 
 const ACTIONS = {
   async state() { return appState(); },
   async search({ q }) { return await searchSchools(q); },
   async url({ q }) { return schoolFromURL(q) || { error: tr("Das ist keine WebUntis-Adresse. Sie sieht etwa so aus: schule.webuntis.com") }; },
-  async login({ school, user, pass }) {
-    if (!/^[a-z0-9-]+\.webuntis\.com$/i.test(school.server)) return { error: tr("Unbekannter Server.") };
-    const before = S.school, other = !before || before.server !== school.server || (Keychain.contains(KEY_USER) && Keychain.get(KEY_USER) !== user);
+  // Antwortet mit { code } oder { choose, list }, wenn Schulmanager noch einen Code oder eine Auswahl braucht
+  async login({ school, user, pass, code }) {
+    const link = school.auth === "key" ? keyFromLink(pass) : null;
+    if (link) { school = { ...school, server: link.server, login: link.login }; user = link.user; pass = link.key; }
+    if (school.type === "sm" ? school.server !== SM_HOST : !/^[a-z0-9-]+\.webuntis\.com$/i.test(school.server)) return { error: tr("Unbekannter Server.") };
+    const old = { school: S.school, person: S.person, demo: S.demo }, before = S.school;
+    const other = !before || ["server", "login", "id", "userId", "child"].some(k => (before[k] || "") !== (school[k] || "")) || (Keychain.contains(KEY_USER) && Keychain.get(KEY_USER) !== user);
+    let saved = false;
     S.school = school;
     S.demo = false;
     if (other) S.person = null;
     try {
-      const session = await login(user, pass);
+      const session = await (isSM() ? smLogin(user, pass, String(code || "").trim()) : login(user, pass));
+      if (!isSM()) for (const k of [KEY_TOKEN, KEY_DEVICE]) if (Keychain.contains(k)) Keychain.remove(k);
       Keychain.set(KEY_USER, user);
       Keychain.set(KEY_PASS, pass);
+      saved = true;
       S.blocked = false;
       if (other) { store = emptyCache(); extra = emptyExtra(); }
       await update(toInt(new Date()), true, session);
       await notify(buildView(new Date()));
     } catch (e) {
-      if (!hasLogin()) S.school = before;
-      return { error: explain(e) };
+      const error = e.message === "WAHL" ? { choose: e.what, list: e.list } : e.message === "CODE" && !code ? { code: true } : { error: explain(e), code: e.message === "CODE" };
+      // Nicht angemeldet: alte Schule behalten, damit ihr Login nie an ein anderes Portal geht
+      if (!saved) Object.assign(S, old);
+      return error;
     } finally { saveSettings(); saveCache(); }
     return appState();
   },
@@ -208,7 +219,7 @@ const ACTIONS = {
   },
   async finish() { S.ready = true; saveSettings(); return appState(); },
   async logout() {
-    for (const k of [KEY_USER, KEY_PASS]) if (Keychain.contains(k)) Keychain.remove(k);
+    for (const k of [KEY_USER, KEY_PASS, KEY_TOKEN, KEY_DEVICE]) if (Keychain.contains(k)) Keychain.remove(k);
     for (const f of Object.values(FILES)) if (fm.fileExists(f)) fm.remove(f);
     await Notification.removePending(["gong-abend", "gong-morgen", ...(store.planned || [])]);
     S = { ...defaults(), start: { ok: true, tries: 0 } };

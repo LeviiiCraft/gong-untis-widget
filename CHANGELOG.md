@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.5.0
+
+- Neu: **Schulmanager Online** (Beta). Such einfach deine Schule, Gong findet jetzt beide Portale. Mit Ausfällen, Vertretungen, Klausuren und Hausaufgaben, auch für Elternkonten mit mehreren Kindern und Zwei-Faktor.
+- Neu: Anmelden bei WebUntis, wenn deine Schule Microsoft, IServ oder Zwei-Faktor nutzt. Dafür nimmst du den Schlüssel für die Untis-App aus deinem Profil.
+- Klappt ein Schulwechsel nicht, bleibt die bisherige Schule angemeldet.
+
 ## 1.4.0
 
 - Countdown zählt jetzt wirklich sekundengenau herunter, auch vor der Schule, in Freistunden (bis zur nächsten Stunde), abends und übers Wochenende. In den Ferien stehen die Tage bis zum ersten Schultag, und der Ring füllt sich.
