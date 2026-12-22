@@ -9,8 +9,8 @@ async function refresh(all, quick = null) {
     return "";
   } catch (e) {
     console.warn(String(e));
-    // Nach einem falschen Passwort nicht weiter probieren, sonst sperrt Untis das Konto
-    if (e.message === "LOGIN") { S.blocked = true; saveSettings(); }
+    // Nach einem falschen Passwort nicht weiter probieren, sonst sperrt das Portal das Konto oder schickt immer neue Codes
+    if (["LOGIN", "CODE", "WAHL"].includes(e.message)) { S.blocked = true; saveSettings(); }
     return e.message || String(e);
   }
 }

@@ -2,12 +2,12 @@
 // These must be at the very top of the file. Do not edit.
 // icon-color: yellow; icon-glyph: bell;
 
-// Gong: Stundenplan-Widgets für WebUntis. Inoffiziell, nicht mit der Untis GmbH verbunden.
+// Gong: Stundenplan-Widgets für WebUntis und Schulmanager Online. Inoffiziell, nicht mit den Anbietern verbunden.
 // Diese Datei wird aus src/ gebaut (node build.mjs).
 // Copyright (C) 2026 LeviiiCraft. Freie Software unter der GNU GPL, Version 3 oder neuer:
 // https://github.com/LeviiiCraft/gong-untis-widget/blob/main/LICENSE
 
-const VERSION = "1.4.0";
+const VERSION = "1.5.0";
 const REPO = "LeviiiCraft/gong-untis-widget";
 
 // Farben für Fächer: [hell, dunkel, dunkle Schrift]

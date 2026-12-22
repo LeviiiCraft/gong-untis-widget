@@ -2,7 +2,7 @@
 
 # 🔔 Gong
 
-**Dein WebUntis-Stundenplan als Widget auf dem iPhone.**
+**Dein Stundenplan aus WebUntis oder Schulmanager als Widget auf dem iPhone.**
 Mit Ausfällen, Klausuren und Countdown bis Schluss.
 
 [![Tests](https://github.com/LeviiiCraft/gong-untis-widget/actions/workflows/test.yml/badge.svg)](https://github.com/LeviiiCraft/gong-untis-widget/actions/workflows/test.yml)
@@ -79,6 +79,24 @@ Oder öffne [`Gong.js`](https://raw.githubusercontent.com/LeviiiCraft/gong-untis
 
 Gibt es eine neue Version, zeigt Gong das in der App an. Installieren geht mit einem Tipp unter **Mehr → Updates**, deine Einstellungen und dein Login bleiben erhalten.
 
+### Anmelden mit Microsoft, IServ oder Zwei-Faktor
+
+Gong kann die Anmeldeseite von Microsoft nicht öffnen. Bei WebUntis geht es trotzdem, mit dem Schlüssel, den auch die Untis-App nutzt:
+
+1. Öffne WebUntis im Browser und melde dich wie gewohnt an.
+2. Tippe auf deinen Namen, dann auf **Freigaben** und bei „Zugriff über Untis Mobile“ auf **Anzeigen**.
+3. Wähle in Gong deine Schule, tippe auf **Microsoft, IServ oder Zwei-Faktor?** und trag Benutzername und Schlüssel ein.
+
+Der Schlüssel ist so geheim wie ein Passwort, zeig ihn niemandem. Fehlt „Freigaben“, hat deine Schule den Zugriff abgeschaltet.
+
+### Schulmanager Online (Beta)
+
+Such deine Schule wie gewohnt, unter dem Namen steht das Portal. Danach meldest du dich mit den Daten von Schulmanager an. Dabei ist zu beachten:
+
+- Schulmanager nennt nur, wann eine Hausaufgabe aufgegeben wurde. Gong nimmt als Termin die nächste Stunde des Fachs an.
+- Nachrichten, Elternbriefe, Abwesenheiten und Ferientermine liest Gong bei Schulmanager noch nicht.
+- Anmelden über Microsoft oder IServ geht bei Schulmanager noch nicht.
+
 ## Ansichten und Designs
 
 Welche Ansicht pro Größe erscheint, wählst du in der App unter **Widgets**. Soll ein einzelnes Widget etwas anderes zeigen, trag bei „Widget bearbeiten“ im Feld **Parameter** Ansicht und Design ein:
@@ -136,16 +154,16 @@ Eigene Kurzbefehle: Aktion **Run Script** von Scriptable, Script Gong, als Param
 
 - Gong hat keinen Server und keine Statistik.
 - Dein Login liegt im Schlüsselbund deines iPhones, der Plan in einer Datei auf dem Gerät.
-- Login und Plan gehen nur an WebUntis: an den Server deiner Schule und an die Schulsuche von Untis. Hausaufgaben, Nachrichten und Abwesenheiten holt Gong von denselben Schnittstellen, die auch die WebUntis-Webseite nutzt.
+- Login und Plan gehen nur an das Portal deiner Schule, WebUntis oder Schulmanager. Was du in die Schulsuche tippst, geht an beide. Hausaufgaben, Nachrichten und Abwesenheiten holt Gong von denselben Schnittstellen, die auch die WebUntis-Webseite nutzt.
 - Für Updates lädt die App höchstens zweimal am Tag [`version.json`](version.json) von GitHub, ohne Daten von dir mitzuschicken. Abschaltbar unter Mehr → Updates.
 - Nach einem abgelehnten Login versucht Gong es nicht weiter, damit dein Konto nicht gesperrt wird.
 - Laden mehrere Widgets kurz nacheinander, meldet sich nur eins bei WebUntis an.
 
 ## Grenzen
 
-- Schulen, bei denen man sich nur über Microsoft, IServ oder einen anderen Dienst anmeldet, funktionieren noch nicht. Das Gleiche gilt für Konten mit Zwei-Faktor-Anmeldung.
+- Bei WebUntis mit Microsoft, IServ oder Zwei-Faktor brauchst du den [Schlüssel für die Untis-App](#anmelden-mit-microsoft-iserv-oder-zwei-faktor). Bei Schulmanager geht nur die Anmeldung mit Passwort, auf Wunsch mit Zwei-Faktor.
 - Die Ausfall-Erkennung braucht Wochen zum Vergleichen. Kurz nach Schuljahresbeginn oder einem neuen Plan fehlen Ausfälle eventuell.
-- Gong nutzt Schnittstellen der WebUntis-Webseite. Ändert Untis sie, muss Gong angepasst werden.
+- Gong nutzt inoffizielle Schnittstellen von WebUntis und Schulmanager. Ändern sie sich, muss Gong angepasst werden.
 - Hausaufgaben, Nachrichten und Abwesenheiten schaltet nicht jede Schule frei. Dann bleiben diese Bereiche leer, der Stundenplan läuft normal weiter.
 - Gong läuft nur auf iPhone und iPad, weil Scriptable nur dort existiert. Auf Android hat die Untis-App eigene Widgets.
 
