@@ -16,11 +16,11 @@ Mit Ausfällen, Klausuren und Countdown bis Schluss.
 
 <sub>Auf dem iPhone in Safari tippen. [So geht es weiter](#installieren)</sub>
 
-<a href="https://leviiicraft.github.io/gong-untis-widget/#video"><img src="docs/demo-vorschau.webp" alt="Ausschnitt aus dem Demo-Video: Gong-Widgets auf dem Homescreen mit Countdown" width="600"></a>
+<a href="https://gong-widget.github.io/#video"><img src="docs/demo-vorschau.webp" alt="Ausschnitt aus dem Demo-Video: Gong-Widgets auf dem Homescreen mit Countdown" width="600"></a>
 
-<sub>▶ [Ganzes Demo-Video mit Ton ansehen (35 Sekunden)](https://leviiicraft.github.io/gong-untis-widget/#video)</sub>
+<sub>▶ [Ganzes Demo-Video mit Ton ansehen (35 Sekunden)](https://gong-widget.github.io/#video)</sub>
 
-[Webseite](https://leviiicraft.github.io/gong-untis-widget/) · [Demo-Video](https://leviiicraft.github.io/gong-untis-widget/#video) · [Ansichten](#ansichten-und-designs) · [Mitteilungen](#mitteilungen) · [Siri-Kurzbefehle](#siri) · [Datenschutz](#datenschutz) · [Mitmachen](#mitmachen) · [English](#english)
+[Webseite](https://gong-widget.github.io/) · [Demo-Video](https://gong-widget.github.io/#video) · [Ansichten](#ansichten-und-designs) · [Mitteilungen](#mitteilungen) · [Siri-Kurzbefehle](#siri) · [Datenschutz](#datenschutz) · [Mitmachen](#mitmachen) · [English](#english)
 
 </div>
 
@@ -182,7 +182,7 @@ Für eine neue Version: Versionsnummer in `src/00-config.js` und `package.json` 
 
 ## English
 
-Gong is an unofficial [WebUntis](https://webuntis.com) timetable widget for iOS, built for the free app [Scriptable](https://scriptable.app). It shows your current lesson, your day and week, a countdown to the end of school, cancelled lessons and upcoming exams, in three sizes, on the lock screen and in ten themes, including Glass for iOS Liquid Glass and a custom one. It detects cancellations even when a school simply deletes lessons, shows homework, school messages, your inbox and absences, sends configurable notifications (changes, evening reminder, morning overview, exams, quiet hours) and answers Siri questions through ready-made shortcuts (see [Siri](#siri), the spoken phrases are German) or your own shortcuts with the parameter `next`, `today`, `tomorrow`, `end`, `cancelled`, `exam` or `homework`. The app and widgets are in English when your iPhone is set to English. **Install:** get [Scriptable](https://apps.apple.com/app/scriptable/id1405459188), open [this download link](https://github.com/LeviiiCraft/gong-untis-widget/releases/latest/download/Gong.js) in Safari on your iPhone, share the file to Scriptable, tap **Add to My Scripts**, run it and follow the setup. Then add a Scriptable widget to your Home Screen and choose Gong as its script. A 35-second [demo video](https://leviiicraft.github.io/gong-untis-widget/#video) (in German) shows it in action.
+Gong is an unofficial [WebUntis](https://webuntis.com) timetable widget for iOS, built for the free app [Scriptable](https://scriptable.app). It shows your current lesson, your day and week, a countdown to the end of school, cancelled lessons and upcoming exams, in three sizes, on the lock screen and in ten themes, including Glass for iOS Liquid Glass and a custom one. It detects cancellations even when a school simply deletes lessons, shows homework, school messages, your inbox and absences, sends configurable notifications (changes, evening reminder, morning overview, exams, quiet hours) and answers Siri questions through ready-made shortcuts (see [Siri](#siri), the spoken phrases are German) or your own shortcuts with the parameter `next`, `today`, `tomorrow`, `end`, `cancelled`, `exam` or `homework`. The app and widgets are in English when your iPhone is set to English. **Install:** get [Scriptable](https://apps.apple.com/app/scriptable/id1405459188), open [this download link](https://github.com/LeviiiCraft/gong-untis-widget/releases/latest/download/Gong.js) in Safari on your iPhone, share the file to Scriptable, tap **Add to My Scripts**, run it and follow the setup. Then add a Scriptable widget to your Home Screen and choose Gong as its script. A 35-second [demo video](https://gong-widget.github.io/#video) (in German) shows it in action.
 
 ---
 
