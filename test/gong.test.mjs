@@ -800,3 +800,12 @@ test("Sdui steht nur in der Beta in der Schulsuche", async () => {
   assert.deepEqual(r.list.map(s => s.type), beta ? ["sdui"] : []);
   assert.equal(server.log.length, beta ? 1 : 0);
 });
+
+test("In den Ferien reicht der Plan bis zu den ersten zwei Schulwochen danach", async () => {
+  const lessons = ["2026-12-17", "2027-01-11", "2027-01-12", "2027-01-18", "2027-01-22", "2027-01-25"].map(x => sl(x, "08:00", "08:45", "M", "Mathematik"));
+  const d = device({ now: "2026-12-23T16:30", server: sduiServer({ lessons }) });
+  const days = (await d.run({ extra: sduiLoginCode() })).days.map(x => x.d);
+  assert.deepEqual(days, [21, 22, 23, 24, 25].map(n => 20261200 + n).concat([11, 12, 13, 14, 15, 18, 19, 20, 21, 22].map(n => 20270100 + n)));
+  d.clock.now = "2027-01-11T07:00";
+  assert.deepEqual((await d.run({ extra: "return appState().days.map(x => x.d);" })), days.slice(5), "ohne Ferien wie bisher diese und nächste Woche");
+});
