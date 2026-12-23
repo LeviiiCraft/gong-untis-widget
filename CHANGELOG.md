@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.9.3
+
+- Nur in der Beta: Updates kommen jetzt von der neuen Beta-Adresse.
+
 ## 1.9.2
 
 - Nur in der Beta: Updates kommen jetzt aus der Beta, du musst sie nicht mehr von Hand neu installieren.
