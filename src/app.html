@@ -118,6 +118,7 @@ function paint(){const c=A.look.accent,n=parseInt(c.slice(1),16),l=.299*(n>>16)+
 // Beispieldaten zeigen immer alles
 const SM=()=>!A.demo&&(A.portal!=="WebUntis"||A.guest);
 const PORTAL={sm:"Schulmanager",sdui:"Sdui",lanis:"Schulportal Hessen",iserv:"IServ",edupage:"EduPage"};
+const upVer=u=>esc(u.version)+(u.from==="beta"?" Beta":"");
 const USERNAME=["lanis","iserv","edupage"];
 const clock=x=>`${String(x/100|0).padStart(2,"0")}:${String(x%100).padStart(2,"0")}`;
 const addMin=(x,d)=>{const m=((x/100|0)*60+x%100+d+1440)%1440;return (m/60|0)*100+m%60};
@@ -132,7 +133,7 @@ function welcome(){
   const c=A.palette,order=[5,6,2,0,4,0,9,5,3,6,2,4,8,10,1,6,3,0,5,12,1,7,4,2,9];
   app.className="";
   app.innerHTML=`<main><div class="hero" aria-hidden="true"><div>${order.map((n,i)=>`<i style="height:${[92,60,92,74,60][(i*3+(i/5|0))%5]}px;${grad(...c[n])};animation-delay:${i*32}ms"></i>`).join("")}</div></div>
-  <div class="in" style="animation-delay:.35s"><div class="logo">${ico("bell.fill")}</div><h1>Gong</h1><p style="font-size:18px">${t("Dein Stundenplan aus WebUntis, Schulmanager, Sdui oder dem Schulportal Hessen auf dem Home-Bildschirm. Mit Ausfällen, Klausuren und Countdown bis Schluss.")}</p></div></main>
+  <div class="in" style="animation-delay:.35s"><div class="logo">${ico("bell.fill")}</div><h1>Gong${A.beta?" Beta":""}</h1><p style="font-size:18px">${t("Dein Stundenplan aus WebUntis, Schulmanager, Sdui oder dem Schulportal Hessen auf dem Home-Bildschirm. Mit Ausfällen, Klausuren und Countdown bis Schluss.")}</p></div></main>
   <div class="foot"><button class="cta" id="start">${t("Einrichten")}</button><button class="cta ghost" id="demo">${t("Erst mal mit Beispieldaten ansehen")}</button></div>`;
   on("#start",()=>go("school"));
   on("#demo",async()=>{loading(t("Einen Moment"));A=await call("demo");A=await call("finish");tab="plan";day=0;home()});
@@ -365,7 +366,7 @@ function plan(){
   const news=d.d===A.today&&A.info.news.length?`<button class="ban info tap" id="news">${ico("megaphone.fill")}<span class="grow cut">${esc(A.info.news[0].subject||A.info.news[0].text)}</span>${ico("chevron.right")}</button>`:"";
   m.innerHTML=`<div class="row"><div class="grow"><h1>${esc(d.title)}</h1><p>${esc(d.d===A.today&&A.facts?A.facts:[span,d.full.split(" · ")[d.title===d.full.split(" · ")[0]?1:0]].filter(Boolean).join(" · "))}</p></div><button class="step glass" id="re" aria-label="${t("Aktualisieren")}" style="width:46px;height:46px;border-radius:23px">${ico("arrow.clockwise")}</button></div>
   <div class="days">${A.days.map((x,i)=>`<button class="day tap ${kindOf(x)} ${i&&x.label===A.days[0].label?"gap":""}" data-d="${x.d}" aria-pressed="${x.d===d.d}" aria-label="${esc(x.full)}"><small>${esc(x.label)}</small><strong>${x.n}</strong></button>`).join("")}</div>
-  ${A.update?`<button class="ban new tap" id="upd">${ico("sparkles")}<span class="grow">${t("Gong {v} ist da",{v:esc(A.update.version)})}</span><span class="b" style="text-decoration:underline">${t("Ansehen")}</span></button>`:""}
+  ${A.update?`<button class="ban new tap" id="upd">${ico("sparkles")}<span class="grow">${t("Gong {v} ist da",{v:upVer(A.update)})}</span><span class="b" style="text-decoration:underline">${t("Ansehen")}</span></button>`:""}
   ${A.demo?`<div class="ban">${ico("sparkles")}<span class="grow">${t("Das sind Beispieldaten.")}</span><button class="b" id="real" style="text-decoration:underline">${t("Anmelden")}</button></div>`:""}${news}${A.exam?`<div class="ban">${ico("pencil.and.list.clipboard")}<span>${esc(A.exam)}</span></div>`:""}
   ${rows||`<div class="empty in">${ico(d.holiday?"airplane":"checkmark.circle.fill")}<h1 style="font-size:26px">${esc(d.holiday||t("Kein Unterricht"))}</h1><p>${d.holiday?t("Genieß die freie Zeit."):t("Für diesen Tag steht nichts im Plan.")}</p></div>`}
   ${d.homework.length?`<h2>${t("Hausaufgaben für diesen Tag")}</h2>${d.homework.map(hwRow).join("")}`:""}
@@ -423,11 +424,11 @@ function more(){
   <h2>${t("Sprache")}</h2><div class="chips" role="group" aria-label="${t("Sprache")}">${Object.entries({auto:t("Automatisch"),...A.names.langs}).map(([k,n])=>`<button data-lang="${k}" aria-pressed="${k===A.lang}">${esc(n)}</button>`).join("")}</div>
   <h2>${t("Farbe der App")}</h2><div class="dots">${A.accents.map(c=>`<button data-acc="${c}" aria-label="${c}" aria-pressed="${c.toUpperCase()===A.look.accent.toUpperCase()}" style="background:${c}"></button>`).join("")}</div>
   <h2>${t("Pünktlich am Morgen")}</h2><div class="card"><p>${t("iOS entscheidet selbst, wann Widgets neu laden. Mit einer Automation prüft Gong den Plan zu einer festen Zeit:")}</p><ol style="margin-top:8px"><li><span>${t("Öffne die App Kurzbefehle und tippe auf „Automation“.")}</span></li><li><span>${t("Wähle „Tageszeit“, zum Beispiel 6:30, und „Sofort ausführen“.")}</span></li><li><span>${t("Füge „Run Script“ von Scriptable hinzu, wähle Gong und trage als Parameter {c} ein.",{c:"<code>check</code>"})}</span></li></ol></div>
-  <h2>${t("Updates")}</h2><div class="group"><div class="row"><span class="tile" style="background:var(--accent);color:var(--on)">${ico("bell.fill")}</span><div class="grow"><div class="b">Gong ${esc(A.version)}</div><div class="small">${A.update?t("Version {v} ist verfügbar",{v:esc(A.update.version)}):t("Du hast die neueste Version")}</div></div>${A.update?`<button class="b" id="upd" style="padding:10px">${t("Ansehen")}</button>`:`<button class="step" id="look" aria-label="${t("Nach Updates suchen")}">${ico("arrow.clockwise")}</button>`}</div>
+  <h2>${t("Updates")}</h2><div class="group"><div class="row"><span class="tile" style="background:var(--accent);color:var(--on)">${ico("bell.fill")}</span><div class="grow"><div class="b">Gong ${esc(A.label)}</div><div class="small">${A.update?t("Version {v} ist verfügbar",{v:upVer(A.update)}):t("Du hast die neueste Version")}</div></div>${A.update?`<button class="b" id="upd" style="padding:10px">${t("Ansehen")}</button>`:`<button class="step" id="look" aria-label="${t("Nach Updates suchen")}">${ico("arrow.clockwise")}</button>`}</div>
   ${toggle("updates",t("Automatisch nachsehen"),t("Fragt höchstens zweimal am Tag bei GitHub nach"),A.updates,"data-u")}</div>
   <h2>${t("Datenschutz")}</h2><div class="card"><p>${t("Gong hat keinen Server. Dein Login liegt im Schlüsselbund, dein Plan nur auf diesem iPhone. Dein Plan und dein Login gehen ausschließlich an das Portal deiner Schule, WebUntis, Schulmanager, Sdui oder das Schulportal Hessen. Nur die Schulsuche fragt WebUntis, Schulmanager und Sdui. Die Schulliste vom Schulportal lädt Gong ganz, dein Suchwort geht nicht dorthin. Für Updates fragt Gong bei GitHub nach der neuesten Versionsnummer, ohne Daten von dir mitzuschicken.")}</p></div>
   <div class="list">${item("bug","questionmark.circle.fill",t("Problem melden"))}${item("gh","star.fill",t("Gong auf GitHub"))}</div>
-  ${["Sdui",PORTAL.lanis,"IServ","EduPage"].includes(A.portal)&&!A.demo?`<button class="cta ghost" id="diag" style="margin-top:18px">${t("{p}-Diagnose kopieren",{p:A.portal===PORTAL.lanis?"Schulportal":A.portal})}</button><p class="small" style="margin-top:8px">${t("Enthält nur, wo Gong nach dem Plan gesucht hat, wie viele Stunden angekommen sind und wie die Datenfelder heißen. Keine Namen, keine Fächer, kein Login.")}</p>`:""}<button class="cta ghost danger" id="out" style="margin-top:18px">${ico("trash.fill")} ${A.demo?t("Beispieldaten löschen"):t("Abmelden und alles löschen")}</button><p class="small" style="text-align:center;margin-top:10px">${t("Gong {v}. Inoffiziell, nicht mit Untis, Schulmanager, Sdui oder dem Schulportal Hessen verbunden.",{v:esc(A.version)})}</p>`;
+  ${["Sdui",PORTAL.lanis,"IServ","EduPage"].includes(A.portal)&&!A.demo?`<button class="cta ghost" id="diag" style="margin-top:18px">${t("{p}-Diagnose kopieren",{p:A.portal===PORTAL.lanis?"Schulportal":A.portal})}</button><p class="small" style="margin-top:8px">${t("Enthält nur, wo Gong nach dem Plan gesucht hat, wie viele Stunden angekommen sind und wie die Datenfelder heißen. Keine Namen, keine Fächer, kein Login.")}</p>`:""}<button class="cta ghost danger" id="out" style="margin-top:18px">${ico("trash.fill")} ${A.demo?t("Beispieldaten löschen"):t("Abmelden und alles löschen")}</button><p class="small" style="text-align:center;margin-top:10px">${t("Gong {v}. Inoffiziell, nicht mit Untis, Schulmanager, Sdui oder dem Schulportal Hessen verbunden.",{v:esc(A.label)})}</p>`;
   const again=()=>{const y=$("main").scrollTop;more();$("main").scrollTop=y};
   on("#subj",()=>{tab="subjects";home()});on("#siri",()=>{tab="siri";home()});
   on("[data-lang]",async e=>{A=await call("saveLang",{lang:e.dataset.lang});home()});
@@ -442,7 +443,7 @@ function more(){
 
 function updateSheet(){
   const u=A.update;if(!u)return;
-  sheet(`<div class="logo">${ico("sparkles")}</div><h1 style="font-size:26px">Gong ${esc(u.version)}</h1><p>${t("Du hast {v}. Deine Einstellungen und dein Login bleiben erhalten.",{v:esc(A.version)})}</p>
+  sheet(`<div class="logo">${ico("sparkles")}</div><h1 style="font-size:26px">Gong ${upVer(u)}</h1><p>${t("Du hast {v}. Deine Einstellungen und dein Login bleiben erhalten.",{v:esc(A.label)})}</p>
   ${u.notes.length?`<ul class="notes">${u.notes.map(n=>`<li>${esc(n)}</li>`).join("")}</ul>`:""}<div id="ue"></div>
   <button class="cta" id="go" style="margin-top:18px">${t("Jetzt installieren")}</button><button class="cta ghost" id="log">${t("Alle Änderungen ansehen")}</button>`,()=>{
     on("#log",()=>call("open",{what:"changes"}));

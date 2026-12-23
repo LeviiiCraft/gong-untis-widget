@@ -141,7 +141,7 @@ test("Updates: nachsehen, installieren, abschalten", async () => {
     await ACTIONS.checkUpdate({ force: false });
     const installed = await ACTIONS.install();
     return { update: a.update, installed };` });
-  assert.deepEqual(r.update, { version: "9.0.0", notes: ["Neu"] });
+  assert.deepEqual([r.update.version, ...r.update.notes], ["9.0.0", "Neu"]);
   assert.equal(r.installed.installed, "9.0.0");
   assert.equal(d.files["scripts/Gong.js"], NEW);
   assert.equal(checks(), 1);
@@ -1349,4 +1349,22 @@ test("Sperrbildschirm: jeder Parameter zeigt seine eigene Ansicht, ohne bleibt d
     await d.run({ extra: "for (const w of Object.values(store.weeks)) for (const p of w.p) p.kind = 'std'; saveCache();" });
     for (const widget of LOCK) for (const param of ALL) assert.ok((await d.run({ widget, param })).texts.every(x => x && !/undefined|NaN/.test(x)));
   }
+});
+
+test("Updates: Solange die normale Version älter ist, bekommen alle Tester neue Betas", async () => {
+  let main = "1.0.0", beta = "9.5.0";
+  const file = v => `// Variables used by Scriptable.\nconst VERSION = "${v}";\nScript.complete();\n`;
+  const d = device({ now: THURSDAY, server: r => { const v = r.url.includes("/beta/") ? beta : main; return v && (r.url.endsWith("version.json") ? { version: v, notes: [] } : file(v)); } });
+  const go = `S.ready = true; S.demo = false; S.school = { server: "abc.webuntis.com", login: "abc", name: "A" };`;
+  const look = () => d.run({ extra: `${go} const a = await ACTIONS.checkUpdate({ force: true }); return [BETA, a.label, a.update && a.update.version + a.update.from, a.update ? await installUpdate() : ""];` });
+  const [isBeta, label, found, got] = await look();
+  assert.equal(/ Beta$/.test(label), isBeta);
+  assert.equal(found, isBeta ? "9.5.0beta" : null);
+  assert.equal(got, isBeta ? "9.5.0" : "");
+  assert.equal(d.log.requests.some(r => r.url.includes("/beta/")), isBeta, "das normale Gong fragt nie nach der Beta");
+  // Hat die normale Version aufgeholt, geht es dorthin zurück
+  main = "9.4.0";
+  assert.deepEqual([...await look()].slice(2), ["9.4.0main", "9.4.0"]);
+  main = "1.0.0"; beta = null;
+  assert.equal((await look())[2], null);
 });

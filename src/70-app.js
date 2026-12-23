@@ -35,7 +35,7 @@ function appState(open = null) {
   const facts = store.ok && view.next ? countdownLine(view) : "";
   const names = map => Object.fromEntries(Object.entries(map).map(([k, v]) => [k, Array.isArray(v) ? [tr(v[0]), ...v.slice(1)] : tr(v)]));
   return {
-    version: VERSION, beta: BETA, ready: S.ready, demo: S.demo, blocked: S.blocked, loggedIn: hasLogin(), school: S.school, portal: portal(), guest: !!S.school && S.school.auth === "guest", user: S.demo ? "Demo" : S.school && S.school.auth === "guest" ? tr("Ohne Konto") : Keychain.contains(KEY_USER) ? Keychain.get(KEY_USER) : "",
+    version: VERSION, label: VERSION + (BETA ? " Beta" : ""), beta: BETA, ready: S.ready, demo: S.demo, blocked: S.blocked, loggedIn: hasLogin(), school: S.school, portal: portal(), guest: !!S.school && S.school.auth === "guest", user: S.demo ? "Demo" : S.school && S.school.auth === "guest" ? tr("Ohne Konto") : Keychain.contains(KEY_USER) ? Keychain.get(KEY_USER) : "",
     today, day: view.day || today, facts, stand: store.ok ? stand(view) : "", days, exam: view.exam ? tr("Klausur {n} {w}", { n: subject(view.exam).name, w: inDays(dayDiff(today, view.exam.d)) }) : "",
     subjects: codes.map(code => ({ code, long: store.names[code] || code, own: !!S.subjects[code], ...subject({ subj: code }) })),
     teachers: people.map(code => ({ code, name: S.teachers[code] || "" })), push: S.push, look: S.look,
@@ -69,7 +69,7 @@ function schoolInfo(today) {
 // Ist etwas für alle fertig, hier streichen: Dann wechseln auch diese Tester. Die neue Version in main muss höher sein als die Beta
 const BETA_ONLY = [() => isIserv(), () => isEdu(), () => S.school.auth === "key"];
 const channel = () => BETA && (!S.ready || S.demo || !S.school || BETA_ONLY.some(uses => uses())) ? "beta" : "main";
-const rawURL = file => `https://raw.githubusercontent.com/${REPO}/${channel()}/${file}`;
+const rawURL = (file, branch) => `https://raw.githubusercontent.com/${REPO}/${branch}/${file}`;
 function newer(a, b) {
   const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number);
   for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
@@ -78,17 +78,23 @@ function newer(a, b) {
 async function checkUpdate(force) {
   if (!force && (S.updates === false || store.latestFrom === channel() && Date.now() - (store.latestAt || 0) < 12 * 36e5)) return;
   const from = channel();
-  const r = new Request(rawURL("version.json"));
-  r.timeoutInterval = 10;
-  const j = await r.loadJSON();
-  if (j && /^\d+\.\d+\.\d+$/.test(j.version)) store.latest = { version: j.version, notes: (Array.isArray(j.notes) ? j.notes : []).slice(0, 6).map(n => String(n).slice(0, 120)) };
+  const load = async branch => {
+    const r = new Request(rawURL("version.json", branch));
+    r.timeoutInterval = 10;
+    const j = await r.loadJSON();
+    return j && /^\d+\.\d+\.\d+$/.test(j.version) ? { version: j.version, from: branch, notes: (Array.isArray(j.notes) ? j.notes : []).slice(0, 6).map(n => String(n).slice(0, 120)) } : null;
+  };
+  let found = await load(from);
+  // Eine Beta, die weiter ist als die normale Version, bekommt so lange neue Betas, bis die normale sie überholt
+  if (BETA && from === "main" && found && !newer(found.version, VERSION)) found = await load("beta").catch(() => null) || found;
+  if (found) store.latest = found;
   else if (store.latestFrom !== from) store.latest = null;
   store.latestFrom = from;
   store.latestAt = Date.now();
   saveCache();
 }
 async function installUpdate() {
-  const r = new Request(rawURL("Gong.js"));
+  const r = new Request(rawURL("Gong.js", (store.latestFrom === channel() && store.latest && store.latest.from) || channel()));
   r.timeoutInterval = 30;
   const code = await r.loadString(), m = code.match(/^const VERSION = "(\d+\.\d+\.\d+)";$/m);
   if (!code.startsWith("// Variables used by Scriptable.") || !m || !code.includes("Script.complete()")) throw new Error(tr("Das Update kam nicht vollständig an. Versuch es später noch mal."));
@@ -237,7 +243,7 @@ const ACTIONS = {
     return {};
   },
   // Für Tester: was Sdui geschickt hat, nur Anzahl und Art der Stunden je Tag, ohne Namen, Fächer oder Login
-  async diagnose() { Pasteboard.copyString(`Gong ${VERSION}, ${toInt(new Date())}\n${JSON.stringify(isLanis() ? store.lanisLog || {} : isIserv() ? store.iservLog || {} : isEdu() ? store.eduLog || {} : { ...store.sduiLog, plan: store.sdui || {} })}`); return {}; },
+  async diagnose() { Pasteboard.copyString(`Gong ${VERSION}${BETA ? " Beta" : ""}, ${toInt(new Date())}\n${JSON.stringify(isLanis() ? store.lanisLog || {} : isIserv() ? store.iservLog || {} : isEdu() ? store.eduLog || {} : { ...store.sduiLog, plan: store.sdui || {} })}`); return {}; },
   async finish() { S.ready = true; saveSettings(); return appState(); },
   async logout() {
     for (const k of [KEY_USER, KEY_PASS, KEY_TOKEN, KEY_DEVICE]) if (Keychain.contains(k)) Keychain.remove(k);

@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.9.8
+
+- In der Beta steht jetzt „Beta“ hinter der Version, und neue Betas kommen bei allen Testern in der App an.
+
 ## 1.9.7
 
 - Sperrbildschirm: Der Parameter geht jetzt auch dort, mit allen sechs Ansichten.

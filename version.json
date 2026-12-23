@@ -1,6 +1,6 @@
 {
-  "version": "1.9.7",
+  "version": "1.9.8",
   "notes": [
-    "Sperrbildschirm: Der Parameter geht jetzt auch dort, mit allen sechs Ansichten."
+    "In der Beta steht jetzt „Beta“ hinter der Version, und neue Betas kommen bei allen Testern in der App an."
   ]
 }
