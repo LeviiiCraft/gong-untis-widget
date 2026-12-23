@@ -1260,7 +1260,7 @@ function eduServer(o = {}) {
     const pick = (a, b) => (o.items || []).map(eduItem).filter(x => x.date >= a && x.date <= b);
     if (path === "/gcall") {
       const dates = {}, to = o.single ? body.date : body.dateto;
-      for (let t = new Date(body.date + "T12:00Z"); t.toISOString().slice(0, 10) <= to; t = new Date(+t + 864e5)) { const k = t.toISOString().slice(0, 10); dates[k] = { plan: pick(k, k).map(({ date, ...x }) => x) }; }
+      for (let t = new Date(body.date + "T12:00Z"); t.toISOString().slice(0, 10) <= to; t = new Date(+t + 864e5)) { const k = t.toISOString().slice(0, 10); dates[k] = { plan: o.first && k !== body.date ? pick(k, k).filter(x => x.type === "event").map(({ date, ...x }) => x) : pick(k, k).map(({ date, ...x }) => x) }; }
       return `<script>f("${body.user}",${JSON.stringify({ x: 1, dates })},[]);</script>`;
     }
     if (path === "/timetable/server/currenttt.js") { const q = body.__args[1]; return o.denied ? json({ r: { error: "Insuficient priviledges" } }) : body.__gsh !== "g" + sid ? json({ reload: true }) : json({ r: { ttitems: pick(q.datefrom, q.dateto) } }); }
@@ -1296,6 +1296,30 @@ test("EduPage: anmelden, Vertretung und Ausfall in derselben Stunde, Termine und
     const text = d.log.copied.at(-1);
     assert.match(text, /subjectid/);
     assert.doesNotMatch(text, /Mathematik|Geschichte|Neu|Alt|A 1\.3|Wandertag|henri|geheim|-77|-88/);
+  }
+});
+
+test("EduPage: Nennt der Tagesplan nur den ersten Tag, füllt Gong die Lücken", async () => {
+  const day = (mon, n) => new Date(Date.parse(mon + "T12:00Z") + n * 864e5).toISOString().slice(0, 10), items = [];
+  for (let w = 0; w < 8; w++) for (let n = 0; n < 5; n++) { const d = day("2026-12-14", w * 7 + n); if (d < "2026-12-23" || d > "2027-01-08") items.push([d, "08:15", "09:00", 1 + n % 3, 11, 21]); }
+  items.push(["2027-01-13", "10:00", "11:00", null, null, null, { type: "event", name: "Vortrag" }]);
+  const want = items.filter(x => x[3]).map(x => Number(x[0].replace(/-/g, "")));
+  const days = "return Object.values(store.weeks).flatMap(w => w.p).filter(p => p.kind === 'std').map(p => p.d).sort();";
+  for (const denied of [false, true]) {
+    const server = eduServer({ items, first: true, denied }), d = device({ now: THURSDAY, server }), calls = () => server.log.filter(x => /gcall|currenttt/.test(x.path)).length;
+    assert.equal((await d.run({ extra: eduGoCode() })).error, undefined);
+    await d.run({ extra: "await ACTIONS.finish();" });
+    assert.deepEqual([...await d.run({ extra: days })], want, `Wochenansicht ${denied ? "gesperrt" : "offen"}`);
+    assert.equal(await d.run({ extra: "return periods(20270113).length;" }), 2, "der Termin bleibt neben der Stunde");
+    assert.ok(calls() < (denied ? 60 : 14), `${calls()} Anfragen`);
+    // Ein Widget fragt danach nur noch heute und morgen einzeln
+    let n = calls();
+    assert.equal(await d.run({ extra: "return await refresh(false);" }), "");
+    assert.ok(calls() - n <= 6, `Widget: ${calls() - n} Anfragen`);
+    assert.deepEqual([...await d.run({ extra: days })], want);
+    // Wer von der alten Beta kommt, bekommt leere Wochen gleich neu
+    await d.run({ extra: "store.eduStand = 0; for (const k of Object.keys(store.weeks)) if (k > 20261225) store.weeks[k].p = []; saveCache(); await refresh(true);" });
+    assert.deepEqual([...await d.run({ extra: days })], want);
   }
 });
 

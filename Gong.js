@@ -7,9 +7,9 @@
 // Copyright (C) 2026 LeviiiCraft. Alle Rechte vorbehalten. Private Nutzung erlaubt, Weitergabe nur mit Erlaubnis:
 // https://github.com/LeviiiCraft/gong-untis-widget/blob/main/LICENSE
 
-const VERSION = "1.10.0";
+const VERSION = "1.10.1";
 // Zeigt, was noch niemand mit echtem Konto bestätigt hat. Nur im Branch beta an
-const BETA = false;
+const BETA = true;
 const REPO = "LeviiiCraft/gong-untis-widget";
 
 // Farben für Fächer: [hell, dunkel, dunkle Schrift]
@@ -656,6 +656,7 @@ function parseWeek(data, id) {
 async function update(today, all, ready, quick = null) {
   const cur = monday(today), stamp = Date.now();
   const session = S.demo ? null : ready || await (isSM() ? smOpen() : isSdui() ? sduiOpen() : isLanis() ? lanisOpen() : isIserv() ? iservOpen() : isEdu() ? eduOpen() : login(Keychain.get(KEY_USER), Keychain.get(KEY_PASS)));
+  if (session) session.all = !!all;
   if (session && session.sdui) sduiReady(session);
   // Im Schulportal kommen alle Wochen aus einer Abfrage, deshalb jedes Mal alle
   const lanis = !!session && !!session.lanis, untis = !!session && !session.sm && !session.sdui && !session.iserv && !session.edupage && !lanis;
@@ -1970,6 +1971,11 @@ async function eduLogin(user, pass, known = null) {
 // Die letzte Sitzung weiterverwenden, damit sich nicht jedes Widget neu anmeldet. Zu viele Anmeldungen lösen bei EduPage ein Captcha aus
 const eduFresh = () => eduLogin(Keychain.get(KEY_USER), Keychain.get(KEY_PASS), readKey(KEY_TOKEN));
 async function eduOpen() {
+  // Bis 1.9.8 blieben spätere Wochen leer. Die einmal neu laden, statt drei Tage zu warten
+  if (store.eduStand !== 2) {
+    for (const k of Object.keys(store.weeks)) if (Number(k) > addDays(toInt(new Date()), 7)) store.weeks[k].t = 0;
+    store.eduStand = 2;
+  }
   const s = readKey(KEY_TOKEN);
   return s && s.edupage && s.way && store.eduNames ? s : await eduFresh();
 }
@@ -2012,19 +2018,54 @@ async function eduLoad(session, from, to) {
     return await get().catch(x => { throw new Error(`${tr("EduPage hat keinen Stundenplan geschickt")} (${x.message})`); });
   }
 }
-// Vier Wochen teilen sich eine Abfrage. Gibt EduPage nur einen Tag auf einmal her, einzeln nachfragen, aber nur für diese und nächste Woche
-async function eduWeek(session, mon) {
-  const cur = monday(toInt(new Date())), from = addDays(cur, Math.floor(dayDiff(cur, mon) / 28) * 28), blocks = session.blocks = session.blocks || {};
-  const block = await (blocks[from] = blocks[from] || eduLoad(session, from, addDays(from, 27)));
-  let items = block.items;
-  if (session.way === "eigen" && block.days <= 1) {
-    if (mon !== cur && mon !== addDays(cur, 7)) throw new Error(tr("EduPage hat keinen Stundenplan geschickt"));
-    items = (await Promise.all([0, 1, 2, 3, 4, 5, 6].map(n => eduLoad(session, addDays(mon, n), addDays(mon, n))))).flatMap(r => r.items);
+// Eine echte Stunde, kein Termin und keine leere Zeile
+const eduReal = x => !!x && !["event", "out"].includes(x.type) && !x.main && !!x.subjectid && smTime(x.starttime) >= 0;
+const eduDaysOf = items => new Set(items.filter(eduReal).map(x => smDay(x.date)));
+// Höchstens vier Abfragen gleichzeitig, sonst hält EduPage uns für einen Angriff
+function eduQueue(session, job) {
+  const lanes = session.lanes = session.lanes || [0, 0, 0, 0].map(() => Promise.resolve()), n = session.lane = ((session.lane || 0) + 1) % 4;
+  const run = lanes[n].then(job);
+  lanes[n] = run.catch(() => {});
+  return run;
+}
+// Der Tagesplan nennt für einen längeren Zeitraum oft nur den ersten Tag und lässt die anderen leer.
+// Solche Lücken füllt die Wochenansicht. Darf das Konto die nicht sehen, fragt Gong die Tage einzeln ab
+async function eduFill(session, mon, from, items, log) {
+  const today = toInt(new Date()), cur = monday(today), has = eduDaysOf(items), free = [...store.holidays, ...eduParse(items, store.eduNames || {}).free];
+  const gaps = [0, 1, 2, 3, 4].map(n => addDays(mon, n)).filter(d => !has.has(d) && !free.some(h => h.a <= d && d <= h.b));
+  // Vergangene Wochen zeigt Gong nicht an
+  if (!gaps.length || mon < cur) return items;
+  const views = session.views = session.views || {}, look = a => views[a] = views[a] || EDU_WAYS.woche(session, a, addDays(a, 27)).then(r => r.items).catch(e => { if (!e.lost) throw e; return []; });
+  // Zeigt die Wochenansicht irgendwo Stunden, stimmt sie auch dort, wo sie leer ist
+  const [view, first] = await Promise.all([look(from), look(cur)]);
+  if (eduDaysOf(view).size || eduDaysOf(first).size) {
+    log.push("luecken-woche");
+    return [...items, ...view.filter(x => gaps.includes(smDay(x && x.date)) && (eduReal(x) || !items.some(y => y.date === x.date)))];
   }
+  // Heute und morgen immer frisch. Was weiter weg ist, nimmt ein Widget bis zu zwei Stunden aus dem Speicher
+  const at = store.eduAt = store.eduAt || {}, old = d => !session.all && d > addDays(today, 1) && store.weeks[mon] && Date.now() - (at[d] || 0) < 2 * 36e5;
+  const ask = gaps.filter(d => !old(d));
+  const found = await Promise.all(ask.map(d => eduQueue(session, () => EDU_WAYS.eigen(session, d, d)).then(r => { at[d] = Date.now(); return r.items; }, e => { if (!e.lost) throw e; return []; })));
+  for (const d of Object.keys(at)) if (Number(d) < cur) delete at[d];
+  log.push(`luecken-einzeln-${found.some(l => l.some(eduReal)) ? "voll" : "leer"}`);
+  // Ein einzeln geholter Tag ersetzt, was vorher für ihn da war
+  const got = new Set(ask.filter((d, i) => found[i].length));
+  return Object.assign([...items.filter(x => !got.has(smDay(x.date))), ...found.flat()], { keep: gaps.filter(old) });
+}
+// Vier Wochen teilen sich eine Abfrage
+async function eduWeek(session, mon) {
+  store.eduStand = 2;
+  const cur = monday(toInt(new Date())), from = addDays(cur, Math.floor(dayDiff(cur, mon) / 28) * 28), blocks = session.blocks = session.blocks || {}, how = [];
+  const block = await (blocks[from] = blocks[from] || eduLoad(session, from, addDays(from, 27)));
+  const inWeek = x => { const d = smDay(x && x.date); return d >= mon && d <= addDays(mon, 6); };
+  let items = block.items.filter(inWeek);
+  if (session.way === "eigen") items = await eduFill(session, mon, from, items, how);
   // Nach dem Laden, denn eine neue Anmeldung bringt neue Namen mit
   if (session.names) store.eduNames = session.names;
   if (session.log) store.eduLog = { ...store.eduLog, ...session.log };
-  const { list, free, log } = eduParse(items.filter(x => { const d = smDay(x && x.date); return d >= mon && d <= addDays(mon, 6); }), store.eduNames || {});
+  const { list, free, log } = eduParse(items.filter(inWeek), store.eduNames || {});
+  if (items.keep) list.push(...((store.weeks[mon] || {}).p || []).filter(p => items.keep.includes(p.d) && !list.some(q => q.d === p.d && q.s === p.s && q.subj === p.subj)));
+  how.forEach(x => log.zusatz.add(x));
   session.free = [...(session.free || []), ...free];
   // Für die Diagnose: Namen der Felder und Arten, nie ihr Inhalt
   const all = store.eduLog = { ...store.eduLog, weg: session.way };

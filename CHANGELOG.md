@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.10.1
+
+- Nur in der Beta: EduPage zeigt jetzt auch die Tage, an denen bisher fälschlich „Kein Unterricht“ stand.
+
 ## 1.10.0
 
 - Neu: Der Parameter geht jetzt auch auf dem Sperrbildschirm, mit allen sechs Ansichten.

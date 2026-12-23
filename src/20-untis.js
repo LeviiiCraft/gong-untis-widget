@@ -207,6 +207,7 @@ function parseWeek(data, id) {
 async function update(today, all, ready, quick = null) {
   const cur = monday(today), stamp = Date.now();
   const session = S.demo ? null : ready || await (isSM() ? smOpen() : isSdui() ? sduiOpen() : isLanis() ? lanisOpen() : isIserv() ? iservOpen() : isEdu() ? eduOpen() : login(Keychain.get(KEY_USER), Keychain.get(KEY_PASS)));
+  if (session) session.all = !!all;
   if (session && session.sdui) sduiReady(session);
   // Im Schulportal kommen alle Wochen aus einer Abfrage, deshalb jedes Mal alle
   const lanis = !!session && !!session.lanis, untis = !!session && !session.sm && !session.sdui && !session.iserv && !session.edupage && !lanis;
