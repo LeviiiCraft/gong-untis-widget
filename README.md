@@ -2,7 +2,7 @@
 
 # 🔔 Gong
 
-**Dein Stundenplan aus WebUntis oder Schulmanager als Widget auf dem iPhone.**
+**Dein Stundenplan aus WebUntis, Schulmanager oder Sdui als Widget auf dem iPhone.**
 Mit Ausfällen, Klausuren und Countdown bis Schluss.
 
 [![Tests](https://github.com/LeviiiCraft/gong-untis-widget/actions/workflows/test.yml/badge.svg)](https://github.com/LeviiiCraft/gong-untis-widget/actions/workflows/test.yml)
@@ -82,6 +82,18 @@ Gibt es eine neue Version, zeigt Gong das in der App an. Installieren geht mit e
 
 Dafür gibt es bei WebUntis eine Beta. Wir suchen noch Leute, die sie ausprobieren: [gong-widget.github.io/beta](https://gong-widget.github.io/beta)
 
+### WebUntis ohne Konto
+
+Such deine Schule, tippe auf **Ohne Konto** und wähl deine Klasse. Das geht nur, wenn deine Schule es freigegeben hat, so wie „Anonym anmelden“ in der Untis-App. Gong zeigt dann den Plan der ganzen Klasse, auch mit Kursen, die du nicht hast. Hausaufgaben und Nachrichten gibt es dabei nicht.
+
+### Sdui
+
+Such deine Schule wie gewohnt und nimm den Eintrag, unter dem „Sdui“ steht. Danach meldest du dich mit deinem Login von Sdui an. Sdui ist neu in Gong und noch mit wenigen Schulen erprobt. Dabei ist zu beachten:
+
+- Hausaufgaben und Nachrichten lädt Gong aus Sdui noch nicht.
+- Steht auf der Sdui-Seite deiner Schule „Einloggen mit Sdui“, klappt die Anmeldung wahrscheinlich noch nicht.
+- Bleibt dein Plan leer, kopier unter **Mehr** die Sdui-Diagnose und schick sie uns.
+
 ### Schulmanager Online
 
 Such deine Schule wie gewohnt, unter dem Namen steht das Portal. Danach meldest du dich mit den Daten von Schulmanager an. Dabei ist zu beachten:
@@ -147,17 +159,17 @@ Eigene Kurzbefehle: Aktion **Run Script** von Scriptable, Script Gong, als Param
 
 - Gong hat keinen Server und keine Statistik.
 - Dein Login liegt im Schlüsselbund deines iPhones, der Plan in einer Datei auf dem Gerät.
-- Login und Plan gehen nur an das Portal deiner Schule, WebUntis oder Schulmanager. Was du in die Schulsuche tippst, geht an beide. Hausaufgaben, Nachrichten und Abwesenheiten holt Gong von denselben Schnittstellen, die auch die WebUntis-Webseite nutzt.
+- Login und Plan gehen nur an das Portal deiner Schule, WebUntis, Schulmanager oder Sdui. Was du in die Schulsuche tippst, geht an alle drei. Hausaufgaben, Nachrichten und Abwesenheiten holt Gong von denselben Schnittstellen, die auch die WebUntis-Webseite nutzt.
 - Für Updates lädt die App höchstens zweimal am Tag [`version.json`](version.json) von GitHub, ohne Daten von dir mitzuschicken. Abschaltbar unter Mehr → Updates.
 - Nach einem abgelehnten Login versucht Gong es nicht weiter, damit dein Konto nicht gesperrt wird.
 - Laden mehrere Widgets kurz nacheinander, meldet sich nur eins bei WebUntis an.
 
 ## Grenzen
 
-- WebUntis mit Microsoft, IServ oder Zwei-Faktor geht bisher nur in der [Beta](https://gong-widget.github.io/beta). Bei Schulmanager geht nur die Anmeldung mit Passwort, auf Wunsch mit Zwei-Faktor.
+- WebUntis mit Microsoft, IServ oder Zwei-Faktor geht bisher nur in der [Beta](https://gong-widget.github.io/beta). Bei Schulmanager geht nur die Anmeldung mit Passwort, auf Wunsch mit Zwei-Faktor, bei Sdui nur die mit Passwort.
 - Die Ausfall-Erkennung braucht Wochen zum Vergleichen. Kurz nach Schuljahresbeginn oder einem neuen Plan fehlen Ausfälle eventuell.
 - Meldet sich eine ganze Klasse mit demselben Login an, zeigt Gong den Plan der Klasse, auch mit Kursen, die du nicht hast.
-- Gong nutzt inoffizielle Schnittstellen von WebUntis und Schulmanager. Ändern sie sich, muss Gong angepasst werden.
+- Gong nutzt inoffizielle Schnittstellen von WebUntis, Schulmanager und Sdui. Ändern sie sich, muss Gong angepasst werden.
 - Hausaufgaben, Nachrichten und Abwesenheiten schaltet nicht jede Schule frei. Dann bleiben diese Bereiche leer, der Stundenplan läuft normal weiter.
 - Gong läuft nur auf iPhone und iPad, weil Scriptable nur dort existiert. Auf Android hat die Untis-App eigene Widgets.
 

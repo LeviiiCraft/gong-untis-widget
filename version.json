@@ -1,7 +1,7 @@
 {
-  "version": "1.5.9",
+  "version": "1.6.0",
   "notes": [
-    "Das Wochen-Widget springt am letzten Schultag nicht mehr sofort zur ersten Woche nach den Ferien.",
-    "Zeigt das kleine Wochen-Widget eine kommende Woche, steht das Datum dabei."
+    "Neu: Gong zeigt jetzt auch deinen Plan aus Sdui. Such einfach deine Schule.",
+    "Neu: WebUntis ohne Konto, wenn deine Schule das erlaubt. Tippe bei der Anmeldung auf „Ohne Konto“."
   ]
 }
