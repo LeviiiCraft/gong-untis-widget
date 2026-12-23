@@ -7,7 +7,7 @@ Mit Ausfällen, Klausuren und Countdown bis Schluss.
 
 [![Tests](https://github.com/LeviiiCraft/gong-untis-widget/actions/workflows/test.yml/badge.svg)](https://github.com/LeviiiCraft/gong-untis-widget/actions/workflows/test.yml)
 [![Version](https://img.shields.io/github/package-json/v/LeviiiCraft/gong-untis-widget?label=Version&color=FFC93C)](CHANGELOG.md)
-[![Lizenz: GPL-3.0](https://img.shields.io/badge/Lizenz-GPL--3.0-blue)](LICENSE)
+[![Lizenz: Alle Rechte vorbehalten](https://img.shields.io/badge/Lizenz-Alle_Rechte_vorbehalten-blue)](LICENSE)
 ![Scriptable](https://img.shields.io/badge/f%C3%BCr-Scriptable-2B1D00)
 
 ![Verschiedene Gong-Widgets](docs/widgets.png)
@@ -220,4 +220,4 @@ Gong is an unofficial [WebUntis](https://webuntis.com) timetable widget for iOS,
 
 ---
 
-Gong ist ein privates Projekt und nicht mit der Untis GmbH verbunden. WebUntis ist eine Marke der Untis GmbH. Lizenz: [GPL-3.0](LICENSE). Du darfst Gong benutzen, ändern und weitergeben, geänderte Fassungen aber nur wieder offen unter der GPL-3.0.
+Gong ist ein privates Projekt und nicht mit der Untis GmbH verbunden. WebUntis ist eine Marke der Untis GmbH. [Alle Rechte vorbehalten](LICENSE): Du darfst Gong kostenlos installieren und privat benutzen. Kopieren, Weitergeben und Verkaufen, auch in Teilen oder geändert, geht nur mit Erlaubnis. Versionen bis 1.9.0 behalten ihre alte Lizenz.
