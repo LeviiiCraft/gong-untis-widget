@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.10.4
+
+- Ist ein Update ganz neu und noch nicht überall da, sagt Gong dir das jetzt, statt einen falschen Fehler zu zeigen.
+
 ## 1.10.3
 
 - Neu: Gibt es ein Update, schickt dir Gong eine Mitteilung. Abschalten kannst du sie unter Mitteilungen.

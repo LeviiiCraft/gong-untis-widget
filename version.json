@@ -1,6 +1,6 @@
 {
-  "version": "1.10.3",
+  "version": "1.10.4",
   "notes": [
-    "Neu: Gibt es ein Update, schickt dir Gong eine Mitteilung. Abschalten kannst du sie unter Mitteilungen."
+    "Ist ein Update ganz neu und noch nicht überall da, sagt Gong dir das jetzt, statt einen falschen Fehler zu zeigen."
   ]
 }
