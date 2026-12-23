@@ -334,6 +334,7 @@ const EN = {
   "Halte das Widget auf dem Home-Bildschirm gedrückt und tippe auf „Widget bearbeiten“.": "Touch and hold the widget on your Home Screen and tap “Edit Widget”.",
   "Tippe ins Feld „Parameter“ und füge diesen Text ein:": "Tap the “Parameter” field and paste this text:",
   "Auf dem Sperrbildschirm gehen dieselben Ansichten: Halte ihn gedrückt, tippe auf „Anpassen“ und dann auf das Widget. Designs gibt es dort nicht, die Farbe bestimmt iOS.": "The lock screen supports the same views: hold it, tap “Customize”, then tap the widget. There are no themes there, iOS picks the color.",
+  "Version {v} wird gerade noch verteilt. Versuch es in fünf Minuten noch mal.": "Version {v} is still rolling out. Try again in five minutes.",
   "Neue Version von Gong": "New version of Gong", "Eine Mitteilung pro Update, mit allem, was neu ist": "One notification per update, with everything that's new", "Tippe hier, um das Update zu installieren.": "Tap here to install the update.",
   "bis {b}": "until {b}", "bis": "until", "Schulschluss": "School ends", "keine Ausfälle": "no cancellations",
   "Ein Widget mit Parameter ignoriert die Auswahl oben. Löschst du den Text wieder, folgt es ihr.": "A widget with a parameter ignores the choice above. Delete the text and it follows it again.",
@@ -3488,10 +3489,14 @@ async function checkUpdate(force) {
   saveCache();
 }
 async function installUpdate() {
-  const r = new Request(rawURL("Gong.js", (store.latestFrom === channel() && store.latest && store.latest.from) || channel()));
+  const u = pendingUpdate();
+  // Mit der Version in der Adresse kommt nie eine ältere Datei aus dem Speicher des iPhones
+  const r = new Request(rawURL("Gong.js", u && u.from || channel()) + (u ? `?v=${u.version}` : ""));
   r.timeoutInterval = 30;
   const code = await r.loadString(), m = code.match(/^const VERSION = "(\d+\.\d+\.\d+)";$/m);
   if (!code.startsWith("// Variables used by Scriptable.") || !m || !code.includes("Script.complete()")) throw new Error(tr("Das Update kam nicht vollständig an. Versuch es später noch mal."));
+  // GitHub verteilt die Datei manchmal ein paar Minuten später als die Versionsnummer
+  if (u && newer(u.version, m[1])) throw new Error(tr("Version {v} wird gerade noch verteilt. Versuch es in fünf Minuten noch mal.", { v: updateName(u) }));
   if (!newer(m[1], VERSION)) throw new Error(tr("Du hast schon die neueste Version."));
   const path = module.filename, files = path.includes("/Mobile Documents/") ? FileManager.iCloud() : FileManager.local();
   files.writeString(path, code);

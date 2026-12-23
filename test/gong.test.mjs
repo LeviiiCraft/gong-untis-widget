@@ -109,7 +109,7 @@ test("große Widgets füllen die Fläche", async () => {
 });
 
 test("Updates: Die Beta bleibt nur in der Beta, solange man etwas daraus benutzt", async () => {
-  const d = device({ now: THURSDAY, server: r => r.url.endsWith("/main/version.json") ? { version: "9.0.0", notes: [] } : r.url.endsWith("/beta/version.json") ? { version: "9.5.0", notes: [] } : r.url.endsWith("Gong.js") ? "kaputt" : null });
+  const d = device({ now: THURSDAY, server: r => r.url.endsWith("/main/version.json") ? { version: "9.0.0", notes: [] } : r.url.endsWith("/beta/version.json") ? { version: "9.5.0", notes: [] } : /Gong\.js(\?|$)/.test(r.url) ? "kaputt" : null });
   const BASE = "https://raw.githubusercontent.com/LeviiiCraft/gong-untis-widget/";
   const look = async (setup, force = true) => {
     const n = d.log.requests.length;
@@ -117,7 +117,7 @@ test("Updates: Die Beta bleibt nur in der Beta, solange man etwas daraus benutzt
     return { beta, before, v, urls: d.log.requests.slice(n).map(r => r.url.replace(BASE, "")) };
   };
   const fresh = await look(`S.ready = false; S.school = null`), b = fresh.beta ? "beta" : "main", bv = fresh.beta ? "9.5.0" : "9.0.0";
-  const from = (x, branch, v) => { assert.deepEqual(x.urls, [branch + "/version.json", branch + "/Gong.js"]); assert.equal(x.v, v); };
+  const from = (x, branch, v) => { assert.deepEqual(x.urls, [branch + "/version.json", `${branch}/Gong.js?v=${v}`]); assert.equal(x.v, v); };
   from(fresh, b, bv);
   from(await look(`S.school = { type: "iserv", server: "schule.example", name: "A" }`), b, bv);
   from(await look(`S.school = { server: "abc.webuntis.com", login: "abc", name: "A", auth: "key" }`), b, bv);
@@ -133,7 +133,7 @@ test("Updates: Die Beta bleibt nur in der Beta, solange man etwas daraus benutzt
 test("Updates: nachsehen, installieren, abschalten", async () => {
   const NEW = '// Variables used by Scriptable.\nconst VERSION = "9.0.0";\nScript.complete();\n';
   let latest = { version: "9.0.0", notes: ["Neu"] }, code = NEW;
-  const server = r => r.url.endsWith("version.json") ? latest : r.url.endsWith("Gong.js") ? code : null;
+  const server = r => r.url.endsWith("version.json") ? latest : /Gong\.js(\?|$)/.test(r.url) ? code : null;
   const d = await demo(THURSDAY, { server });
   const checks = () => d.log.requests.filter(r => r.url.endsWith("version.json")).length;
   const r = await d.run({ extra: `
@@ -146,6 +146,9 @@ test("Updates: nachsehen, installieren, abschalten", async () => {
   assert.equal(d.files["scripts/Gong.js"], NEW);
   assert.equal(checks(), 1);
 
+  // Die Versionsnummer ist schon da, die Datei noch die alte
+  code = NEW.replace("9.0.0", "8.0.0");
+  await assert.rejects(d.run({ extra: "await installUpdate();" }), /9\.0\.0( Beta)? wird gerade noch verteilt/);
   code = "<html>Fehler</html>";
   await assert.rejects(d.run({ extra: "await installUpdate();" }), /nicht vollständig/);
   latest = { version: "0.1.0" };
