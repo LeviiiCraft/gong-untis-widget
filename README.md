@@ -59,7 +59,7 @@ Für mehrere Widgets wiederholst du das. Jede Größe kann eine andere Ansicht z
 
 ### Ohne Download
 
-Lässt sich die Datei nicht teilen, geht es auch so: Tippe in Scriptable oben rechts auf **+**, füge diesen Code ein und tippe auf **▶︎**. Er lädt Gong, löscht sich danach selbst und öffnet Gong.
+Lässt sich die Datei nicht teilen, geht es auch so: Tippe in Scriptable oben rechts auf **+**, füge diesen Code ein und tippe auf **▶︎**. Er lädt Gong und öffnet es. Das übrig gebliebene „Untitled Script“ kannst du danach löschen.
 
 ```js
 // Gong installieren: in Scriptable einfügen und einmal starten
@@ -69,7 +69,6 @@ if (!code.startsWith("// Variables used by Scriptable.") || !code.includes("Scri
 const fm = module.filename.includes("/Mobile Documents/") ? FileManager.iCloud() : FileManager.local();
 const gong = module.filename.replace(/[^/]+$/, "Gong.js");
 fm.writeString(gong, code);
-if (gong !== module.filename) fm.remove(module.filename);
 Safari.open("scriptable:///run/Gong");
 ```
 
