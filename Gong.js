@@ -7,7 +7,7 @@
 // Copyright (C) 2026 LeviiiCraft. Freie Software unter der GNU GPL, Version 3 oder neuer:
 // https://github.com/LeviiiCraft/gong-untis-widget/blob/main/LICENSE
 
-const VERSION = "1.5.1";
+const VERSION = "1.5.2";
 // Zeigt, was noch niemand mit echtem Konto bestätigt hat. Nur im Branch beta-schulmanager an
 const BETA = false;
 const REPO = "LeviiiCraft/gong-untis-widget";
@@ -2178,7 +2178,8 @@ const ACTIONS = {
     let saved = false;
     S.school = school;
     S.demo = false;
-    if (other) S.person = school.klasse ? { id: school.klasse, type: 1 } : null;
+    // Beim Anmelden neu herausfinden, wessen Plan das Konto sehen darf. Das kann sich geändert haben
+    S.person = school.klasse ? { id: school.klasse, type: 1 } : null;
     try {
       const session = await (isSM() ? smLogin(user, pass, String(code || "").trim()) : login(user, pass));
       if (!isSM()) for (const k of [KEY_TOKEN, KEY_DEVICE]) if (Keychain.contains(k)) Keychain.remove(k);
@@ -2186,7 +2187,7 @@ const ACTIONS = {
       Keychain.set(KEY_PASS, pass);
       saved = true;
       S.blocked = false;
-      if (other) { store = emptyCache(); extra = emptyExtra(); }
+      if (other || old.demo) { store = emptyCache(); extra = emptyExtra(); }
       await update(toInt(new Date()), true, session);
       await notify(buildView(new Date()));
     } catch (e) {

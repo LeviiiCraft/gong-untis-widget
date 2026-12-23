@@ -116,7 +116,8 @@ const ACTIONS = {
     let saved = false;
     S.school = school;
     S.demo = false;
-    if (other) S.person = school.klasse ? { id: school.klasse, type: 1 } : null;
+    // Beim Anmelden neu herausfinden, wessen Plan das Konto sehen darf. Das kann sich geändert haben
+    S.person = school.klasse ? { id: school.klasse, type: 1 } : null;
     try {
       const session = await (isSM() ? smLogin(user, pass, String(code || "").trim()) : login(user, pass));
       if (!isSM()) for (const k of [KEY_TOKEN, KEY_DEVICE]) if (Keychain.contains(k)) Keychain.remove(k);
@@ -124,7 +125,7 @@ const ACTIONS = {
       Keychain.set(KEY_PASS, pass);
       saved = true;
       S.blocked = false;
-      if (other) { store = emptyCache(); extra = emptyExtra(); }
+      if (other || old.demo) { store = emptyCache(); extra = emptyExtra(); }
       await update(toInt(new Date()), true, session);
       await notify(buildView(new Date()));
     } catch (e) {
