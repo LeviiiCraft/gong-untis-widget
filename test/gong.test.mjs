@@ -895,3 +895,107 @@ test("Siri: In welchen Raum muss ich", async () => {
   assert.equal(await at("2026-12-17T10:00"), "Für Deutsch morgen um 08:00 ist kein Raum eingetragen.");
   assert.deepEqual(await d.run({ extra: 'return ["Welcher Saal ist als nächstes", "Wo hab ich jetzt", "Wohin muss ich", "which room is next", "Wo fällt was aus"].map(understand);' }), ["raum", "raum", "raum", "raum", "ausfall"]);
 });
+
+// ---------- Schulportal Hessen ----------
+const LANIS = { type: "lanis", id: 4711, server: "start.schulportal.hessen.de", login: "4711", name: "Testschule" };
+const lz = (subj, teacher, room, week = "") => `<div class="stunde" title="x"><b>${subj}</b> ${room}<br><small>${teacher}</small>${week ? `<span class="badge">${week}</span>` : ""}</div>`;
+// Montag bis Freitag, eine Doppelstunde über rowspan, zwei gleichzeitige Kurse, eine A- und eine B-Woche. Endtags von td fehlen zum Teil wie auf echten Seiten
+const lanisTableHTML = (times, extra = "") => `<table class="table"><thead><tr><th>Stunde</th><th>Montag</th><th>Dienstag</th><th>Mittwoch</th><th>Donnerstag</th><th>Freitag</th></tr></thead><tbody>
+<tr><td><b>1. Stunde</b>${times ? '<span class="VonBis"><small>07:45 - 08:30</small></span>' : ""}</td><td rowspan="2">${lz("M", "Kl", "R1")}</td><td>${lz("D", "Wb", "R2")}<td>${lz("BIO", "Fa", "R3", "A")}${lz("CH", "Fa", "R4", "B")}</td><td rowspan="2">${lz("WPU-INF", "Ad", "105")}${lz("WPU-F", "Ro", "106")}</td><td></td></tr>
+<tr><td><b>2. Stunde</b>${times ? '<span class="VonBis"><small>08:30 - 09:15</small></span>' : ""}</td><td>${lz("E", "Ro", "R2")}</td><td>&nbsp;</td><td>${lz("Kunst &amp; Werken", "Li", "K1")}${extra}</td></tr></tbody></table>`;
+const lanisPlanHTML = ({ times = true, own = "", all = true } = {}) => `<html><body><script>var x = "<table>";</script><span id="aktuelleWoche">A</span>${all ? `<h2>Gesamtplan der R9b</h2><div id="all"><div class="plan" data-date="2026-08-10">${lanisTableHTML(times)}</div></div>` : ""}${own}</body></html>`;
+const lanisSubsHTML = (day, rows) => `<button data-tag="${day.replace(/_/g, ".")}">Tag</button><div id="tag${day}"><table id="vtable${day}"><thead><tr>${["Stunde", "Klasse", "Vertreter", "Lehrer", "Art", "Fach", "Fach_alt", "Raum", "Raum_alt", "Hinweis"].map(f => `<th data-field="${f}">${f}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+function lanisServer(o = {}) {
+  const log = [], jump = (r, to, name, value) => { r.response = { statusCode: 302, redirect: to, cookies: name ? [{ name, value }] : [] }; return ""; };
+  let sid = 0;
+  return Object.assign(r => {
+    const u = new URL(r.url), body = Object.fromEntries(new URLSearchParams(r.body || "")), cookie = (r.headers || {}).Cookie || "";
+    log.push({ host: u.hostname, path: u.pathname + u.search, body, cookie });
+    if (u.hostname === "login.schulportal.hessen.de") return o.locked ? '<form><input name="password"></form><span id="authErrorLocktime">42</span>' : body.password !== "geheim" ? '<form><input name="password"></form>' : jump(r, "https://connect.schulportal.hessen.de/", "SPH", "s1");
+    if (u.hostname === "connect.schulportal.hessen.de") return cookie.includes("SPH=s1") ? jump(r, "https://start.schulportal.hessen.de/schulportallogin.php?k=1") : "";
+    if (u.hostname !== "start.schulportal.hessen.de") return null;
+    if (u.pathname === "/schulportallogin.php") return jump(r, "https://start.schulportal.hessen.de/index.php", "sid", "n" + ++sid);
+    if (u.pathname === "/index.php") return "ok";
+    if (!cookie.includes("sid=n" + sid) || (o.expire && o.expire())) return jump(r, "https://login.schulportal.hessen.de/?i=4711");
+    if (u.pathname === "/stundenplan.php") return u.search ? o.plan || lanisPlanHTML() : jump(r, "https://start.schulportal.hessen.de/stundenplan.php?a=detail_klasse&e=1");
+    if (u.pathname === "/vertretungsplan.php") return u.search ? o.ajax ? o.ajax(body) : "-1" : o.subs || "";
+    return null;
+  }, { log });
+}
+const lanisGo = (more = {}, pass = "geheim") => `return await ACTIONS.login(${JSON.stringify({ school: { ...LANIS, ...more }, user: "vor.nach", pass })});`;
+const JAN = "2027-01-14T07:00";
+const lessonsOf = (state, d) => state.days.find(x => x.d === d).list.map(l => [l.s, l.e, l.name, l.room, l.tag].join("|"));
+
+test("Schulportal Hessen: Fragen beim Einrichten, nur eine Anmeldung, Plan mit Kursen und Wochen", async () => {
+  const server = lanisServer({ plan: lanisPlanHTML({ times: false, own: `<div id="own">${lanisTableHTML(false)}</div>` }) }), d = device({ now: JAN, server });
+  // Alle Schritte in einem Lauf, so wie in der App
+  const steps = [{}, { plan: "all" }, { plan: "all", zeiten: [[745, 830], [830, 915]] }, { plan: "all", zeiten: [[745, 830], [830, 915]], weg: ["WPU-F|Ro"] }];
+  const r = await d.run({ extra: `const out = []; for (const x of ${JSON.stringify(steps)}) out.push(await ACTIONS.login({ school: { ...${JSON.stringify(LANIS)}, ...x }, user: "vor.nach", pass: "geheim" })); return out;` });
+  assert.deepEqual(r.slice(0, 3).map(x => x.choose), ["plan", "zeiten", "weg"]);
+  assert.deepEqual(r[1].list.map(x => x.id), [1, 2]);
+  assert.deepEqual(r[2].list, [{ id: "WPU-F|Ro", name: "WPU-F", sub: "Ro · Do 1., Do 2." }, { id: "WPU-INF|Ad", name: "WPU-INF", sub: "Ad · Do 1., Do 2." }]);
+  assert.equal(r[3].error, undefined);
+  assert.equal(r[3].portal, "Schulportal Hessen");
+  assert.equal(server.log.filter(x => x.host.startsWith("login.")).length, 1, "nur eine Anmeldung für alle Fragen");
+  assert.deepEqual(server.log[0].body, { user2: "vor.nach", user: "4711.vor.nach", password: "geheim" });
+  const thu = r[3].days.find(x => x.d === 20270114).list;
+  assert.deepEqual(thu.map(l => [l.s, l.e, l.room]), [["07:45", "09:15", "105"]], "Doppelstunde, der andere Kurs ist weg");
+  assert.deepEqual(r[3].days.find(x => x.d === 20270115).list.map(l => [l.s, l.room, l.teacher]), [["08:30", "K1", "Li"]]);
+  // A-Woche jetzt, B-Woche danach
+  assert.deepEqual(r[3].days.find(x => x.d === 20270113).list.map(l => l.room), ["R3"]);
+  assert.deepEqual(r[3].days.find(x => x.d === 20270120).list.map(l => l.room), ["R4"]);
+  assert.ok(server.log.every(x => x.host.endsWith(".schulportal.hessen.de")));
+});
+
+test("Schulportal Hessen: Vertretungen, Ferien und Feiertage", async () => {
+  const subs = lanisSubsHTML("14_01_2027", [["1 - 2", "R9a, R9b", "", "Ad", "Entfall", "WPU-INF", "WPU-INF", "", "105", ""], ["1", "Q1", "", "Xy", "Entfall", "WPU-F", "WPU-F", "", "", ""]])
+    + lanisSubsHTML("15_01_2027", [["2", "R9b", "Neu", "Li", "Vertretung", "Kunst &amp; Werken", "Kunst &amp; Werken", "K9", "K1", "Bitte Schere"]]) + '<button data-tag="18.01.2027"></button>';
+  const ajax = b => b.tag === "18.01.2027" ? JSON.stringify([{ Stunde: "1", Klasse: "R9b", Art: "Raumänderung", Fach: "M", Fach_alt: "M", Raum: "R7", Vertreter: "", Lehrer: "Kl", _hervorgehoben: [] }]) : "-1";
+  const server = lanisServer({ subs, ajax }), d = device({ now: "2026-12-22T07:00", server });
+  const r = await d.run({ extra: lanisGo({ weg: [] }) }), day = n => r.days.find(x => x.d === n).list;
+  assert.equal(r.error, undefined);
+  assert.deepEqual(await d.run({ extra: "return periods(20270114).map(l => [l.s, l.kind, l.room].join()).sort();" }), ["745,cancel,105", "745,std,106", "830,cancel,105", "830,std,106"], "nur der Kurs der eigenen Klasse fällt aus");
+  assert.deepEqual(day(20270115).map(l => [l.kind, l.room, l.teacher, l.text]), [["subst", "K9", "Neu", "Bitte Schere"]]);
+  assert.deepEqual(day(20270118).map(l => [l.s, l.kind, l.room]), [["07:45", "room", "R7"], ["08:30", "std", "R1"]], "nachgeladene Zeilen");
+  assert.ok(day(20261222).length);
+  const info = await d.run({ extra: `return [20261223, 20270112, 20270113, 20270326, 20270506, 20270527, 20280414].map(x => [planDay(x).length > 0, (lanisFree(20270101).concat(lanisFree(20280101)).find(h => h.a <= x && x <= h.b) || {}).name || ""]);` });
+  assert.deepEqual(info.map(x => x[1]), ["Weihnachtsferien", "Weihnachtsferien", "", "Osterferien", "Christi Himmelfahrt", "Fronleichnam", "Osterferien"]);
+  assert.deepEqual(info.slice(0, 3).map(x => x[0]), [false, false, true]);
+  await d.run({ extra: "await ACTIONS.finish(); await ACTIONS.diagnose();" });
+  assert.ok(!/WPU|Kunst|geheim|vor\.nach|105|R9b/.test(d.log.copied.at(-1)), d.log.copied.at(-1));
+});
+
+test("Schulportal Hessen: Vergangenes bleibt, abgelaufene Sitzung, falsches Passwort, fremder Server", async () => {
+  const o = { subs: lanisSubsHTML("14_01_2027", [["1 - 2", "R9b", "", "Ad", "Entfall", "WPU-INF", "WPU-INF", "", "", ""]]) }, server = lanisServer(o), d = device({ now: JAN, server });
+  await d.run({ extra: lanisGo({ weg: ["WPU-F|Ro"] }) });
+  await d.run({ extra: "await ACTIONS.finish();" });
+  const count = () => server.log.filter(x => x.host.startsWith("login.")).length;
+  // Am nächsten Tag steht der Ausfall nicht mehr im Vertretungsplan
+  o.subs = ""; d.clock.now = "2027-01-15T07:00";
+  await d.run({ widget: "small" });
+  assert.equal(await d.run({ extra: "return planDay(20270114).map(p => p.kind).join();" }), "cancel");
+  assert.equal(count(), 2);
+  // Die Sitzung ist auf dem Server weg, obwohl Gong sie noch für gültig hält
+  let gone = true;
+  o.expire = () => { const x = gone; gone = false; return x; };
+  d.clock.now = "2027-01-15T07:10";
+  assert.equal(await d.run({ extra: "return await refresh(true);" }), "");
+  assert.equal(count(), 3);
+  const x = device({ now: JAN, server });
+  assert.match((await x.run({ extra: lanisGo({}, "falsch") })).error, /Benutzername oder Passwort/);
+  assert.match((await device({ now: JAN, server: lanisServer({ locked: true }) }).run({ extra: lanisGo() })).error, /42 Sekunden/);
+  assert.match((await x.run({ extra: lanisGo({ server: "boese.example" }) })).error, /Unbekannter Server/);
+  assert.match((await device({ now: JAN, server: lanisServer({ plan: "<div id='content'>nix</div>" }) }).run({ extra: lanisGo() })).error, /kein Stundenplan.*content/);
+  // Beim Einrichten geht nie das gespeicherte Passwort eines anderen Portals ans Schulportal
+  const other = lanisServer({ expire: () => true }), y = device({ now: JAN, server: other, keys: { "gong-user": "alt", "gong-pass": "anderesportal" }, files: { "docs/gong-settings.json": JSON.stringify({ ready: true, school: CLASS_SCHOOL }) } });
+  assert.ok((await y.run({ extra: lanisGo() })).error);
+  assert.ok(!JSON.stringify(other.log).includes("anderesportal"));
+});
+
+test("Schulportal Hessen steht nur in der Beta in der Schulsuche", async () => {
+  const asked = [], server = r => { asked.push(r.url); return r.url.includes("startcache") ? [{ Id: "1", Name: "Kreis", Schulen: [{ Id: "4711", Name: "Gesamtschule Müllerstraße", Ort: "Kassel" }, { Id: "2", Name: "Andere", Ort: "Kassel" }] }] : r.url.includes("schoolquery2") ? { result: { schools: [] } } : null; };
+  const [beta, r] = await device({ now: THURSDAY, server }).run({ extra: `return [BETA, await searchSchools("gesamtschule muellerstrasse kassel")];` });
+  assert.deepEqual(r.list.map(s => [s.type, s.login]), beta ? [["lanis", "4711"]] : []);
+  assert.equal(asked.some(u => u.includes("hessen")), beta);
+  assert.ok(!asked.some(u => u.includes("hessen") && /muell/i.test(u)), "das Suchwort bleibt auf dem iPhone");
+});

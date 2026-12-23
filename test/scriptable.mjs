@@ -43,7 +43,9 @@ export function device({ now, files = {}, keys = {}, server = null, width = 393,
   }
   class Request {
     constructor(url) { this.url = url; }
-    async load() { log.requests.push(this); const r = server ? await server(this) : null; if (r === null || r === undefined) throw new Error("offline"); return r; }
+    async load() { log.requests.push(this); const r = server ? await server(this) : null; if (r === null || r === undefined) throw new Error("offline");
+      // Weiterleitung wie in Scriptable: onRedirect entscheidet, null heißt nicht folgen
+      const to = this.response && this.response.redirect; if (to && this.onRedirect && this.onRedirect(new Request(to))) throw new Error("folgt der Weiterleitung"); return r; }
     async loadJSON() { const r = await this.load(); return typeof r === "string" ? JSON.parse(r) : r; }
     async loadString() { const r = await this.load(); return typeof r === "string" ? r : JSON.stringify(r); }
   }

@@ -21,7 +21,7 @@ const rpc = async (method, params, sid) =>
 
 // Sucht gleichzeitig in allen Portalen. Fällt eins aus, bleiben die Treffer der anderen
 async function searchSchools(query) {
-  const [a, ...rest] = await Promise.all([untisSchools(query), smSchools(query), sduiSchools(query)].map(p => p.catch(error => ({ error }))));
+  const [a, ...rest] = await Promise.all([untisSchools(query), smSchools(query), sduiSchools(query), ...(BETA ? [lanisSchools(query)] : [])].map(p => p.catch(error => ({ error }))));
   if (a.error && rest.every(r => r.error)) throw a.error;
   const found = [a.list || [], ...rest.map(r => Array.isArray(r) ? r : [])], list = [];
   for (let i = 0; i < Math.max(...found.map(l => l.length)); i++) list.push(...found.map(l => l[i]).filter(Boolean));
@@ -138,6 +138,7 @@ async function whoAmI(sid) {
 async function fetchWeek(session, mon) {
   if (session.sm) return await smWeek(session, mon);
   if (session.sdui) return await sduiWeek(session, mon);
+  if (session.lanis) return await lanisWeek(session, mon);
   const j = await get(`${base()}/api/public/timetable/weekly/data?elementType=${session.type}&elementId=${session.id}&date=${iso(mon)}&formatId=1`, { Cookie: cookie(session.sid) });
   const data = j && j.data && j.data.result && j.data.result.data;
   if (!data || !data.elementPeriods) {
@@ -203,8 +204,10 @@ function parseWeek(data, id) {
 // quick: für Siri nur diese und nächste Woche, damit die Antwort in wenigen Sekunden kommt. quick.extras nennt, was zusätzlich geladen wird
 async function update(today, all, ready, quick = null) {
   const cur = monday(today), stamp = Date.now();
-  const session = S.demo ? null : ready || await (isSM() ? smOpen() : isSdui() ? sduiOpen() : login(Keychain.get(KEY_USER), Keychain.get(KEY_PASS)));
+  const session = S.demo ? null : ready || await (isSM() ? smOpen() : isSdui() ? sduiOpen() : isLanis() ? lanisOpen() : login(Keychain.get(KEY_USER), Keychain.get(KEY_PASS)));
   if (session && session.sdui) sduiReady(session);
+  // Im Schulportal kommen alle Wochen aus einer Abfrage, deshalb jedes Mal alle
+  const lanis = !!session && !!session.lanis, untis = !!session && !session.sm && !session.sdui && !lanis;
   const load = async mon => { store.weeks[mon] = { t: stamp, p: S.demo ? parseWeek(demoWeek(mon, cur), 1) : await fetchWeek(session, mon) }; };
   // Manche Schulen geben nur eine der beiden Wochen frei, dann reicht die
   const both = async () => {
@@ -226,15 +229,15 @@ async function update(today, all, ready, quick = null) {
   const todo = [];
   if (!quick) for (const n of [2, 3, 4, 5, 6, 7, 8, -1, -2, -3, -4, -5, -6]) {
     const mon = addDays(cur, n * 7), w = store.weeks[mon];
-    const stale = !w || (n > 0 ? stamp - w.t > 3 * 864e5 : w.t < toDate(addDays(mon, 5)).getTime());
+    const stale = !w || (lanis && n > 0) || (n > 0 ? stamp - w.t > 3 * 864e5 : w.t < toDate(addDays(mon, 5)).getTime());
     if (stale) todo.push(mon);
   }
-  await Promise.all(todo.slice(0, all ? 20 : 4).map(mon => load(mon).catch(() => {})));
+  await Promise.all(todo.slice(0, all || lanis ? 20 : 4).map(mon => load(mon).catch(() => {})));
   for (const k of Object.keys(store.weeks)) if (Number(k) < addDays(cur, -49)) delete store.weeks[k];
 
   if (!quick && stamp - store.holidaysAt > 864e5) {
     try {
-      const list = S.demo ? demoHolidays(cur) : session.sm || session.sdui ? [] : (await rpc("getHolidays", {}, session.sid)).result || [];
+      const list = S.demo ? demoHolidays(cur) : lanis ? lanisFree(today).map(h => ({ startDate: h.a, endDate: h.b, name: h.name })) : session.sm || session.sdui ? [] : (await rpc("getHolidays", {}, session.sid)).result || [];
       store.holidays = list.map(h => ({ a: h.startDate, b: h.endDate, name: h.longName || h.name })).filter(h => h.b >= today).sort((x, y) => x.a - y.a).slice(0, 12);
     } catch (e) {}
     store.holidaysAt = stamp;
@@ -242,10 +245,10 @@ async function update(today, all, ready, quick = null) {
   // Bei Sdui stehen Ferien im Stundenplan selbst, schon bekannte aus nicht neu geladenen Wochen bleiben
   if (session && session.sdui) store.holidays = sduiHolidays([...store.holidays, ...(session.free || [])], today);
   if (session && session.sm) await smExtras(session, all, quick && (quick.extras || []));
-  else if (session && !session.sdui && !session.guest) await fetchExtras(session, today, all, quick && (quick.extras || []));
+  else if (untis && !session.guest) await fetchExtras(session, today, all, quick && (quick.extras || []));
   else if (S.demo && all) extra = { ...demoExtras(today), seen: extra.seen };
   store.ok = stamp;
-  if (session && !session.sm && !session.sdui) { try { await rpc("logout", {}, session.sid); } catch (e) {} }
+  if (untis) { try { await rpc("logout", {}, session.sid); } catch (e) {} }
 }
 
 // ---------- Mehr aus Untis ----------
