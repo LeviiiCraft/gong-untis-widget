@@ -108,11 +108,26 @@ test("große Widgets füllen die Fläche", async () => {
   assert.ok(spaet.texts.some(t => t.startsWith("Morgen")));
 });
 
-test("Updates: Beta und normale Version holen sie jeweils aus dem eigenen Branch", async () => {
-  const d = device({ now: THURSDAY, server: r => r.url.endsWith("version.json") ? { version: "9.0.0", notes: [] } : r.url.endsWith("Gong.js") ? "kaputt" : null });
-  const beta = await d.run({ extra: `await ACTIONS.checkUpdate({ force: true }); await installUpdate().catch(() => {}); return BETA;` });
-  const base = `https://raw.githubusercontent.com/LeviiiCraft/gong-untis-widget/${beta ? "beta" : "main"}/`;
-  assert.deepEqual(d.log.requests.map(r => r.url), [base + "version.json", base + "Gong.js"]);
+test("Updates: Die Beta bleibt nur in der Beta, solange man etwas daraus benutzt", async () => {
+  const d = device({ now: THURSDAY, server: r => r.url.endsWith("/main/version.json") ? { version: "9.0.0", notes: [] } : r.url.endsWith("/beta/version.json") ? { version: "9.5.0", notes: [] } : r.url.endsWith("Gong.js") ? "kaputt" : null });
+  const BASE = "https://raw.githubusercontent.com/LeviiiCraft/gong-untis-widget/";
+  const look = async (setup, force = true) => {
+    const n = d.log.requests.length;
+    const [beta, before, v] = await d.run({ extra: `S.ready = true; S.demo = false; ${setup}; const before = appState().update; const a = await ACTIONS.checkUpdate({ force: ${force} }); if (${force}) await installUpdate().catch(() => {}); return [BETA, before && before.version, a.update && a.update.version];` });
+    return { beta, before, v, urls: d.log.requests.slice(n).map(r => r.url.replace(BASE, "")) };
+  };
+  const fresh = await look(`S.ready = false; S.school = null`), b = fresh.beta ? "beta" : "main", bv = fresh.beta ? "9.5.0" : "9.0.0";
+  const from = (x, branch, v) => { assert.deepEqual(x.urls, [branch + "/version.json", branch + "/Gong.js"]); assert.equal(x.v, v); };
+  from(fresh, b, bv);
+  from(await look(`S.school = { type: "iserv", server: "schule.example", name: "A" }`), b, bv);
+  from(await look(`S.school = { server: "abc.webuntis.com", login: "abc", name: "A", auth: "key" }`), b, bv);
+  // Wechselt jemand das Portal, zählt der alte Fund nicht mehr, und Gong fragt trotz der Pause gleich noch mal
+  const moved = await look(`S.school = { type: "sm", id: 1, name: "A" }`, false);
+  assert.equal(moved.before, fresh.beta ? null : "9.0.0");
+  assert.deepEqual(moved.urls, fresh.beta ? ["main/version.json"] : []);
+  assert.equal(moved.v, "9.0.0");
+  from(await look(`S.school = { server: "abc.webuntis.com", login: "abc", name: "A" }`), "main", "9.0.0");
+  from(await look(`S.demo = true`), b, bv);
 });
 
 test("Updates: nachsehen, installieren, abschalten", async () => {

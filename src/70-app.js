@@ -42,7 +42,7 @@ function appState(open = null) {
     views: Object.fromEntries(["small", "medium", "large"].map(f => [f, chosen(f, "")])),
     names: { views: names(VIEWS), themes: { ...names(THEMES), eigen: [tr("Eigenes"), ...S.look.colors] }, sounds: names(SOUNDS), langs: Object.fromEntries(Object.entries(LANGS).map(([k, v]) => [k, v[0]])) },
     palette: PALETTE, icons: ICONS, accents: ACCENTS,
-    update: store.latest && newer(store.latest.version, VERSION) ? store.latest : null, updates: S.updates !== false,
+    update: store.latest && store.latestFrom === channel() && newer(store.latest.version, VERSION) ? store.latest : null, updates: S.updates !== false,
     lang: S.lang || "auto", t: DICT, glass: GLASS_FROM, ios: Device.systemVersion ? Device.systemVersion() : "",
     questions: QUESTIONS.map(([code, q, name]) => ({ code, q: tr(q), name: tr(name), a: siriAnswer(code, view), link: !!shortcutLink(code) })), ask: !!shortcutLink("frag"),
     info: schoolInfo(today), open,
@@ -65,24 +65,30 @@ function schoolInfo(today) {
 }
 // ---------- Updates ----------
 // Fragt höchstens zweimal am Tag bei GitHub, ob es eine neue Version gibt. Installiert wird nur auf Knopfdruck
-// Die Beta holt ihre Updates aus ihrem eigenen Branch, sonst würde sie beim Update zur normalen Version
-const RAW = `https://raw.githubusercontent.com/${REPO}/${BETA ? "beta" : "main"}/`;
+// Was es nur in der Beta gibt. Wer davon nichts benutzt, kommt mit dem nächsten Update zurück zur normalen Version.
+// Ist etwas für alle fertig, hier streichen: Dann wechseln auch diese Tester. Die neue Version in main muss höher sein als die Beta
+const BETA_ONLY = [() => isIserv(), () => S.school.auth === "key"];
+const channel = () => BETA && (!S.ready || S.demo || !S.school || BETA_ONLY.some(uses => uses())) ? "beta" : "main";
+const rawURL = file => `https://raw.githubusercontent.com/${REPO}/${channel()}/${file}`;
 function newer(a, b) {
   const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number);
   for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
   return false;
 }
 async function checkUpdate(force) {
-  if (!force && (S.updates === false || Date.now() - (store.latestAt || 0) < 12 * 36e5)) return;
-  const r = new Request(RAW + "version.json");
+  if (!force && (S.updates === false || store.latestFrom === channel() && Date.now() - (store.latestAt || 0) < 12 * 36e5)) return;
+  const from = channel();
+  const r = new Request(rawURL("version.json"));
   r.timeoutInterval = 10;
   const j = await r.loadJSON();
   if (j && /^\d+\.\d+\.\d+$/.test(j.version)) store.latest = { version: j.version, notes: (Array.isArray(j.notes) ? j.notes : []).slice(0, 6).map(n => String(n).slice(0, 120)) };
+  else if (store.latestFrom !== from) store.latest = null;
+  store.latestFrom = from;
   store.latestAt = Date.now();
   saveCache();
 }
 async function installUpdate() {
-  const r = new Request(RAW + "Gong.js");
+  const r = new Request(rawURL("Gong.js"));
   r.timeoutInterval = 30;
   const code = await r.loadString(), m = code.match(/^const VERSION = "(\d+\.\d+\.\d+)";$/m);
   if (!code.startsWith("// Variables used by Scriptable.") || !m || !code.includes("Script.complete()")) throw new Error(tr("Das Update kam nicht vollständig an. Versuch es später noch mal."));

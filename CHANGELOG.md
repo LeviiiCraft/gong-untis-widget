@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.9.4
+
+- Nur in der Beta: Ist fertig, was du testest, bringt dich das nächste Update von selbst zurück zum normalen Gong.
+
 ## 1.9.3
 
 - Nur in der Beta: Updates kommen jetzt von der neuen Beta-Adresse.
