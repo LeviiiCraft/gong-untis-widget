@@ -1,6 +1,6 @@
 # Gong-Beta testen
 
-Danke fürs Testen! Neu sind **Sdui** und die Anmeldung bei **WebUntis mit Microsoft, IServ oder Zwei-Faktor**. Beides ist noch nicht mit echten Konten erprobt, es kann also haken. Schulmanager und Klassen-Logins gibt es inzwischen auch im normalen Gong. Du brauchst ein iPhone oder iPad, es dauert etwa fünf Minuten.
+Danke fürs Testen! Neu sind **Sdui**, **WebUntis ohne Konto** und die Anmeldung bei **WebUntis mit Microsoft, IServ oder Zwei-Faktor**. Das ist noch kaum mit echten Konten erprobt, es kann also haken. Schulmanager und Klassen-Logins gibt es inzwischen auch im normalen Gong. Du brauchst ein iPhone oder iPad, es dauert etwa fünf Minuten.
 
 ## Installieren
 
@@ -28,6 +28,8 @@ Hast du Gong schon, wird es durch die Beta ersetzt. Deine Einstellungen bleiben.
 **Sdui:** Such deine Schule und nimm den Eintrag, unter dem „Sdui“ steht. Melde dich mit deinem Login von Sdui an. Steht auf der Sdui-Seite deiner Schule „Einloggen mit Sdui“, klappt es wahrscheinlich noch nicht. Probier es trotzdem und schick uns die Fehlermeldung. Hausaufgaben und Nachrichten lädt Gong aus Sdui noch nicht.
 
 **WebUntis mit Microsoft, IServ oder Zwei-Faktor:** Such deine Schule, tippe auf **Microsoft, IServ oder Zwei-Faktor?** und folge den drei Schritten auf dem Bildschirm.
+
+**WebUntis ohne Konto:** Such deine Schule, tippe auf **Ohne Konto** und wähl deine Klasse. Das geht nur, wenn deine Schule es freigegeben hat, so wie „Anonym anmelden“ in der Untis-App. Hausaufgaben und Nachrichten gibt es dabei nicht.
 
 **WebUntis mit einem gemeinsamen Login für die ganze Klasse:** Melde dich ganz normal an. Gong zeigt dann den Plan der Klasse, auch mit Kursen, die du nicht hast. Kommt eine Fehlermeldung, schick uns den Text in den Klammern mit.
 

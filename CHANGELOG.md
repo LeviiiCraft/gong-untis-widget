@@ -1,5 +1,10 @@
 # Änderungen
 
+## 1.5.7
+
+- Auch am letzten Schultag vor den Ferien reicht der Plan bis zum Schulbeginn danach.
+- Nur in der Beta: WebUntis ohne Konto, wenn deine Schule die Pläne öffentlich zeigt.
+
 ## 1.5.6
 
 - In den Ferien kommst du im Plan jetzt bis zu den ersten Schultagen danach.
