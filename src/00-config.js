@@ -7,7 +7,7 @@
 // Copyright (C) 2026 LeviiiCraft. Alle Rechte vorbehalten. Private Nutzung erlaubt, Weitergabe nur mit Erlaubnis:
 // https://github.com/LeviiiCraft/gong-untis-widget/blob/main/LICENSE
 
-const VERSION = "1.9.1";
+const VERSION = "1.9.2";
 // Zeigt, was noch niemand mit echtem Konto bestätigt hat. Nur im Branch beta-schulmanager an
 const BETA = true;
 const REPO = "LeviiiCraft/gong-untis-widget";
