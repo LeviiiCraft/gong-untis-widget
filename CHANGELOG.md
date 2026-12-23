@@ -1,5 +1,10 @@
 # Änderungen
 
+## 1.8.0
+
+- Neu: Gong zeigt jetzt auch deinen Plan aus dem Schulportal Hessen (Lanis). Such einfach deine Schule.
+- Beginnt deine Schulwoche am Sonntag, zeigt Gong jetzt Sonntag bis Donnerstag.
+
 ## 1.7.2
 
 - Beginnt deine Schulwoche am Sonntag, zeigt Gong jetzt Sonntag bis Donnerstag.

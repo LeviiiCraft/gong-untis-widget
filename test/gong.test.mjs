@@ -992,11 +992,11 @@ test("Schulportal Hessen: Vergangenes bleibt, abgelaufene Sitzung, falsches Pass
   assert.ok(!JSON.stringify(other.log).includes("anderesportal"));
 });
 
-test("Schulportal Hessen steht nur in der Beta in der Schulsuche", async () => {
+test("Schulportal Hessen steht in der Schulsuche", async () => {
   const asked = [], server = r => { asked.push(r.url); return r.url.includes("startcache") ? [{ Id: "1", Name: "Kreis", Schulen: [{ Id: "4711", Name: "Gesamtschule Müllerstraße", Ort: "Kassel" }, { Id: "2", Name: "Andere", Ort: "Kassel" }] }] : r.url.includes("schoolquery2") ? { result: { schools: [] } } : null; };
-  const [beta, r] = await device({ now: THURSDAY, server }).run({ extra: `return [BETA, await searchSchools("gesamtschule muellerstrasse kassel")];` });
-  assert.deepEqual(r.list.map(s => [s.type, s.login]), beta ? [["lanis", "4711"]] : []);
-  assert.equal(asked.some(u => u.includes("hessen")), beta);
+  const r = await device({ now: THURSDAY, server }).run({ extra: `return await searchSchools("gesamtschule muellerstrasse kassel");` });
+  assert.deepEqual(r.list.map(s => [s.type, s.login]), [["lanis", "4711"]]);
+  assert.ok(asked.some(u => u.includes("hessen")));
   assert.ok(!asked.some(u => u.includes("hessen") && /muell/i.test(u)), "das Suchwort bleibt auf dem iPhone");
 });
 
