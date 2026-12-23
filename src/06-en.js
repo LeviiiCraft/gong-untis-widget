@@ -44,7 +44,13 @@ const EN = {
   "In den nächsten Wochen ist keine Klausur eingetragen.": "No exams are scheduled for the next few weeks.", "Du hast keine offenen Hausaufgaben.": "You have no open homework.",
   "{n} bis {d}: {x}": "{n} due {d}: {x}", "Es ist kein Unterricht eingetragen.": "No lessons are scheduled.", "Gerade hast du {n}{r} bis {e}.": "You have {n}{r} until {e}.",
   "Danach {n} um {t}{r}.": "Then {n} at {t}{r}.", "Danach hast du Schluss.": "Then you're done.", "{d} um {t}: {n}{r}.": "{d} at {t}: {n}{r}.",
+  // Ohne Konto
+  "Deine Schule zeigt ohne Konto keine Klassen.": "Your school doesn't show any classes without an account.", "Ohne Konto": "Without an account",
+  "Deine Schule hat den Zugang ohne Konto nicht freigegeben. Melde dich mit deinem Login an.": "Your school hasn't enabled access without an account. Sign in with your login.",
+  "Ohne Konto zeigt WebUntis keine Hausaufgaben.": "WebUntis doesn't show homework without an account.",
+  "Gong zeigt den Plan der ganzen Klasse, auch mit Kursen, die du nicht hast.": "Gong shows the whole class's timetable, including courses you don't take.",
   // Sdui
+  "Sdui-Diagnose kopieren": "Copy Sdui diagnostics", "Enthält nur, wie viele Stunden welcher Art Sdui je Tag schickt. Keine Namen, keine Fächer, kein Login.": "Only contains how many lessons of which kind Sdui sends per day. No names, no subjects, no login.", "Kopiert": "Copied",
   "Sdui antwortet gerade nicht richtig ({w}).": "Sdui isn't responding properly right now ({w}).", "Sdui hat keinen Stundenplan geschickt": "Sdui didn't send a timetable",
   "Sdui hat die Anmeldung abgelehnt ({w}). Prüfe Login und Schule. Steht bei euch „Einloggen mit Sdui“, geht es noch nicht.": "Sdui rejected the sign-in ({w}). Check your login and school. If your school shows “Einloggen mit Sdui”, it doesn't work yet.",
   "Hausaufgaben kann Gong aus Sdui noch nicht laden.": "Gong can't load homework from Sdui yet.",

@@ -69,7 +69,20 @@ async function keyLogin(user, key) {
   if (!c) throw new Error(tr("WebUntis hat keine Sitzung geöffnet"));
   return { sid: c.value, user, ...(S.person || await whoAmI(c.value)) };
 }
+// Gastzugang wie "Anonym anmelden" in der Untis-App. Er zeigt nur, was die Schule öffentlich freigegeben hat.
+// Benutzername und Einmalcode sind dafür bei allen Schulen gleich
+const GUEST = "#anonymous#";
+async function guestLogin() {
+  const { json, response } = await post(`${base()}/jsonrpc_intern.do?m=getUserData2017&school=${encodeURIComponent(S.school.login)}&v=i2.2`,
+    { id: "gong", jsonrpc: "2.0", method: "getUserData2017", params: [{ auth: { clientTime: Date.now(), user: GUEST, otp: 100170 } }] });
+  const c = (response.cookies || []).find(x => x.name === "JSESSIONID");
+  if (json.error || !c) throw new Error(json.error && json.error.code === -8500 ? "SCHULE" : json.error && json.error.code === -8524 ? "UHR" : "GAST");
+  // Ein Gast hat keinen eigenen Plan, also immer den einer Klasse. Beim ersten Mal hängt die Liste zur Auswahl am Fehler
+  const person = S.person && S.person.type === 1 ? S.person : await findClass(c.value, GUEST, 0, new Error(tr("Deine Schule zeigt ohne Konto keine Klassen.")));
+  return { sid: c.value, user: GUEST, klasse: 0, guest: true, ...person };
+}
 async function login(user, pass) {
+  if (S.school.auth === "guest") return await guestLogin();
   if (S.school.auth === "key") return await keyLogin(user, pass);
   const j = await rpc("authenticate", { user, password: pass, client: "Gong" });
   let sid = j.result && j.result.sessionId, person = sid ? { id: j.result.personId, type: j.result.personType } : null;
@@ -228,7 +241,7 @@ async function update(today, all, ready, quick = null) {
   // Bei Sdui stehen Ferien im Stundenplan selbst, schon bekannte aus nicht neu geladenen Wochen bleiben
   if (session && session.sdui) store.holidays = sduiHolidays([...store.holidays, ...(session.free || [])], today);
   if (session && session.sm) await smExtras(session, all, quick && (quick.extras || []));
-  else if (session && !session.sdui) await fetchExtras(session, today, all, quick && (quick.extras || []));
+  else if (session && !session.sdui && !session.guest) await fetchExtras(session, today, all, quick && (quick.extras || []));
   else if (S.demo && all) extra = { ...demoExtras(today), seen: extra.seen };
   store.ok = stamp;
   if (session && !session.sm && !session.sdui) { try { await rpc("logout", {}, session.sid); } catch (e) {} }
