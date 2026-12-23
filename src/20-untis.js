@@ -21,7 +21,7 @@ const rpc = async (method, params, sid) =>
 
 // Sucht gleichzeitig in allen Portalen. Fällt eins aus, bleiben die Treffer der anderen
 async function searchSchools(query) {
-  const [a, ...rest] = await Promise.all([untisSchools(query), smSchools(query), ...(BETA ? [sduiSchools(query)] : [])].map(p => p.catch(error => ({ error }))));
+  const [a, ...rest] = await Promise.all([untisSchools(query), smSchools(query), sduiSchools(query)].map(p => p.catch(error => ({ error }))));
   if (a.error && rest.every(r => r.error)) throw a.error;
   const found = [a.list || [], ...rest.map(r => Array.isArray(r) ? r : [])], list = [];
   for (let i = 0; i < Math.max(...found.map(l => l.length)); i++) list.push(...found.map(l => l[i]).filter(Boolean));

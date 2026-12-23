@@ -1,6 +1,6 @@
 # Gong-Beta testen
 
-Danke fürs Testen! Neu sind **Sdui**, **WebUntis ohne Konto** und die Anmeldung bei **WebUntis mit Microsoft, IServ oder Zwei-Faktor**. Das ist noch kaum mit echten Konten erprobt, es kann also haken. Schulmanager und Klassen-Logins gibt es inzwischen auch im normalen Gong. Du brauchst ein iPhone oder iPad, es dauert etwa fünf Minuten.
+Danke fürs Testen! Neu ist die Anmeldung bei **WebUntis mit Microsoft, IServ oder Zwei-Faktor**. Sie ist noch nicht mit echten Konten erprobt, es kann also haken. Alles andere hier gibt es auch im normalen Gong, bald auch Sdui und WebUntis ohne Konto. Du brauchst ein iPhone oder iPad, es dauert etwa fünf Minuten.
 
 ## Installieren
 

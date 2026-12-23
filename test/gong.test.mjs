@@ -671,7 +671,7 @@ test("Ungetestete Anmeldung steht nur in der Beta, Hinweise passen in die App", 
   const { readFileSync } = await import("node:fs");
   const [beta, state] = await (await demo()).run({ extra: `return [BETA, appState().beta];` });
   assert.equal(state, beta);
-  assert.match(readFileSync(new URL("../src/app.html", import.meta.url), "utf8"), /!A\.beta&&!key\?""/);
+  assert.match(readFileSync(new URL("../src/app.html", import.meta.url), "utf8"), /A\.beta\|\|key\?`<button class="cta ghost" id="how"/);
   const { notes } = JSON.parse(readFileSync(new URL("../version.json", import.meta.url), "utf8"));
   assert.ok(notes.length <= 6 && notes.every(n => n.length <= 120), "die App kürzt Hinweise auf 120 Zeichen");
 });
@@ -796,11 +796,11 @@ test("Sdui: mehrere Kinder, abgelehnte Anmeldung, fremder Server", async () => {
   assert.match((await d.run({ extra: sduiLoginCode({ server: "boese.example" }) })).error, /Unbekannter Server/);
 });
 
-test("Sdui steht nur in der Beta in der Schulsuche", async () => {
+test("Sdui steht in der Schulsuche", async () => {
   const server = sduiServer(), d = device({ now: THURSDAY, server: r => r.url.includes("schoolquery2") ? { result: { schools: [] } } : server(r) });
-  const [beta, r] = await d.run({ extra: `return [BETA, await searchSchools("Test")];` });
-  assert.deepEqual(r.list.map(s => s.type), beta ? ["sdui"] : []);
-  assert.equal(server.log.length, beta ? 1 : 0);
+  const r = await d.run({ extra: `return await searchSchools("Test");` });
+  assert.deepEqual(r.list.map(s => s.type), ["sdui"]);
+  assert.equal(server.log.length, 1);
 });
 
 test("In den Ferien reicht der Plan bis zu den ersten zwei Schulwochen danach", async () => {
