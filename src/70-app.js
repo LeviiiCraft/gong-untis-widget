@@ -96,7 +96,8 @@ function countdownLine(view) {
 }
 const explain = e => {
   const m = String((e && e.message) || e);
-  return m === "LOGIN" ? isSM() ? tr("E-Mail oder Passwort stimmt nicht, oder es ist die falsche Schule.") : S.school && S.school.auth === "key" ? tr("Benutzername oder Schlüssel stimmt nicht.") : tr("Benutzername oder Passwort stimmt nicht.")
+  return m === "LOGIN" && isSdui() ? tr("Sdui hat die Anmeldung abgelehnt ({w}). Prüfe Login und Schule. Steht bei euch „Einloggen mit Sdui“, geht es noch nicht.", { w: e.why || "?" })
+    : m === "LOGIN" ? isSM() ? tr("E-Mail oder Passwort stimmt nicht, oder es ist die falsche Schule.") : S.school && S.school.auth === "key" ? tr("Benutzername oder Schlüssel stimmt nicht.") : tr("Benutzername oder Passwort stimmt nicht.")
     : m === "CODE" ? tr("Der Code stimmt nicht oder ist abgelaufen.") : m === "UHR" ? tr("Die Uhr deines iPhones geht falsch. Stell sie auf automatisch und versuch es noch mal.")
      : m === "SCHULE" ? tr("Diese Schule kennt der Untis-Server nicht. Prüfe die Adresse.")
     : /offline|internet|timed|connection|netzwerk|zeit/i.test(m) ? tr("Keine Verbindung zu {p}. Prüfe dein Internet und versuch es noch mal.", { p: portal() }) : m;
@@ -110,7 +111,7 @@ const ACTIONS = {
   async login({ school, user, pass, code }) {
     const link = school.auth === "key" ? keyFromLink(pass) : null;
     if (link) { school = { ...school, server: link.server, login: link.login }; user = link.user; pass = link.key; }
-    if (school.type === "sm" ? school.server !== SM_HOST : !/^[a-z0-9-]+\.webuntis\.com$/i.test(school.server)) return { error: tr("Unbekannter Server.") };
+    if (school.type === "sm" ? school.server !== SM_HOST : school.type === "sdui" ? school.server !== SDUI_HOST : !/^[a-z0-9-]+\.webuntis\.com$/i.test(school.server)) return { error: tr("Unbekannter Server.") };
     const old = { school: S.school, person: S.person, demo: S.demo }, before = S.school;
     const other = !before || ["server", "login", "id", "userId", "child", "klasse"].some(k => (before[k] || "") !== (school[k] || "")) || (Keychain.contains(KEY_USER) && Keychain.get(KEY_USER) !== user);
     let saved = false;
@@ -119,8 +120,8 @@ const ACTIONS = {
     // Beim Anmelden neu herausfinden, wessen Plan das Konto sehen darf. Das kann sich geändert haben
     S.person = school.klasse ? { id: school.klasse, type: 1 } : null;
     try {
-      const session = await (isSM() ? smLogin(user, pass, String(code || "").trim()) : login(user, pass));
-      if (!isSM()) for (const k of [KEY_TOKEN, KEY_DEVICE]) if (Keychain.contains(k)) Keychain.remove(k);
+      const session = await (isSM() ? smLogin(user, pass, String(code || "").trim()) : isSdui() ? sduiLogin(user, pass) : login(user, pass));
+      if (!isSM()) for (const k of isSdui() ? [KEY_DEVICE] : [KEY_TOKEN, KEY_DEVICE]) if (Keychain.contains(k)) Keychain.remove(k);
       Keychain.set(KEY_USER, user);
       Keychain.set(KEY_PASS, pass);
       saved = true;
@@ -130,7 +131,7 @@ const ACTIONS = {
       await notify(buildView(new Date()));
     } catch (e) {
       const error = e.message === "WAHL" ? { choose: e.what, list: e.list } : (e.classes || []).length && !school.klasse ? { choose: "klasse", list: e.classes } : e.message === "CODE" && !code ? { code: true } : { error: explain(e), code: e.message === "CODE" };
-      const sso = e.message === "LOGIN" && !isSM() && school.auth !== "key" ? await ssoName() : "";
+      const sso = e.message === "LOGIN" && !isSM() && !isSdui() && school.auth !== "key" ? await ssoName() : "";
       if (sso) error.error += " " + (BETA ? tr("Deine Schule bietet auch die Anmeldung mit {n} an. Nutzt du die, tippe unten auf „Microsoft, IServ oder Zwei-Faktor?“.", { n: sso })
         : tr("Deine Schule bietet auch die Anmeldung mit {n} an. Die geht bisher nur in der Beta: gong-widget.github.io/beta", { n: sso }));
       // Nicht angemeldet: alte Schule behalten, damit ihr Login nie an ein anderes Portal geht

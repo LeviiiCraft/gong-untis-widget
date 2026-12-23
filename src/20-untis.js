@@ -19,12 +19,12 @@ async function get(url, headers) {
 const rpc = async (method, params, sid) =>
   (await post(`${base()}/jsonrpc.do?school=${encodeURIComponent(S.school.login)}`, { id: "gong", jsonrpc: "2.0", method, params }, sid ? { Cookie: cookie(sid) } : {})).json;
 
-// Sucht gleichzeitig bei WebUntis und Schulmanager. Fällt eins aus, bleiben die Treffer des anderen
+// Sucht gleichzeitig in allen Portalen. Fällt eins aus, bleiben die Treffer der anderen
 async function searchSchools(query) {
-  const [a, b] = await Promise.all([untisSchools(query), smSchools(query)].map(p => p.catch(error => ({ error }))));
-  if (a.error && b.error) throw a.error;
-  const untis = a.list || [], sm = Array.isArray(b) ? b : [], list = [];
-  for (let i = 0; i < Math.max(untis.length, sm.length); i++) list.push(...[untis[i], sm[i]].filter(Boolean));
+  const [a, ...rest] = await Promise.all([untisSchools(query), smSchools(query), ...(BETA ? [sduiSchools(query)] : [])].map(p => p.catch(error => ({ error }))));
+  if (a.error && rest.every(r => r.error)) throw a.error;
+  const found = [a.list || [], ...rest.map(r => Array.isArray(r) ? r : [])], list = [];
+  for (let i = 0; i < Math.max(...found.map(l => l.length)); i++) list.push(...found.map(l => l[i]).filter(Boolean));
   return { list, many: !!a.many && !list.length, more: !!a.many };
 }
 // dieselbe Suche wie in der Untis-App
@@ -124,6 +124,7 @@ async function whoAmI(sid) {
 
 async function fetchWeek(session, mon) {
   if (session.sm) return await smWeek(session, mon);
+  if (session.sdui) return await sduiWeek(session, mon);
   const j = await get(`${base()}/api/public/timetable/weekly/data?elementType=${session.type}&elementId=${session.id}&date=${iso(mon)}&formatId=1`, { Cookie: cookie(session.sid) });
   const data = j && j.data && j.data.result && j.data.result.data;
   if (!data || !data.elementPeriods) {
@@ -189,7 +190,7 @@ function parseWeek(data, id) {
 // quick: für Siri nur diese und nächste Woche, damit die Antwort in wenigen Sekunden kommt. quick.extras nennt, was zusätzlich geladen wird
 async function update(today, all, ready, quick = null) {
   const cur = monday(today), stamp = Date.now();
-  const session = S.demo ? null : ready || await (isSM() ? smOpen() : login(Keychain.get(KEY_USER), Keychain.get(KEY_PASS)));
+  const session = S.demo ? null : ready || await (isSM() ? smOpen() : isSdui() ? sduiOpen() : login(Keychain.get(KEY_USER), Keychain.get(KEY_PASS)));
   const load = async mon => { store.weeks[mon] = { t: stamp, p: S.demo ? parseWeek(demoWeek(mon, cur), 1) : await fetchWeek(session, mon) }; };
   // Manche Schulen geben nur eine der beiden Wochen frei, dann reicht die
   const both = async () => {
@@ -219,16 +220,18 @@ async function update(today, all, ready, quick = null) {
 
   if (!quick && stamp - store.holidaysAt > 864e5) {
     try {
-      const list = S.demo ? demoHolidays(cur) : session.sm ? [] : (await rpc("getHolidays", {}, session.sid)).result || [];
+      const list = S.demo ? demoHolidays(cur) : session.sm || session.sdui ? [] : (await rpc("getHolidays", {}, session.sid)).result || [];
       store.holidays = list.map(h => ({ a: h.startDate, b: h.endDate, name: h.longName || h.name })).filter(h => h.b >= today).sort((x, y) => x.a - y.a).slice(0, 12);
     } catch (e) {}
     store.holidaysAt = stamp;
   }
+  // Bei Sdui stehen Ferien im Stundenplan selbst, schon bekannte aus nicht neu geladenen Wochen bleiben
+  if (session && session.sdui) store.holidays = sduiHolidays([...store.holidays, ...(session.free || [])], today);
   if (session && session.sm) await smExtras(session, all, quick && (quick.extras || []));
-  else if (session) await fetchExtras(session, today, all, quick && (quick.extras || []));
+  else if (session && !session.sdui) await fetchExtras(session, today, all, quick && (quick.extras || []));
   else if (S.demo && all) extra = { ...demoExtras(today), seen: extra.seen };
   store.ok = stamp;
-  if (session && !session.sm) { try { await rpc("logout", {}, session.sid); } catch (e) {} }
+  if (session && !session.sm && !session.sdui) { try { await rpc("logout", {}, session.sid); } catch (e) {} }
 }
 
 // ---------- Mehr aus Untis ----------

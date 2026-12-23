@@ -722,3 +722,81 @@ test("Falsches Passwort: Hinweis, wenn die Schule IServ oder Microsoft anbietet"
   // Knopftext da, aber ausgeschaltet; keine Fremdanmeldung; Seite nicht erreichbar
   for (const html of [page({ oidcProviderLabel: "Anmelden mit IServ" }), page({}), null]) assert.equal((await go(html))[0], "Benutzername oder Passwort stimmt nicht.");
 });
+
+// ---------- Sdui ----------
+const SDUI = { type: "sdui", id: 9, server: "api.sdui.app", login: "test-schule", name: "Sdui-Schule" };
+const unix = s => new Date(s).getTime() / 1000;
+const sl = (day, from, to, code, name, x = {}) => ({ id: 1, begins_at: unix(`${day}T${from}`), ends_at: unix(`${day}T${to}`), kind: "REGULAR", meta: { shortname: code, displayname: name, displayname_kind: "Art" }, course: { subject: { name } }, teachers: [{ shortcut: "Kl", name: "Klein" }], bookables: [{ name: "204" }], ...x });
+const jwt = sub => `x.${Buffer.from(JSON.stringify({ sub: String(sub), n: "ü?>" })).toString("base64url")}.y`;
+function sduiServer(o = {}) {
+  const log = [], ok = data => ({ status: "SUCCESS", data });
+  const fail = (r, status, why) => { r.response = { statusCode: status }; return { data: [], status: "ERROR", meta: { errors: [why] } }; };
+  return Object.assign(r => {
+    if (!r.url.startsWith("https://api.sdui.app/v1/")) return null;
+    const u = new URL(r.url), path = u.pathname.slice(4), auth = (r.headers.Authorization || "").slice(7);
+    log.push({ path, q: Object.fromEntries(u.searchParams), body: r.body && JSON.parse(r.body), auth });
+    if (path === "leads") return ok([{ id: 9, slink: "test-schule", name: "Sdui-Schule", city: null, has_sdui: true }]);
+    if (path === "auth/login") return o.deny ? fail(r, o.deny, "Falsche Daten") : ok({ token_type: "Bearer", access_token: o.token ? o.token() : jwt(42), expires_in: 3600 });
+    if (o.valid && !o.valid(auth)) return fail(r, 401, "Bitte zuerst einloggen.");
+    if (path === "users/self/family") return o.family ? ok(o.family) : fail(r, 403, "Nein");
+    const a = u.searchParams.get("begins_at"), b = u.searchParams.get("ends_at"), day = x => new Date((x.begins_at + 7200) * 1000).toISOString().slice(0, 10);
+    return ok({ lessons: (o.lessons || [sl("2026-12-17", "10:40", "11:25", "M", "Mathematik"), sl("2026-12-22", "08:00", "08:45", "D", "Deutsch")]).filter(x => day(x) >= a && day(x) <= b) });
+  }, { log });
+}
+const sduiLoginCode = (more = {}) => `return await ACTIONS.login(${JSON.stringify({ school: { ...SDUI, ...more }, user: "anna", pass: "geheim" })});`;
+
+test("Sdui: Stunden, Ausfälle, Vertretungen, Termine und Ferien", async () => {
+  const D = "2026-12-17", r = await (await demo()).run({ extra: `const r = sduiParse(${JSON.stringify([
+    sl(D, "08:00", "08:45", "M", "Mathematik"), sl(D, "08:50", "09:35", "D", "Deutsch", { kind: "CANCLED" }), sl(D, "09:50", "10:35", "E", "Englisch", { kind: "SUBSTITUTION", comment: "Heft <b>mitbringen</b>" }),
+    sl(D, "10:40", "11:25", "PH", "Physik", { kind: "BOOKABLE_CHANGE" }), sl(D, "11:30", "12:15", "BI", "Biologie", { kind: "NEUE_ART" }), sl(D, "12:20", "13:05", "", "Wandertag", { kind: "EVENT" }),
+    sl(D, "00:00", "23:59", "", "Projekttag", { kind: "EVENT" }), null, { begins_at: "x" },
+    ...["2026-12-21", "2026-12-22"].map(x => sl(x, "00:00", "23:59", "", "Weihnachtsferien", { kind: "HOLIDAY" })), sl("2026-12-28", "00:00", "23:59", "", "Weihnachtsferien", { kind: "HOLIDAY" }),
+  ])}); return [r.list.map(p => [p.s, p.e, p.subj, p.kind, p.teacher, p.room, p.text].join("|")), sduiHolidays(r.free, 20261217), store.names.BI];` });
+  assert.deepEqual(r[0], ["800|845|M|std|Kl|204|", "850|935|D|cancel|Kl|204|Art", "950|1035|E|subst|Kl|204|Heft mitbringen", "1040|1125|PH|room|Kl|204|Art", "1130|1215|BI|std|Kl|204|Art", "1220|1305||event|Kl|204|Wandertag"]);
+  assert.deepEqual(r[1], [{ a: 20261221, b: 20261222, name: "Weihnachtsferien" }, { a: 20261228, b: 20261228, name: "Weihnachtsferien" }]);
+  assert.equal(r[2], "Biologie");
+});
+
+test("Sdui: anmelden, wenige Abfragen, Widget nutzt die Sitzung und erneuert sie", async () => {
+  let n = 0, valid = "";
+  const server = sduiServer({ token: () => (valid = jwt(42) + ++n), valid: t => t === valid }), d = device({ now: THURSDAY, server });
+  const a = await d.run({ extra: sduiLoginCode() });
+  assert.equal(a.error, undefined);
+  assert.equal(a.portal, "Sdui");
+  assert.equal(server.log[0].body.slink, "test-schule");
+  const plans = () => server.log.filter(x => x.path.includes("timetable")), logins = () => server.log.filter(x => x.path === "auth/login").length;
+  assert.ok(plans().length <= 5 && plans().every(x => x.path === "timetables/users/42/timetable"), "vier Wochen je Abfrage, eigene Nummer aus dem Token");
+  await d.run({ extra: "await ACTIONS.finish();" });
+  d.clock.now = "2026-12-17T10:20";
+  assert.ok((await d.run({ widget: "medium", param: "tag" })).texts.some(t => t.includes("Mathe")));
+  assert.equal(logins(), 1);
+  valid = "abgelaufen";
+  d.clock.now = "2026-12-17T10:30";
+  await d.run({ widget: "small" });
+  assert.equal(logins(), 2, "genau eine neue Anmeldung");
+  d.clock.now = "2026-12-17T12:30";
+  await d.run({ widget: "small" });
+  assert.equal(logins(), 3, "abgelaufener Token wird vorher erneuert");
+  assert.equal(JSON.parse(d.files["docs/gong-cache.json"]).ok, new Date("2026-12-17T12:30").getTime());
+  assert.ok(d.log.requests.every(r => r.url.startsWith("https://api.sdui.app/")), "nichts geht an andere Portale");
+});
+
+test("Sdui: mehrere Kinder, abgelehnte Anmeldung, fremder Server", async () => {
+  const family = [{ id: 5, firstname: "Ida" }, { id: 6, firstname: "Max" }], server = sduiServer({ family }), d = device({ now: THURSDAY, server });
+  assert.deepEqual(await d.run({ extra: sduiLoginCode() }), { choose: "child", list: [{ id: 5, name: "Ida" }, { id: 6, name: "Max" }] });
+  assert.equal((await d.run({ extra: sduiLoginCode({ child: 6 }) })).error, undefined);
+  assert.ok(server.log.at(-1).path.startsWith("timetables/users/6/"));
+  for (const [deny, text] of [[401, /abgelehnt \(Falsche Daten\)/], [503, /nicht richtig/]]) {
+    const x = device({ now: THURSDAY, server: sduiServer({ deny }) });
+    assert.match((await x.run({ extra: sduiLoginCode() })).error, text);
+    assert.equal(x.keys["gong-pass"], undefined);
+  }
+  assert.match((await d.run({ extra: sduiLoginCode({ server: "boese.example" }) })).error, /Unbekannter Server/);
+});
+
+test("Sdui steht nur in der Beta in der Schulsuche", async () => {
+  const server = sduiServer(), d = device({ now: THURSDAY, server: r => r.url.includes("schoolquery2") ? { result: { schools: [] } } : server(r) });
+  const [beta, r] = await d.run({ extra: `return [BETA, await searchSchools("Test")];` });
+  assert.deepEqual(r.list.map(s => s.type), beta ? ["sdui"] : []);
+  assert.equal(server.log.length, beta ? 1 : 0);
+});

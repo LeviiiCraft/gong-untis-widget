@@ -1,6 +1,7 @@
 {
-  "version": "1.5.4",
+  "version": "1.5.5",
   "notes": [
+    "Nur in der Beta: Sdui als neues Portal, zum Testen.",
     "Klappt die Anmeldung nicht, sagt Gong dir, ob deine Schule IServ oder Microsoft nutzt und was du dann tun kannst."
   ]
 }
