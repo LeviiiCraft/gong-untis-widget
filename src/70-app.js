@@ -15,16 +15,17 @@ function iconCSS() {
 }
 
 function appState(open = null) {
-  const view = buildView(new Date()), { today, t } = view, mon = monday(nextSchoolDay(today) || today);
+  const view = buildView(new Date()), { today, t } = view;
   const lesson = (d, p) => {
     const s = subject(p), c = PALETTE[s.color] || PALETTE[0];
     return { s: hm(p.s), e: hm(p.e), name: s.name, icon: s.icon, c1: c[0], c2: c[1], dark: !!c[2], room: p.room, teacher: teacher(p), text: p.kind === "event" ? "" : p.text,
       kind: p.kind, tag: TAGS[p.kind] ? tr(TAGS[p.kind]) : "", past: d < today || (d === today && p.e <= t), run: runs(view, d, p) ? (mins(t) - mins(p.s)) / (mins(p.e) - mins(p.s)) : -1, left: mins(p.e) - mins(t) };
   };
-  // Diese Woche und zwei Wochen ab dem nächsten Schultag. Ferienwochen dazwischen fallen weg, sonst käme man nie bis zum Schulbeginn
+  // Diese Woche und die nächsten zwei mit Unterricht. Ferienwochen dazwischen fallen weg, sonst käme man nie bis zum Schulbeginn
+  const cur = monday(today), later = [1, 2, 3, 4, 5, 6, 7, 8].map(n => addDays(cur, n * 7)).filter(m => [0, 1, 2, 3, 4, 5, 6].some(i => planDay(addDays(m, i)).length)).slice(0, 2);
   const days = [];
-  for (let d = monday(today); d <= addDays(mon, 11); d = addDays(d, 1)) {
-    if ((d > addDays(monday(today), 6) && d < mon) || (weekday(d) % 6 === 0 && !planDay(d).length)) continue;
+  for (const d of [cur, ...(later.length ? later : [addDays(cur, 7)])].flatMap(m => [0, 1, 2, 3, 4, 5, 6].map(i => addDays(m, i)))) {
+    if (weekday(d) % 6 === 0 && !planDay(d).length) continue;
     const h = holidayOn(d);
     days.push({ d, label: DAYS[weekday(d)], n: d % 100, title: dayLabel(d, today), full: `${dayName(d)} · ${tr("KW {n}", { n: isoWeek(d) })}`, holiday: h ? h.name : "", list: planDay(d).map(p => lesson(d, p)),
       homework: extra.homework.filter(h => h.due === d).map(h => homeworkItem(h, today)) });
@@ -34,7 +35,7 @@ function appState(open = null) {
   const facts = store.ok && view.next ? countdownLine(view) : "";
   const names = map => Object.fromEntries(Object.entries(map).map(([k, v]) => [k, Array.isArray(v) ? [tr(v[0]), ...v.slice(1)] : tr(v)]));
   return {
-    version: VERSION, beta: BETA, ready: S.ready, demo: S.demo, blocked: S.blocked, loggedIn: hasLogin(), school: S.school, portal: portal(), user: S.demo ? "Demo" : Keychain.contains(KEY_USER) ? Keychain.get(KEY_USER) : "",
+    version: VERSION, beta: BETA, ready: S.ready, demo: S.demo, blocked: S.blocked, loggedIn: hasLogin(), school: S.school, portal: portal(), guest: !!S.school && S.school.auth === "guest", user: S.demo ? "Demo" : S.school && S.school.auth === "guest" ? tr("Ohne Konto") : Keychain.contains(KEY_USER) ? Keychain.get(KEY_USER) : "",
     today, day: view.day || today, facts, stand: store.ok ? stand(view) : "", days, exam: view.exam ? tr("Klausur {n} {w}", { n: subject(view.exam).name, w: inDays(dayDiff(today, view.exam.d)) }) : "",
     subjects: codes.map(code => ({ code, long: store.names[code] || code, own: !!S.subjects[code], ...subject({ subj: code }) })),
     teachers: people.map(code => ({ code, name: S.teachers[code] || "" })), push: S.push, look: S.look,
@@ -99,6 +100,7 @@ const explain = e => {
   const m = String((e && e.message) || e);
   return m === "LOGIN" && isSdui() ? tr("Sdui hat die Anmeldung abgelehnt ({w}). Prüfe Login und Schule. Steht bei euch „Einloggen mit Sdui“, geht es noch nicht.", { w: e.why || "?" })
     : m === "LOGIN" ? isSM() ? tr("E-Mail oder Passwort stimmt nicht, oder es ist die falsche Schule.") : S.school && S.school.auth === "key" ? tr("Benutzername oder Schlüssel stimmt nicht.") : tr("Benutzername oder Passwort stimmt nicht.")
+    : m === "GAST" ? tr("Deine Schule hat den Zugang ohne Konto nicht freigegeben. Melde dich mit deinem Login an.")
     : m === "CODE" ? tr("Der Code stimmt nicht oder ist abgelaufen.") : m === "UHR" ? tr("Die Uhr deines iPhones geht falsch. Stell sie auf automatisch und versuch es noch mal.")
      : m === "SCHULE" ? tr("Diese Schule kennt der Untis-Server nicht. Prüfe die Adresse.")
     : /offline|internet|timed|connection|netzwerk|zeit/i.test(m) ? tr("Keine Verbindung zu {p}. Prüfe dein Internet und versuch es noch mal.", { p: portal() }) : m;
@@ -223,6 +225,8 @@ const ACTIONS = {
     Safari.open(what === "shortcuts" ? "shortcuts://create-shortcut" : what === "automation" ? "shortcuts://" : `https://github.com/${REPO}${what === "issue" ? "/issues/new/choose" : what === "changes" ? "/blob/main/CHANGELOG.md" : ""}`);
     return {};
   },
+  // Für Tester: was Sdui geschickt hat, nur Anzahl und Art der Stunden je Tag, ohne Namen, Fächer oder Login
+  async diagnose() { Pasteboard.copyString(`Gong ${VERSION}, ${toInt(new Date())}\n${JSON.stringify(store.sdui || {})}`); return {}; },
   async finish() { S.ready = true; saveSettings(); return appState(); },
   async logout() {
     for (const k of [KEY_USER, KEY_PASS, KEY_TOKEN, KEY_DEVICE]) if (Keychain.contains(k)) Keychain.remove(k);

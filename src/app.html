@@ -115,7 +115,7 @@ const toast=s=>{$(".toast")?.remove();const e=document.createElement("div");e.cl
 // Akzentfarbe der App, die Schrift darauf wird hell oder dunkel
 function paint(){const c=A.look.accent,n=parseInt(c.slice(1),16),l=.299*(n>>16)+.587*(n>>8&255)+.114*(n&255),r=document.documentElement.style;r.setProperty("--accent",c);r.setProperty("--on",l>150?"#2B1D00":"#FFFFFF");document.documentElement.lang=A.t?"en":"de"}
 // Beispieldaten zeigen immer alles
-const SM=()=>!A.demo&&A.portal!=="WebUntis";
+const SM=()=>!A.demo&&(A.portal!=="WebUntis"||A.guest);
 const PORTAL={sm:"Schulmanager",sdui:"Sdui"};
 const clock=x=>`${String(x/100|0).padStart(2,"0")}:${String(x%100).padStart(2,"0")}`;
 const addMin=(x,d)=>{const m=((x/100|0)*60+x%100+d+1440)%1440;return (m/60|0)*100+m%60};
@@ -153,15 +153,17 @@ function school(){
 }
 
 function login(error){
+  if(pick.school.auth==="guest")pick.school={...pick.school,auth:"",klasse:undefined};
   const s=pick.school,sm=!!PORTAL[s.type],key=s.auth==="key";
   wizard(`<h1>${t("Melde dich an")}</h1>${key?`<p>${t("Mit dem Schlüssel für die Untis-App. Das klappt auch, wenn du dich sonst über Microsoft, IServ oder mit Zwei-Faktor anmeldest.")}</p><div class="card" style="margin-top:14px"><ol><li><span>${t("Öffne WebUntis im Browser und melde dich wie gewohnt an.")}</span></li><li><span>${t("Tippe auf deinen Namen, dann auf „Freigaben“ und bei „Zugriff über Untis Mobile“ auf „Anzeigen“.")}</span></li><li><span>${t("Übertrag Benutzername und Schlüssel hierher.")}</span></li></ol></div>`:`<p>${t("Mit den gleichen Daten wie bei {p}.",{p:PORTAL[s.type]||"WebUntis"})}</p>`}
   <div class="item" style="margin-top:16px"><span class="tile" style="${grad(...A.palette[6])}">${ico("building.2.fill")}</span><span class="grow"><span class="b">${esc(s.name)}</span><br><span class="small">${esc(s.server)}</span></span></div>
   <form id="f"><label class="field">${ico("person.crop.circle.fill")}<input id="user" placeholder="${sm?t("E-Mail oder Benutzername"):t("Benutzername")}" autocapitalize="off" autocorrect="off" autocomplete="username" value="${esc(pick.user)}" aria-label="${sm?t("E-Mail oder Benutzername"):t("Benutzername")}"></label>
   <label class="field">${ico("lock.fill")}<input id="pass" type="${key?"text":"password"}" placeholder="${key?t("Schlüssel"):t("Passwort")}" autocapitalize="off" autocorrect="off" autocomplete="${key?"off":"current-password"}" aria-label="${key?t("Schlüssel"):t("Passwort")}">${key?"":`<button type="button" id="eye" aria-label="${t("Passwort anzeigen")}">${ico("eye.fill")}</button>`}</label><button hidden></button></form>
   ${typeof error==="string"?`<div class="err" role="alert">${esc(error)}</div>`:""}
-  ${sm?`<p class="small" style="margin-top:16px">${t("Anmelden über Microsoft oder IServ geht bei {p} noch nicht.",{p:PORTAL[s.type]})}</p>`:!A.beta&&!key?"":`<button class="cta ghost" id="how" style="margin-top:12px">${key?t("Mit Passwort anmelden"):t("Microsoft, IServ oder Zwei-Faktor?")}</button>`}
+  ${sm?`<p class="small" style="margin-top:16px">${t("Anmelden über Microsoft oder IServ geht bei {p} noch nicht.",{p:PORTAL[s.type]})}</p>`:!A.beta&&!key?"":`<button class="cta ghost" id="how" style="margin-top:12px">${key?t("Mit Passwort anmelden"):t("Microsoft, IServ oder Zwei-Faktor?")}</button>${A.beta&&!key?`<button class="cta ghost" id="guest">${t("Ohne Konto")}</button>`:""}`}
   <p class="small" style="margin-top:16px">${key?t("Der Schlüssel ist so geheim wie ein Passwort. Er bleibt im Schlüsselbund dieses iPhones, Gong schickt nur Einmalcodes daraus an {s}.",{s:esc(s.server)}):t("Dein Passwort bleibt im Schlüsselbund dieses iPhones. Gong schickt es nur an {s}.",{s:esc(s.server)})}</p>`,`<button class="cta" id="ok">${t("Anmelden")}</button>`,"school");
   on("#eye",e=>{const p=$("#pass"),h=p.type==="password";p.type=h?"text":"password";e.innerHTML=ico(h?"eye.slash.fill":"eye.fill")});
+  on("#guest",()=>{pick.school={...s,auth:"guest"};signIn("#anonymous#","")});
   on("#how",()=>{pick.user=$("#user").value.trim();pick.school={...s,auth:key?"":"key"};login()});
   const run=()=>{const user=$("#user").value.trim(),pass=key?$("#pass").value.trim():$("#pass").value;if(!pass||!user&&!/^untis:/i.test(pass))return login(key?t("Gib Benutzername und Schlüssel ein."):t("Gib Benutzername und Passwort ein."));pick.user=user;signIn(user,pass)};
   on("#ok",run);on("#f",(e,x)=>{x.preventDefault();run()},"submit");
@@ -175,7 +177,7 @@ async function signIn(user,pass,code=""){
   A=r;if(A.ready){home();toast(t("Angemeldet"))}else go("subjects");
 }
 function chooseAccount(r,next){
-  wizard(`<h1>${r.choose==="child"?t("Wessen Stundenplan?"):r.choose==="klasse"?t("Welche Klasse?"):t("Welche Schule?")}</h1><p>${r.choose==="child"?t("Zu deinem Konto gehören mehrere Kinder."):r.choose==="klasse"?t("Dein Konto hat keinen eigenen Stundenplan. Gong zeigt dann den Plan deiner Klasse."):t("Mit dieser E-Mail gibt es mehrere Konten.")}</p><div class="list" style="margin-top:16px">${r.list.map((x,i)=>`<button class="item tap" data-i="${i}"><span class="tile" style="${grad(...A.palette[6])}">${ico(r.choose==="child"?"person.crop.circle.fill":"building.2.fill")}</span><span class="grow b">${esc(x.name)}</span>${ico("chevron.right")}</button>`).join("")}</div>`,"","login");
+  wizard(`<h1>${r.choose==="child"?t("Wessen Stundenplan?"):r.choose==="klasse"?t("Welche Klasse?"):t("Welche Schule?")}</h1><p>${r.choose==="child"?t("Zu deinem Konto gehören mehrere Kinder."):r.choose==="klasse"?pick.school.auth==="guest"?t("Gong zeigt den Plan der ganzen Klasse, auch mit Kursen, die du nicht hast."):t("Dein Konto hat keinen eigenen Stundenplan. Gong zeigt dann den Plan deiner Klasse."):t("Mit dieser E-Mail gibt es mehrere Konten.")}</p><div class="list" style="margin-top:16px">${r.list.map((x,i)=>`<button class="item tap" data-i="${i}"><span class="tile" style="${grad(...A.palette[6])}">${ico(r.choose==="child"?"person.crop.circle.fill":"building.2.fill")}</span><span class="grow b">${esc(x.name)}</span>${ico("chevron.right")}</button>`).join("")}</div>`,"","login");
   $(".foot").remove();on("[data-i]",e=>next(r.list[e.dataset.i].id));
 }
 function askCode(error,next){
@@ -214,7 +216,7 @@ function pushHTML(full){
   ${toggle("evening",t("Erinnerung am Vorabend"),t("Nur wenn am nächsten Schultag etwas anders ist oder Hausaufgaben anstehen"),p.evening)}${p.evening?stepper("hour",t("Uhrzeit"),`${p.hour}:00`):""}
   ${toggle("morning",t("Übersicht am Morgen"),t("Jeden Schultag: wann es losgeht, was ausfällt, was ansteht"),p.morning)}${p.morning?stepper("morningAt",t("Uhrzeit"),clock(p.morningAt)):""}
   ${stepper("exams",t("Klausur-Erinnerung"),examLabel(p.exams))}</div>
-  ${full?`<h2>${t("Aus {p}",{p:SM()?A.portal:"Untis"})}</h2><div class="group">${toggle("homework",t("Neue Hausaufgaben"),"",p.homework)}${SM()?"":toggle("news",t("Nachrichten der Schule"),t("Die Nachrichten des Tages aus WebUntis"),p.news)+toggle("inbox",t("Posteingang"),t("Neue Nachrichten an dich"),p.inbox)}</div>
+  ${full?`<h2>${t("Aus {p}",{p:SM()&&!A.guest?A.portal:"Untis"})}</h2><div class="group">${toggle("homework",t("Neue Hausaufgaben"),"",p.homework)}${SM()?"":toggle("news",t("Nachrichten der Schule"),t("Die Nachrichten des Tages aus WebUntis"),p.news)+toggle("inbox",t("Posteingang"),t("Neue Nachrichten an dich"),p.inbox)}</div>
   <h2>${t("Ruhezeit")}</h2><div class="group">${toggle("quiet",t("Nachts nicht stören"),t("Mitteilungen kommen dann erst am Ende der Ruhezeit"),p.quiet)}${p.quiet?stepper("quietFrom",t("Von"),clock(p.quietFrom))+stepper("quietTo",t("Bis"),clock(p.quietTo)):""}</div>
   <h2>${t("Ton")}</h2><div class="chips" role="group" aria-label="${t("Ton")}">${Object.entries(A.names.sounds).map(([k,n])=>`<button data-snd="${k}" aria-pressed="${k===p.sound}">${esc(n)}</button>`).join("")}</div>
   <h2>${t("Aussehen")}</h2><div class="group">${toggle("rich",t("Gong-Ansicht beim Gedrückthalten"),t("Zeigt Logo und Tagesplan direkt in der Mitteilung"),p.rich)}</div>`:""}`;
@@ -362,7 +364,7 @@ function schoolTab(){
   let body="";
   if(!I.loaded)body=empty("arrow.clockwise",t("Noch nichts geladen"),t("Zieh im Plan einmal Aktualisieren. Manche Schulen schalten das nicht frei."));
   else if(seg==="homework"){const open=I.homework.filter(h=>!h.done&&!h.late),rest=I.homework.filter(h=>h.done||h.late);
-    body=open.length||rest.length?`${open.length?open.map(hwRow).join(""):`<div class="hint">${ico("party.popper.fill")}<span>${t("Alles erledigt.")}</span></div>`}${rest.length?`<h2>${t("Erledigt und vorbei")}</h2>${rest.map(hwRow).join("")}`:""}`:empty("checkmark.circle.fill",t("Keine Hausaufgaben"),A.portal==="Sdui"&&!A.demo?t("Hausaufgaben kann Gong aus Sdui noch nicht laden."):SM()?t("Entweder ist nichts eingetragen, oder deine Schule zeigt Hausaufgaben in Schulmanager nicht an."):t("In WebUntis ist gerade nichts eingetragen."));}
+    body=open.length||rest.length?`${open.length?open.map(hwRow).join(""):`<div class="hint">${ico("party.popper.fill")}<span>${t("Alles erledigt.")}</span></div>`}${rest.length?`<h2>${t("Erledigt und vorbei")}</h2>${rest.map(hwRow).join("")}`:""}`:empty("checkmark.circle.fill",t("Keine Hausaufgaben"),A.guest&&!A.demo?t("Ohne Konto zeigt WebUntis keine Hausaufgaben."):A.portal==="Sdui"&&!A.demo?t("Hausaufgaben kann Gong aus Sdui noch nicht laden."):SM()?t("Entweder ist nichts eingetragen, oder deine Schule zeigt Hausaufgaben in Schulmanager nicht an."):t("In WebUntis ist gerade nichts eingetragen."));}
   else if(seg==="news"){const n=I.news.map(m=>`<div class="msg"><div class="row" style="gap:10px"><span style="color:var(--violet)">${ico("megaphone.fill")}</span><span class="b grow">${esc(m.subject||t("Nachricht der Schule"))}</span></div>${m.text?`<p>${esc(m.text)}</p>`:""}</div>`).join("");
     const i=I.inbox.map(m=>`<div class="msg"><div class="row" style="gap:10px">${m.read?"":`<span class="unread" aria-label="${t("Ungelesen")}"></span>`}<span class="b grow cut">${esc(m.subject)}</span><span class="small">${esc(m.when)}</span></div><div class="small" style="margin-top:2px">${esc(m.from)}</div>${m.preview?`<p>${esc(m.preview)}</p>`:""}</div>`).join("");
     body=n||i?`${n?`<h2 style="margin-top:6px">${t("Nachrichten des Tages")}</h2>${n}`:""}${i?`<h2>${t("Posteingang")}</h2>${i}<p class="small" style="margin-top:10px">${t("Ganze Nachrichten und Antworten gibt es in der Untis-App.")}</p>`:""}`:empty("envelope.fill",t("Keine Nachrichten"),t("Heute gibt es nichts Neues von der Schule."));}
@@ -405,7 +407,7 @@ function more(){
   ${toggle("updates",t("Automatisch nachsehen"),t("Fragt höchstens zweimal am Tag bei GitHub nach"),A.updates,"data-u")}</div>
   <h2>${t("Datenschutz")}</h2><div class="card"><p>${t("Gong hat keinen Server. Dein Login liegt im Schlüsselbund, dein Plan nur auf diesem iPhone. Dein Plan und dein Login gehen ausschließlich an das Portal deiner Schule, WebUntis oder Schulmanager. Nur die Schulsuche fragt beide. Für Updates fragt Gong bei GitHub nach der neuesten Versionsnummer, ohne Daten von dir mitzuschicken.")}${A.beta?" "+t("In der Beta fragt die Schulsuche auch Sdui. Hast du dort dein Konto, geht dein Login nur an Sdui."):""}</p></div>
   <div class="list">${item("bug","questionmark.circle.fill",t("Problem melden"))}${item("gh","star.fill",t("Gong auf GitHub"))}</div>
-  <button class="cta ghost danger" id="out" style="margin-top:18px">${ico("trash.fill")} ${A.demo?t("Beispieldaten löschen"):t("Abmelden und alles löschen")}</button><p class="small" style="text-align:center;margin-top:10px">${t("Gong {v}. Inoffiziell, nicht mit Untis oder Schulmanager verbunden.",{v:esc(A.version)})}</p>`;
+  ${A.beta&&A.portal==="Sdui"&&!A.demo?`<button class="cta ghost" id="diag" style="margin-top:18px">${t("Sdui-Diagnose kopieren")}</button><p class="small" style="margin-top:8px">${t("Enthält nur, wie viele Stunden welcher Art Sdui je Tag schickt. Keine Namen, keine Fächer, kein Login.")}</p>`:""}<button class="cta ghost danger" id="out" style="margin-top:18px">${ico("trash.fill")} ${A.demo?t("Beispieldaten löschen"):t("Abmelden und alles löschen")}</button><p class="small" style="text-align:center;margin-top:10px">${t("Gong {v}. Inoffiziell, nicht mit Untis oder Schulmanager verbunden.",{v:esc(A.version)})}</p>`;
   const again=()=>{const y=$("main").scrollTop;more();$("main").scrollTop=y};
   on("#subj",()=>{tab="subjects";home()});on("#siri",()=>{tab="siri";home()});
   on("[data-lang]",async e=>{A=await call("saveLang",{lang:e.dataset.lang});home()});
@@ -413,7 +415,8 @@ function more(){
   on("#upd",updateSheet);on("#bug",()=>call("open",{what:"issue"}));on("#gh",()=>call("open",{what:"home"}));
   on("[data-u]",async e=>{A=await call("saveUpdates",{on:e.getAttribute("aria-checked")!=="true"});again()});
   on("#look",async e=>{e.firstChild.style.animation="spin 1s linear infinite";const r=await call("checkUpdate",{force:true});A=r;if(tab==="more"&&!step)again();toast(r.error||(A.update?t("Version {v} ist verfügbar",{v:A.update.version}):t("Du hast die neueste Version")))});
-  on("#re",()=>{if(A.demo||!A.school)return go("school");pick.school=A.school;pick.user=A.user;go("login")});
+  on("#diag",async()=>{await call("diagnose");toast(t("Kopiert"))});
+  on("#re",()=>{if(A.demo||!A.school)return go("school");pick.school=A.school;pick.user=A.guest?"":A.user;go("login")});
   on("#out",()=>sheet(`<h1 style="font-size:26px">${t("Wirklich alles löschen?")}</h1><p>${t("Login, Fächer, Designs und der gespeicherte Plan werden von diesem iPhone entfernt.")}</p><button class="cta" id="yes" style="margin-top:18px;background:var(--red);color:var(--bg)">${t("Alles löschen")}</button><button class="cta ghost" id="no">${t("Abbrechen")}</button>`,()=>{on("#no",closeSheet);on("#yes",async()=>{A=await call("logout");closeSheet();go("welcome")})}));
 }
 

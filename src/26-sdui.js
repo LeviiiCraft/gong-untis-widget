@@ -61,7 +61,9 @@ async function sduiWeek(session, mon) {
   const cur = monday(toInt(new Date())), from = addDays(cur, Math.floor(dayDiff(cur, mon) / 28) * 28);
   session.blocks = session.blocks || {};
   const all = await (session.blocks[from] = session.blocks[from] || sduiLoad(session, from, addDays(from, 27)));
-  return all.filter(p => p.d >= mon && p.d <= addDays(mon, 6));
+  const list = all.filter(p => p.d >= mon && p.d <= addDays(mon, 6));
+  // Ein Tester sah in Sdui Stunden, die in der Vier-Wochen-Abfrage fehlten. Eine leere Woche deshalb einzeln nachfragen
+  return list.length || from !== cur ? list : await sduiLoad(session, mon, addDays(mon, 6));
 }
 async function sduiLoad(session, from, to) {
   const path = `timetables/users/${session.id}/timetable?begins_at=${iso(from)}&ends_at=${iso(to)}`, sent = session.token;
@@ -75,7 +77,10 @@ async function sduiLoad(session, from, to) {
     r = await sduiCall(path, { token: session.token });
   }
   if (!r.ok || !r.data || !Array.isArray(r.data.lessons)) throw new Error(`${tr("Sdui hat keinen Stundenplan geschickt")} (${r.why})`);
-  const { list, free } = sduiParse(r.data.lessons);
+  const { list, free } = sduiParse(r.data.lessons), count = l => l.reduce((o, k) => ({ ...o, [k]: (o[k] || 0) + 1 }), {});
+  // Für die Diagnose: roh geschickt, übernommen und frei
+  store.sdui = { ...store.sdui, [`${from}-${to}`]: { roh: count(r.data.lessons.map(l => { const t = l ? Number(l.begins_at) : 0; return `${t > 0 ? toInt(new Date(t * 1000)) : "ohne Zeit"} ${clip(String((l && l.kind) || "-"), 24)}`; })), da: count(list.map(p => p.d)), frei: free.map(h => `${h.a}-${h.b}`) } };
+  for (const k of Object.keys(store.sdui)) if (Number(k.slice(9)) < addDays(toInt(new Date()), -14)) delete store.sdui[k];
   session.free = [...(session.free || []), ...free];
   return list;
 }

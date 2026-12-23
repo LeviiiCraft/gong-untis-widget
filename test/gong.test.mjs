@@ -765,7 +765,7 @@ test("Sdui: anmelden, wenige Abfragen, Widget nutzt die Sitzung und erneuert sie
   assert.equal(a.portal, "Sdui");
   assert.equal(server.log[0].body.slink, "test-schule");
   const plans = () => server.log.filter(x => x.path.includes("timetable")), logins = () => server.log.filter(x => x.path === "auth/login").length;
-  assert.ok(plans().length <= 5 && plans().every(x => x.path === "timetables/users/42/timetable"), "vier Wochen je Abfrage, eigene Nummer aus dem Token");
+  assert.ok(plans().length <= 7 && plans().every(x => x.path === "timetables/users/42/timetable"), "vier Wochen je Abfrage, dazu zwei leere Wochen einzeln, eigene Nummer aus dem Token");
   await d.run({ extra: "await ACTIONS.finish();" });
   d.clock.now = "2026-12-17T10:20";
   assert.ok((await d.run({ widget: "medium", param: "tag" })).texts.some(t => t.includes("Mathe")));
@@ -807,5 +807,37 @@ test("In den Ferien reicht der Plan bis zu den ersten zwei Schulwochen danach", 
   const days = (await d.run({ extra: sduiLoginCode() })).days.map(x => x.d);
   assert.deepEqual(days, [21, 22, 23, 24, 25].map(n => 20261200 + n).concat([11, 12, 13, 14, 15, 18, 19, 20, 21, 22].map(n => 20270100 + n)));
   d.clock.now = "2027-01-11T07:00";
-  assert.deepEqual((await d.run({ extra: "return appState().days.map(x => x.d);" })), days.slice(5), "ohne Ferien wie bisher diese und nächste Woche");
+  assert.deepEqual((await d.run({ extra: "return appState().days.map(x => x.d);" })), days.slice(5).concat([25, 26, 27, 28, 29].map(n => 20270100 + n)), "ohne Ferien diese und die nächsten zwei Wochen");
+  d.clock.now = "2026-12-17T07:00";
+  assert.equal((await d.run({ extra: "return appState().days.at(-1).d;" })), 20270122, "auch am letzten Schultag");
+});
+
+test("WebUntis ohne Konto: Klasse wählen, Plan laden, keine privaten Abfragen", async () => {
+  const klassen = [{ id: 80, name: "10b" }, { id: 77, name: "9a", longName: "" }], inner = classServer({ auth: {}, klassen, allow: (type, id) => type === 1 && id === 77 });
+  const guest = open => r => {
+    if (!r.url.includes("jsonrpc_intern")) return inner(r);
+    assert.equal(JSON.parse(r.body).params[0].auth.user, "#anonymous#");
+    r.response = { cookies: [{ name: "JSESSIONID", value: "g1" }] };
+    return open ? { result: {} } : { error: { code: -8521 } };
+  };
+  const go = x => `const r = await ACTIONS.login(${JSON.stringify({ school: { ...CLASS_SCHOOL, auth: "guest", ...x }, user: "#anonymous#", pass: "" })});`;
+  const d = device({ now: THURSDAY, server: guest(true) });
+  assert.deepEqual(await d.run({ extra: go({}) + " return r;" }), { choose: "klasse", list: [{ id: 77, name: "9a" }, { id: 80, name: "10b" }] });
+  assert.deepEqual(await d.run({ extra: go({ klasse: 77 }) + " await ACTIONS.finish(); return [r.error, r.user, r.guest, S.person];" }), [undefined, "Ohne Konto", true, { id: 77, type: 1 }]);
+  d.clock.now = "2026-12-17T10:30";
+  await d.run({ widget: "small" });
+  assert.equal(JSON.parse(d.files["docs/gong-cache.json"]).ok, new Date("2026-12-17T10:30").getTime(), "das Widget lädt später ohne Nachfrage");
+  assert.ok(!d.log.requests.some(r => /homeworks|messages|absences|"authenticate"/.test(r.url + r.body)));
+  const x = device({ now: THURSDAY, server: guest(false) });
+  assert.match((await x.run({ extra: go({}) + " return r;" })).error, /ohne Konto nicht freigegeben/);
+});
+
+test("Sdui: leere Woche wird einzeln nachgefragt, Diagnose ohne Namen", async () => {
+  const inner = sduiServer({ lessons: [sl("2026-12-17", "10:40", "11:25", "M", "Mathematik", { kind: "NEU" })] });
+  const d = device({ now: THURSDAY, server: r => { const u = new URL(r.url); return u.searchParams.get("begins_at") === "2026-12-14" && u.searchParams.get("ends_at") !== "2026-12-20" ? { status: "SUCCESS", data: { lessons: [] } } : inner(r); } });
+  assert.ok((await d.run({ extra: sduiLoginCode() })).days.find(x => x.d === 20261217).list.length);
+  await d.run({ extra: "await ACTIONS.diagnose();" });
+  const text = d.log.copied.at(-1);
+  assert.match(text, /20261217 NEU/);
+  assert.ok(!/Mathe|Kl|204|anna|geheim/.test(text));
 });
