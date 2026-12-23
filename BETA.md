@@ -1,6 +1,6 @@
 # Gong-Beta testen
 
-Danke fürs Testen! Neu ist die Anmeldung bei **WebUntis mit Microsoft, IServ oder Zwei-Faktor**. Sie ist noch nicht mit echten Konten erprobt, es kann also haken. Schulmanager und Klassen-Logins gibt es inzwischen auch im normalen Gong. Du brauchst ein iPhone oder iPad, es dauert etwa fünf Minuten.
+Danke fürs Testen! Neu sind **Sdui** und die Anmeldung bei **WebUntis mit Microsoft, IServ oder Zwei-Faktor**. Beides ist noch nicht mit echten Konten erprobt, es kann also haken. Schulmanager und Klassen-Logins gibt es inzwischen auch im normalen Gong. Du brauchst ein iPhone oder iPad, es dauert etwa fünf Minuten.
 
 ## Installieren
 
@@ -25,6 +25,8 @@ Hast du Gong schon, wird es durch die Beta ersetzt. Deine Einstellungen bleiben.
 
 **Schulmanager:** Such deine Schule und nimm den Eintrag, unter dem „Schulmanager“ steht. Melde dich mit E-Mail oder Benutzername und Passwort von Schulmanager an. Anmelden über Microsoft oder IServ geht dort noch nicht.
 
+**Sdui:** Such deine Schule und nimm den Eintrag, unter dem „Sdui“ steht. Melde dich mit deinem Login von Sdui an. Steht auf der Sdui-Seite deiner Schule „Einloggen mit Sdui“, klappt es wahrscheinlich noch nicht. Probier es trotzdem und schick uns die Fehlermeldung. Hausaufgaben und Nachrichten lädt Gong aus Sdui noch nicht.
+
 **WebUntis mit Microsoft, IServ oder Zwei-Faktor:** Such deine Schule, tippe auf **Microsoft, IServ oder Zwei-Faktor?** und folge den drei Schritten auf dem Bildschirm.
 
 **WebUntis mit einem gemeinsamen Login für die ganze Klasse:** Melde dich ganz normal an. Gong zeigt dann den Plan der Klasse, auch mit Kursen, die du nicht hast. Kommt eine Fehlermeldung, schick uns den Text in den Klammern mit.
@@ -43,4 +45,4 @@ Schreib auf TikTok an [@gong.widget](https://www.tiktok.com/@gong.widget) oder [
 
 **Schick niemandem dein Passwort, deinen Schlüssel oder den QR-Code**, auch uns nicht. Mach auf Screenshots Namen unkenntlich, auf GitHub kann sie jeder sehen.
 
-Dein Login bleibt im Schlüsselbund deines iPhones und geht nur an das Portal deiner Schule. Gong ist inoffiziell und nicht mit Untis oder Schulmanager verbunden.
+Dein Login bleibt im Schlüsselbund deines iPhones und geht nur an das Portal deiner Schule. Gong ist inoffiziell und nicht mit Untis, Schulmanager oder Sdui verbunden.

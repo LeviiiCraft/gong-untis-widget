@@ -44,6 +44,11 @@ const EN = {
   "In den nächsten Wochen ist keine Klausur eingetragen.": "No exams are scheduled for the next few weeks.", "Du hast keine offenen Hausaufgaben.": "You have no open homework.",
   "{n} bis {d}: {x}": "{n} due {d}: {x}", "Es ist kein Unterricht eingetragen.": "No lessons are scheduled.", "Gerade hast du {n}{r} bis {e}.": "You have {n}{r} until {e}.",
   "Danach {n} um {t}{r}.": "Then {n} at {t}{r}.", "Danach hast du Schluss.": "Then you're done.", "{d} um {t}: {n}{r}.": "{d} at {t}: {n}{r}.",
+  // Sdui
+  "Sdui antwortet gerade nicht richtig ({w}).": "Sdui isn't responding properly right now ({w}).", "Sdui hat keinen Stundenplan geschickt": "Sdui didn't send a timetable",
+  "Sdui hat die Anmeldung abgelehnt ({w}). Prüfe Login und Schule. Steht bei euch „Einloggen mit Sdui“, geht es noch nicht.": "Sdui rejected the sign-in ({w}). Check your login and school. If your school shows “Einloggen mit Sdui”, it doesn't work yet.",
+  "Hausaufgaben kann Gong aus Sdui noch nicht laden.": "Gong can't load homework from Sdui yet.",
+  "In der Beta fragt die Schulsuche auch Sdui. Hast du dort dein Konto, geht dein Login nur an Sdui.": "In the beta, the school search also asks Sdui. If your account is there, your login only goes to Sdui.",
   // Schulmanager und Anmeldung mit Schlüssel
   "Schulmanager antwortet gerade nicht richtig (Fehler {n}).": "Schulmanager isn't responding properly right now (error {n}).", "Schulmanager hat keinen Stundenplan geschickt": "Schulmanager didn't send a timetable",
   "Schulmanager hat keine Uhrzeiten zu den Stunden geschickt": "Schulmanager didn't send lesson times", "Aufgegeben am {d}": "Set on {d}", "WebUntis hat keine Sitzung geöffnet": "WebUntis didn't open a session",
@@ -54,7 +59,7 @@ const EN = {
   "Öffne WebUntis im Browser und melde dich wie gewohnt an.": "Open WebUntis in your browser and sign in as usual.",
   "Tippe auf deinen Namen, dann auf „Freigaben“ und bei „Zugriff über Untis Mobile“ auf „Anzeigen“.": "Tap your name, then “Data access”, and “Display” next to “Access via Untis Mobile”.",
   "Übertrag Benutzername und Schlüssel hierher.": "Copy the username and key here.", "E-Mail oder Benutzername": "Email or username", "Schlüssel": "Key", "Gib Benutzername und Schlüssel ein.": "Enter your username and key.",
-  "Anmelden über Microsoft oder IServ geht bei Schulmanager noch nicht.": "Signing in with Microsoft or IServ doesn't work for Schulmanager yet.", "Mit Passwort anmelden": "Sign in with password", "Microsoft, IServ oder Zwei-Faktor?": "Microsoft, IServ or two-factor?",
+  "Anmelden über Microsoft oder IServ geht bei {p} noch nicht.": "Signing in with Microsoft or IServ doesn't work for {p} yet.", "Mit Passwort anmelden": "Sign in with password", "Microsoft, IServ oder Zwei-Faktor?": "Microsoft, IServ or two-factor?",
   "Der Schlüssel ist so geheim wie ein Passwort. Er bleibt im Schlüsselbund dieses iPhones, Gong schickt nur Einmalcodes daraus an {s}.": "The key is as secret as a password. It stays in this iPhone's keychain, Gong only sends one-time codes made from it to {s}.",
   "Wessen Stundenplan?": "Whose timetable?", "Welche Schule?": "Which school?", "Zu deinem Konto gehören mehrere Kinder.": "Your account has several children.", "Mit dieser E-Mail gibt es mehrere Konten.": "There are several accounts with this email.",
   "Code eingeben": "Enter code", "Code": "Code", "Dein Konto ist mit Zwei-Faktor geschützt. Der Code kommt per E-Mail oder aus deiner Authenticator-App.": "Your account is protected with two-factor. The code comes by email or from your authenticator app.",
