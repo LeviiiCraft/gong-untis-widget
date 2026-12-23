@@ -675,3 +675,25 @@ test("Ungetestete Anmeldung steht nur in der Beta, Hinweise passen in die App", 
   const { notes } = JSON.parse(readFileSync(new URL("../version.json", import.meta.url), "utf8"));
   assert.ok(notes.length <= 6 && notes.every(n => n.length <= 120), "die App kürzt Hinweise auf 120 Zeichen");
 });
+
+test("Neu anmelden sucht immer nach der Klasse, auch nach Beispieldaten oder einem früher erlaubten Plan", async () => {
+  const klassen = [{ id: 80, name: "10b" }, { id: 77, name: "9a" }], school = JSON.stringify(CLASS_SCHOOL);
+  const make = () => { let own = false; const d = device({ now: THURSDAY, server: classServer({ auth: { personType: 5, personId: 3 }, klassen, allow: type => type === 1 || own }) }); return [d, v => { own = v; }]; };
+  const go = `const r = await ACTIONS.login({ school: ${school}, user: "LenMat", pass: "x" });`;
+  // Mit 1.4.1 gescheitert, Beispieldaten angesehen, noch mal angemeldet
+  const [a] = make();
+  a.keys["gong-user"] = "LenMat"; a.keys["gong-pass"] = "x";
+  a.files["docs/gong-settings.json"] = JSON.stringify({ school: CLASS_SCHOOL, person: { id: 3, type: 5 } });
+  await a.run({ extra: "await ACTIONS.demo(); await ACTIONS.finish();" });
+  const x = await a.run({ extra: go + " return { choose: r.choose, error: r.error, left: Object.keys(store.weeks).length };" });
+  assert.deepEqual(x, { choose: "klasse", error: undefined, left: 0 });
+  // Der eigene Plan ging einmal und ist jetzt gesperrt
+  const [b, allow] = make();
+  allow(true);
+  assert.equal((await b.run({ extra: go + " return S.person;" })).type, 5);
+  allow(false);
+  assert.equal((await b.run({ extra: go + " return r.choose || r.error;" })), "klasse");
+  // Ist er wieder frei, gewinnt beim Anmelden der eigene Plan
+  allow(true);
+  assert.equal((await b.run({ extra: go + " return S.person;" })).type, 5);
+});

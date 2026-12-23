@@ -1,5 +1,10 @@
 # Änderungen
 
+## 1.5.2
+
+- Ist dein eigener Stundenplan gesperrt, sucht Gong beim Anmelden jetzt immer nach dem Plan deiner Klasse.
+- Nach dem Anmelden bleiben keine Beispieldaten mehr im Plan stehen.
+
 ## 1.5.1
 
 - Neu: **Schulmanager Online**. Such einfach deine Schule, Gong findet jetzt beide Portale.
