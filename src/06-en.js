@@ -165,6 +165,7 @@ const EN = {
   "Mehrere auf einmal": "Several at once", "Ausgewählte hinzufügen ({n})": "Add selected ({n})", "{i} von {n}": "{i} of {n}", "Nächster": "Next",
   "Frag jetzt Siri, zum Beispiel „Hey Siri, was ist meine nächste Stunde?“": "Now ask Siri, for example “Hey Siri, what's my next lesson?”",
   "Tippe in Kurzbefehle unten auf „Kurzbefehl hinzufügen“.": "In Shortcuts, tap “Add Shortcut” at the bottom.", "Komm zurück zu Scriptable. Gong öffnet dann den nächsten.": "Come back to Scriptable. Gong then opens the next one.",
+  "Nächster Raum": "Next room", "In welchen Raum muss ich": "Which room do I go to", "Raum {r}: {n} {d} um {t}.": "Room {r}: {n} {d} at {t}.", "Für {n} {d} um {t} ist kein Raum eingetragen.": "No room is entered for {n} {d} at {t}.",
   "Nächste Stunde": "Next lesson", "Schulschluss": "End of school", "Stundenplan heute": "Timetable today", "Stundenplan morgen": "Timetable tomorrow",
   "Was ist meine nächste Stunde": "What's my next lesson", "Was ist mein Stundenplan heute": "What's my timetable today", "Was ist mein Stundenplan morgen": "What's my timetable tomorrow",
   "Wann ist heute Schule aus": "When does school end today", "Fällt Unterricht aus": "Are any lessons cancelled", "Wann ist die nächste Klausur": "When is my next exam", "Was sind meine Hausaufgaben": "What's my homework",

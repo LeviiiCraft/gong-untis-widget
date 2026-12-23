@@ -29,7 +29,7 @@ Mit Ausfällen, Klausuren und Countdown bis Schluss.
 - **Sechs Ansichten** in Klein, Mittel und Groß: Jetzt, Tag, Woche, Countdown, Ausfälle und Klausuren. Dazu Widgets für den Sperrbildschirm.
 - **Zehn Designs**, von hell und dunkel bis Abendrot, dazu **Glas** für Liquid Glass und **Eigenes** mit deinen Farben. „Automatisch“ folgt dem Dunkelmodus deines iPhones.
 - **Mehr aus Untis**: Hausaufgaben zum Abhaken, Nachrichten des Tages, dein Posteingang und deine Abwesenheiten mit Statistik.
-- **Siri und Kurzbefehle**: „Hey Siri, was ist meine nächste Stunde?“ und sechs weitere Fragen, auch auf der Apple Watch und im Auto.
+- **Siri und Kurzbefehle**: „Hey Siri, was ist meine nächste Stunde?“ und sieben weitere Fragen, auch auf der Apple Watch und im Auto.
 - **Deutsch und Englisch**, automatisch nach der Sprache deines iPhones.
 - **Ausfälle erkennen**, auch wenn deine Schule entfallene Stunden einfach aus dem Plan löscht. Gong vergleicht dafür mit den Wochen davor und danach.
 - **Mitteilungen** bei Änderungen, am Vorabend, morgens als Übersicht, vor Klausuren und bei neuen Hausaufgaben oder Nachrichten. Mit Ruhezeit, eigenem Ton und Gong-Ansicht beim Gedrückthalten.
@@ -153,7 +153,7 @@ Fertige Kurzbefehle: Auf dem iPhone antippen und in der Kurzbefehle-App **Kurzbe
 
 Die Kurzbefehle brauchen Gong in Scriptable unter dem Namen **Gong**. Beim ersten Mal fragt iOS, ob sie Scriptable verwenden dürfen. Siri bekommt immer den aktuellen Plan, ausgefallene Stunden zählen nicht mit. Antwortet WebUntis nicht innerhalb weniger Sekunden, nimmt Gong den letzten Stand und sagt dazu, von wann er ist, wenn er älter als drei Stunden ist.
 
-Eigene Kurzbefehle: Aktion **Run Script** von Scriptable, Script Gong, als Parameter `naechste`, `heute`, `morgen`, `schluss`, `ausfall`, `klausur` oder `hausaufgaben` (englisch: `next`, `today`, `tomorrow`, `end`, `cancelled`, `exam`, `homework`), danach **Text sprechen** oder **Ergebnis anzeigen**. Gong versteht auch frei formulierte Fragen als Parameter. Wie die fertigen Kurzbefehle gebaut sind, steht in [docs/kurzbefehle.md](docs/kurzbefehle.md).
+Eigene Kurzbefehle: Aktion **Run Script** von Scriptable, Script Gong, als Parameter `naechste`, `raum`, `heute`, `morgen`, `schluss`, `ausfall`, `klausur` oder `hausaufgaben` (englisch: `next`, `room`, `today`, `tomorrow`, `end`, `cancelled`, `exam`, `homework`), danach **Text sprechen** oder **Ergebnis anzeigen**. Gong versteht auch frei formulierte Fragen als Parameter. Wie die fertigen Kurzbefehle gebaut sind, steht in [docs/kurzbefehle.md](docs/kurzbefehle.md).
 
 ## Datenschutz
 
