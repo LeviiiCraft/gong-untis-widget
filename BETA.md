@@ -1,6 +1,6 @@
 # Gong-Beta testen
 
-Danke fürs Testen! Neu ist die Anmeldung bei **WebUntis mit Microsoft, IServ oder Zwei-Faktor**. Sie ist noch nicht mit echten Konten erprobt, es kann also haken. Alles andere hier gibt es auch im normalen Gong. Du brauchst ein iPhone oder iPad, es dauert etwa fünf Minuten.
+Danke fürs Testen! Neu sind **IServ** als eigenes Portal und die Anmeldung bei **WebUntis mit Microsoft, IServ oder Zwei-Faktor**. Beides ist noch nicht mit echten Konten erprobt, es kann also haken. Alles andere hier gibt es auch im normalen Gong. Du brauchst ein iPhone oder iPad, es dauert etwa fünf Minuten.
 
 ## Installieren
 
@@ -27,6 +27,8 @@ Hast du Gong schon, wird es durch die Beta ersetzt. Deine Einstellungen bleiben.
 
 **Schulportal Hessen (Lanis):** Such deine Schule und nimm den Eintrag, unter dem „Schulportal Hessen“ steht. Melde dich mit deinem Login vom Schulportal an, der Benutzername ist meistens vorname.nachname. Gong fragt danach, was im Portal fehlt: welchen Plan du willst, wann die Stunden sind und welche Kurse du hast. Ausfälle kommen aus dem Vertretungsplan, Ferien aus dem hessischen Ferienkalender. Hausaufgaben und Nachrichten lädt Gong noch nicht. Stimmt etwas nicht, tippe unter **Mehr** auf **Schulportal-Diagnose kopieren** und schick uns den Text.
 
+**IServ:** Tippe bei der Schulsuche auf **IServ oder Adresse eingeben** und gib die Adresse ein, unter der du IServ im Browser öffnest, zum Beispiel schule.de. Deine IServ-Mailadresse geht auch. Melde dich dann mit deinem Login von IServ an. Gong liest beide Stundenplan-Module, das bunte und das schlichte. Im schlichten stehen keine Uhrzeiten, danach fragt Gong einmal. Laufen Kurse gleichzeitig, zum Beispiel Französisch und Latein, wählst du deine aus. Steht dein Stundenplan nicht in IServ, sondern in WebUntis, nimm WebUntis. Aufgaben und Nachrichten lädt Gong aus IServ noch nicht. Stimmt etwas nicht, tippe unter **Mehr** auf **IServ-Diagnose kopieren** und schick uns den Text. Er enthält keine Namen und keine Fächer.
+
 **Sdui:** Such deine Schule und nimm den Eintrag, unter dem „Sdui“ steht. Melde dich mit deinem Login von Sdui an. Steht auf der Sdui-Seite deiner Schule „Einloggen mit Sdui“, klappt es wahrscheinlich noch nicht. Probier es trotzdem und schick uns die Fehlermeldung. Hausaufgaben und Nachrichten lädt Gong aus Sdui noch nicht.
 
 **WebUntis mit Microsoft, IServ oder Zwei-Faktor:** Such deine Schule, tippe auf **Microsoft, IServ oder Zwei-Faktor?** und folge den drei Schritten auf dem Bildschirm.
@@ -49,4 +51,4 @@ Schreib auf TikTok an [@gong.widget](https://www.tiktok.com/@gong.widget) oder [
 
 **Schick niemandem dein Passwort, deinen Schlüssel oder den QR-Code**, auch uns nicht. Mach auf Screenshots Namen unkenntlich, auf GitHub kann sie jeder sehen.
 
-Dein Login bleibt im Schlüsselbund deines iPhones und geht nur an das Portal deiner Schule. Gong ist inoffiziell und nicht mit Untis, Schulmanager, Sdui oder dem Schulportal Hessen verbunden.
+Dein Login bleibt im Schlüsselbund deines iPhones und geht nur an das Portal deiner Schule. Gong ist inoffiziell und nicht mit Untis, Schulmanager, Sdui, IServ oder dem Schulportal Hessen verbunden.
