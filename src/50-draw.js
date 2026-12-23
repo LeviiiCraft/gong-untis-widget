@@ -15,17 +15,19 @@ function themeColors(name) {
 }
 function setTheme(name) {
   const theme = themeColors(name), auto = name === "auto" || !THEMES[name], colorful = !["auto", "hell", "dunkel", "schwarz"].includes(name) && !!THEMES[name];
-  const pick = (l, d) => auto ? (HTML ? css(HTML.dark ? d : l) : Color.dynamic(new Color(l), new Color(d))) : paint(name === "hell" ? l : d);
-  const on = (a, l, d) => colorful ? WHITE(a) : pick(l, d), black = name === "schwarz";
+  // Bei transparentem oder getöntem Home-Bildschirm macht iOS jede Farbe weiß, nur die Deckkraft bleibt.
+  // Flächen hinter Schrift sind deshalb im Dunkeln und bei Glas durchscheinend (da = Deckkraft im Dunkeln)
+  const pick = (l, d, da = 1) => auto ? (HTML ? (HTML.dark ? css(d, da) : css(l)) : Color.dynamic(new Color(l), new Color(d, da))) : name === "hell" ? paint(l) : paint(d, da);
+  const on = (a, l, d, da) => colorful ? WHITE(a) : pick(l, d, da), black = name === "schwarz", glass = name === "glas";
   T = {
-    name, glass: name === "glas",
-    ground: auto ? pick(theme[1], theme[2]) : null, top: paint(theme[1]), bottom: paint(theme[2]), badge: colorful ? paint(theme[2]) : pick("#FFFFFF", "#12151C"),
-    text: pick("#12151C", "#FFFFFF"), dim: on(0.68, "#667085", "#98A1B3"), faint: on(0.1, "#E3E7EF", black ? "#1B1D22" : "#262B38"),
-    card: on(0.14, "#FFFFFF", black ? "#15171B" : "#232836"),
-    red: colorful ? paint("#FFC2C0") : pick("#D0203A", "#FF6B74"), redSoft: colorful ? (name === "abendrot" ? paint("#2A0010", 0.4) : paint("#FF5A68", 0.3)) : pick("#FFE3E5", "#43222A"),
-    green: colorful ? paint("#B9F7D3") : pick("#0B7F48", "#4ADE91"), greenSoft: on(0.14, "#DAF5E6", "#173A2B"),
-    gold: colorful ? paint("#FFE08A") : pick("#8A5A00", "#FFD15C"), goldSoft: on(0.14, "#FFEFC7", "#42351A"),
-    violet: colorful ? paint("#E3D4FF") : pick("#6A35DB", "#C0A0FF"), violetSoft: on(0.14, "#EBE1FF", "#33275A"),
+    name, glass, today: glass ? WHITE(0.3) : pick("#12151C", "#FFFFFF"),
+    ground: auto ? pick(theme[1], theme[2]) : null, top: paint(theme[1]), bottom: paint(theme[2]), badge: glass ? WHITE() : colorful ? paint(theme[2]) : pick("#FFFFFF", "#12151C"),
+    text: pick("#12151C", "#FFFFFF"), dim: on(0.68, "#667085", "#98A1B3"), faint: on(0.1, "#E3E7EF", "#FFFFFF", black ? 0.11 : 0.09),
+    card: on(0.14, "#FFFFFF", "#FFFFFF", black ? 0.085 : 0.075),
+    red: colorful ? paint("#FFC2C0") : pick("#D0203A", "#FF6B74"), redSoft: colorful ? (name === "abendrot" ? paint("#2A0010", 0.4) : paint("#FF5A68", 0.3)) : pick("#FFE3E5", "#FF5A68", 0.2),
+    green: colorful ? paint("#B9F7D3") : pick("#0B7F48", "#4ADE91"), greenSoft: on(0.14, "#DAF5E6", "#4ADE91", 0.17),
+    gold: colorful ? paint("#FFE08A") : pick("#8A5A00", "#FFD15C"), goldSoft: on(0.14, "#FFEFC7", "#FFD15C", 0.2),
+    violet: colorful ? paint("#E3D4FF") : pick("#6A35DB", "#C0A0FF"), violetSoft: on(0.14, "#EBE1FF", "#C0A0FF", 0.2),
   };
 }
 
@@ -45,7 +47,7 @@ function gradient(a, b) {
   return g;
 }
 const colorsOf = p => PALETTE[subject(p).color] || PALETTE[0];
-const fill = p => gradient(paint(colorsOf(p)[0]), paint(colorsOf(p)[1]));
+const fill = p => gradient(paint(colorsOf(p)[0], T.glass ? 0.34 : 1), paint(colorsOf(p)[1], T.glass ? 0.34 : 1));
 const inkOf = p => colorsOf(p)[2] && !T.glass ? DARK : WHITE;
 // Was die Widgets zeigen, stellt man in der App unter Widgets ein
 const roomOf = p => S.look.room ? p.room : "";

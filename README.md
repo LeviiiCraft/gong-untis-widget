@@ -93,7 +93,7 @@ Welche Ansicht pro Größe erscheint, wählst du in der App unter **Widgets**. S
 
 Englische Namen gehen auch, etwa `week ocean` oder `now glass`.
 
-**Glas** macht das Widget ab iOS 27.2 durchsichtig, iOS legt dann seinen eigenen Glas-Effekt darüber. Auf älteren Versionen siehst du einen dunklen Verlauf. **Eigenes** nutzt die zwei Farben, die du unter Widgets → Design auswählst.
+**Glas** macht das Widget ab iOS 27.2 durchsichtig, iOS legt dann seinen eigenen Glas-Effekt darüber. Auf älteren Versionen siehst du einen dunklen Verlauf. Steht dein Home-Bildschirm auf **Transparent** oder **Getönt**, nimm immer Glas: iOS färbt dort alles weiß, und nur Glas bleibt lesbar. **Eigenes** nutzt die zwei Farben, die du unter Widgets → Design auswählst.
 
 ### Pünktlich am Morgen
 

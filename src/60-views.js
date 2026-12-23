@@ -144,7 +144,7 @@ function viewDay(w, view, family) {
     list.forEach((p, i) => {
       if (i) row.addSpacer(g);
       const off = p.kind === "cancel", past = isPast(view, p), ink = inkOf(p), main = off ? T.dim : past ? T.text : ink(), sub = off || past ? T.dim : ink(0.88);
-      const c = stack(row, { v: true, w: cw, h: ch, radius: 13, center: false, pad: [9, 8, 8, 5], ...(off ? { bg: T.faint } : past ? { bg: paint(colorsOf(p)[1], 0.4) } : { grad: fill(p) }) });
+      const c = stack(row, { v: true, w: cw, h: ch, radius: 13, center: false, pad: [9, 8, 8, 5], ...(off ? { bg: T.faint } : past ? { bg: paint(colorsOf(p)[1], T.glass ? 0.16 : 0.4) } : { grad: fill(p) }) });
       if (runs(view, view.day, p)) border(c, 2.5, T.text);
       const top = stack(c);
       icon(top, off ? "xmark" : subject(p).icon, 15, off ? T.red : main);
@@ -209,7 +209,7 @@ function weekGrid(parent, view, width, height) {
     const today = d === view.today, list = planDay(d), c = stack(row, { v: true, w: cw, h: height, center: false });
     const hd = stack(c, { w: cw, h: head });
     hd.addSpacer();
-    const badge = stack(hd, { v: true, w: 34, h: 35, radius: 11, bg: today ? T.text : null });
+    const badge = stack(hd, { v: true, w: 34, h: 35, radius: 11, bg: today ? T.today : null });
     badge.addSpacer();
     centered(badge, Math.min(34, cw), l => txt(l, DAYS[weekday(d)], F.semi(9.5), today ? T.badge : T.dim));
     centered(badge, 34, l => txt(l, d % 100, F.heavy(14), today ? T.badge : T.text));
@@ -250,7 +250,7 @@ function weekStrip(parent, view, width, height) {
   week.forEach((d, i) => {
     if (i) parent.addSpacer(g);
     const today = d === view.today, list = planDay(d), held = active(list), row = stack(parent, { w: width, h: rh });
-    const day = stack(row, { w: lw, h: rh, radius: 6, bg: today ? T.text : null });
+    const day = stack(row, { w: lw, h: rh, radius: 6, bg: today ? T.today : null });
     day.addSpacer();
     txt(day, DAYS[weekday(d)], F.bold(10.5), today ? T.badge : T.dim, 0.7);
     day.addSpacer();

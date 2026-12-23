@@ -268,7 +268,7 @@ const galleryHTML=use=>`<div class="seg" role="group" aria-label="${t("Größe")
   <h2 style="margin-top:${use?24:14}px">${t("Design")}</h2><div class="sws">${Object.entries(A.names.themes).map(([k,v])=>swatch(k,v)).join("")}</div><div id="themeinfo"></div>`;
 function themeInfo(){
   const box=$("#themeinfo");if(!box)return;
-  if(pick.theme==="glas")box.innerHTML=`<div class="hint">${ico("sparkles")}<span>${t("Ab iOS {v} wird das Widget durchsichtig und iOS legt seinen Glas-Effekt darüber. Vorher siehst du einen dunklen Verlauf.",{v:A.glass})}</span></div>`;
+  if(pick.theme==="glas")box.innerHTML=`<div class="hint">${ico("sparkles")}<span>${t("Ab iOS {v} wird das Widget durchsichtig und iOS legt seinen Glas-Effekt darüber. Vorher siehst du einen dunklen Verlauf.",{v:A.glass})} ${t("Steht dein Home-Bildschirm auf Transparent oder Getönt, nimm immer Glas. iOS färbt dort alles weiß, und nur Glas bleibt lesbar.")}</span></div>`;
   else if(pick.theme==="eigen"){const c=A.look.colors,dots=(i)=>`<div class="dots" style="margin-top:8px">${A.palette.map(p=>p[i?1:0]).map(x=>`<button data-cc="${i}" data-x="${x}" aria-label="${x}" aria-pressed="${x.toUpperCase()===c[i].toUpperCase()}" style="background:${x}"></button>`).join("")}</div>`;
     box.innerHTML=`<div class="card" style="margin-top:12px"><div class="b">${t("Oben")}</div>${dots(0)}<div class="b" style="margin-top:14px">${t("Unten")}</div>${dots(1)}</div>`;
     on("[data-cc]",async e=>{const c2=[...A.look.colors];c2[+e.dataset.cc]=e.dataset.x;A=await call("saveLook",{...A.look,colors:c2});A.names.themes.eigen=[A.names.themes.eigen[0],...c2];$(`[data-t=eigen] i`).style.background=`linear-gradient(135deg,${c2[0]},${c2[1]})`;themeInfo();drawCar(true)})}
