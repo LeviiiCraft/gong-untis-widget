@@ -7,7 +7,7 @@
 // Copyright (C) 2026 LeviiiCraft. Freie Software unter der GNU GPL, Version 3 oder neuer:
 // https://github.com/LeviiiCraft/gong-untis-widget/blob/main/LICENSE
 
-const VERSION = "1.5.3";
+const VERSION = "1.5.4";
 // Zeigt, was noch niemand mit echtem Konto bestätigt hat. Nur im Branch beta-schulmanager an
 const BETA = false;
 const REPO = "LeviiiCraft/gong-untis-widget";
@@ -191,6 +191,8 @@ const EN = {
   "Krankheit": "Illness", "entschuldigt": "excused", "Arzttermin": "Doctor's appointment", "offen": "open",
   // App
   "Weiter geht es {d} um {t}": "Back {d} at {t}", "Beginn in {d}": "Starts in {d}", "Schluss in {d}": "Done in {d}",
+  "Deine Schule bietet auch die Anmeldung mit {n} an. Nutzt du die, tippe unten auf „Microsoft, IServ oder Zwei-Faktor?“.": "Your school also offers signing in with {n}. If you use that, tap “Microsoft, IServ or two-factor?” below.",
+  "Deine Schule bietet auch die Anmeldung mit {n} an. Die geht bisher nur in der Beta: gong-widget.github.io/beta": "Your school also offers signing in with {n}. That only works in the beta so far: gong-widget.github.io/beta",
   "Benutzername oder Passwort stimmt nicht.": "Wrong username or password.", "Diese Schule kennt der Untis-Server nicht. Prüfe die Adresse.": "The Untis server doesn't know this school. Check the address.",
   "Keine Verbindung zu {p}. Prüfe dein Internet und versuch es noch mal.": "Can't reach {p}. Check your connection and try again.",
   "Das ist keine WebUntis-Adresse. Sie sieht etwa so aus: schule.webuntis.com": "That's not a WebUntis address. It looks like this: school.webuntis.com",
@@ -444,6 +446,21 @@ function schoolFromURL(text) {
   const q = text.match(/[?&]school=([^&#]+)/), server = m[1].toLowerCase();
   const login = q ? decodeURIComponent(q[1].replace(/\+/g, " ")) : server.split(".")[0];
   return { server, login, name: login, address: server };
+}
+
+// Name der Fremdanmeldung, die die Schule auf ihrer WebUntis-Seite anbietet, sonst "". Mit ihr gibt es oft kein WebUntis-Passwort.
+// Der Knopftext kann auch da stehen, wenn die Anmeldung ausgeschaltet ist, deshalb zählt nur der Schalter
+async function ssoName() {
+  try {
+    const r = new Request(`${base()}/?school=${encodeURIComponent(S.school.login)}`);
+    r.timeoutInterval = 8;
+    const html = await r.loadString();
+    if (/"ssoOidc":\s*true/.test(html)) {
+      const m = html.match(/"oidcProviderLabel":\s*("(?:[^"\\]|\\.)*")/), label = m ? JSON.parse(m[1]) : "";
+      return label.replace(/^(anmelden mit|login mit|log ?in with|sign in with)\s+/i, "").trim().slice(0, 40) || "OpenID";
+    }
+    return /"ssoOffice365":\s*true/.test(html) ? "Microsoft" : /"ssoSamlProviders":\s*\[\s*[^\]\s]/.test(html) ? "SAML" : "";
+  } catch (e) { return ""; }
 }
 
 // Schlüssel für die Untis-App statt Passwort, siehe 15-totp.js
@@ -2199,6 +2216,9 @@ const ACTIONS = {
       await notify(buildView(new Date()));
     } catch (e) {
       const error = e.message === "WAHL" ? { choose: e.what, list: e.list } : (e.classes || []).length && !school.klasse ? { choose: "klasse", list: e.classes } : e.message === "CODE" && !code ? { code: true } : { error: explain(e), code: e.message === "CODE" };
+      const sso = e.message === "LOGIN" && !isSM() && school.auth !== "key" ? await ssoName() : "";
+      if (sso) error.error += " " + (BETA ? tr("Deine Schule bietet auch die Anmeldung mit {n} an. Nutzt du die, tippe unten auf „Microsoft, IServ oder Zwei-Faktor?“.", { n: sso })
+        : tr("Deine Schule bietet auch die Anmeldung mit {n} an. Die geht bisher nur in der Beta: gong-widget.github.io/beta", { n: sso }));
       // Nicht angemeldet: alte Schule behalten, damit ihr Login nie an ein anderes Portal geht
       if (!saved) Object.assign(S, old);
       return error;

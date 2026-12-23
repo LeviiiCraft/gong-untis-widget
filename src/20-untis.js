@@ -42,6 +42,21 @@ function schoolFromURL(text) {
   return { server, login, name: login, address: server };
 }
 
+// Name der Fremdanmeldung, die die Schule auf ihrer WebUntis-Seite anbietet, sonst "". Mit ihr gibt es oft kein WebUntis-Passwort.
+// Der Knopftext kann auch da stehen, wenn die Anmeldung ausgeschaltet ist, deshalb zählt nur der Schalter
+async function ssoName() {
+  try {
+    const r = new Request(`${base()}/?school=${encodeURIComponent(S.school.login)}`);
+    r.timeoutInterval = 8;
+    const html = await r.loadString();
+    if (/"ssoOidc":\s*true/.test(html)) {
+      const m = html.match(/"oidcProviderLabel":\s*("(?:[^"\\]|\\.)*")/), label = m ? JSON.parse(m[1]) : "";
+      return label.replace(/^(anmelden mit|login mit|log ?in with|sign in with)\s+/i, "").trim().slice(0, 40) || "OpenID";
+    }
+    return /"ssoOffice365":\s*true/.test(html) ? "Microsoft" : /"ssoSamlProviders":\s*\[\s*[^\]\s]/.test(html) ? "SAML" : "";
+  } catch (e) { return ""; }
+}
+
 // Schlüssel für die Untis-App statt Passwort, siehe 15-totp.js
 async function keyLogin(user, key) {
   const now = Date.now(), { json, response } = await post(`${base()}/jsonrpc_intern.do?m=getUserData2017&school=${encodeURIComponent(S.school.login)}&v=i2.2`,

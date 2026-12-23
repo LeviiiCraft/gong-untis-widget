@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.5.4
+
+- Klappt die Anmeldung nicht, sagt Gong dir, ob deine Schule IServ oder Microsoft nutzt und was du dann tun kannst.
+
 ## 1.5.3
 
 - Sind Mitteilungen für Scriptable aus, klappen Anmelden und Laden trotzdem.

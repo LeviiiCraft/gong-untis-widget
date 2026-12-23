@@ -708,3 +708,17 @@ test("Ausgeschaltete Mitteilungen stören weder Anmeldung noch Laden", async () 
   assert.match(again[2], /Mitteilungen sind aus/);
   assert.equal((await d.run({ extra: `return (await ACTIONS.logout()).error;` })), undefined);
 });
+
+test("Falsches Passwort: Hinweis, wenn die Schule IServ oder Microsoft anbietet", async () => {
+  const page = o => `<script>x={"loginServiceConfig":${JSON.stringify({ ssoSamlProviders: [], ssoOffice365: false, oidcProviderLabel: null, ssoOidc: false, ...o })}}</script>`;
+  const go = async (html, school = CLASS_SCHOOL) => {
+    const d = device({ now: THURSDAY, server: r => r.url.includes("jsonrpc") ? { error: { code: -8504 } } : r.url.includes("/WebUntis/?school=") ? html : null });
+    return [(await d.run({ extra: `return (await ACTIONS.login({ school: ${JSON.stringify(school)}, user: "u", pass: "geheim" })).error;` })), d.log.requests];
+  };
+  const [iserv, requests] = await go(page({ ssoOidc: true, oidcProviderLabel: "Anmelden mit IServ" }));
+  assert.match(iserv, /^Benutzername oder Passwort stimmt nicht\. .*Anmeldung mit IServ an\./);
+  assert.ok(!requests.at(-1).url.includes("geheim") && !requests.at(-1).body);
+  assert.match((await go(page({ ssoOffice365: true })))[0], /mit Microsoft an/);
+  // Knopftext da, aber ausgeschaltet; keine Fremdanmeldung; Seite nicht erreichbar
+  for (const html of [page({ oidcProviderLabel: "Anmelden mit IServ" }), page({}), null]) assert.equal((await go(html))[0], "Benutzername oder Passwort stimmt nicht.");
+});
