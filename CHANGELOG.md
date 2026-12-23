@@ -1,9 +1,12 @@
 # Änderungen
 
+## 1.5.8
+
+- Nur in der Beta: Sdui findet den Stundenplan jetzt auch, wenn er an einer anderen Nummer oder an der Klasse hängt.
+
 ## 1.5.7
 
 - Auch am letzten Schultag vor den Ferien reicht der Plan bis zum Schulbeginn danach.
-- Nur in der Beta: WebUntis ohne Konto, wenn deine Schule die Pläne öffentlich zeigt.
 
 ## 1.5.6
 

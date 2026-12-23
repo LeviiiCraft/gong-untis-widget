@@ -204,6 +204,7 @@ function parseWeek(data, id) {
 async function update(today, all, ready, quick = null) {
   const cur = monday(today), stamp = Date.now();
   const session = S.demo ? null : ready || await (isSM() ? smOpen() : isSdui() ? sduiOpen() : login(Keychain.get(KEY_USER), Keychain.get(KEY_PASS)));
+  if (session && session.sdui) sduiReady(session);
   const load = async mon => { store.weeks[mon] = { t: stamp, p: S.demo ? parseWeek(demoWeek(mon, cur), 1) : await fetchWeek(session, mon) }; };
   // Manche Schulen geben nur eine der beiden Wochen frei, dann reicht die
   const both = async () => {

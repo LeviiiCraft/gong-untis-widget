@@ -1,7 +1,6 @@
 {
-  "version": "1.5.7",
+  "version": "1.5.8",
   "notes": [
-    "Auch am letzten Schultag vor den Ferien reicht der Plan bis zum Schulbeginn danach.",
-    "Nur in der Beta: WebUntis ohne Konto, wenn deine Schule die Pläne öffentlich zeigt."
+    "Nur in der Beta: Sdui findet den Stundenplan jetzt auch, wenn er an einer anderen Nummer oder an der Klasse hängt."
   ]
 }
