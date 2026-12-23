@@ -1423,6 +1423,7 @@ const QUESTIONS = [
 const SHORTCUT_LINKS = {
   frag: "https://www.icloud.com/shortcuts/a195f828e0d041aeafed2814a2e8b93a",
   naechste: "https://www.icloud.com/shortcuts/3971bd9263204f058492c3ba0df2d8c5",
+  raum: "https://www.icloud.com/shortcuts/f147b44bba684a6ebae22879780e9a7d",
   heute: "https://www.icloud.com/shortcuts/f8b1d85e63d94c91828bb0655d3db25a",
   morgen: "https://www.icloud.com/shortcuts/753b749e34f64c72837d5c7d347a22b5",
   schluss: "https://www.icloud.com/shortcuts/a4f23876b3a44c9a920d3f89e860dc46",
