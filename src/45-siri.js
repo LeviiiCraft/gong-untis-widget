@@ -4,6 +4,7 @@
 // [Code, kurzer Titel, Frage]. Die Frage ist zugleich der Name des Kurzbefehls, also genau das, was man zu Siri sagt
 const QUESTIONS = [
   ["naechste", "Nächste Stunde", "Was ist meine nächste Stunde"],
+  ["raum", "Nächster Raum", "In welchen Raum muss ich"],
   ["heute", "Stundenplan heute", "Was ist mein Stundenplan heute"],
   ["morgen", "Stundenplan morgen", "Was ist mein Stundenplan morgen"],
   ["schluss", "Schulschluss", "Wann ist heute Schule aus"],
@@ -30,12 +31,13 @@ const UNDERSTAND = [
   [/hausaufgab|aufgaben|\bauf\b\W*$|homework|assignment/, "hausaufgaben"],
   [/klausur|klassenarbeit|arbeit|\btest|prüfung|exam/, "klausur"],
   [/fällt|fallt|ausfall|entfällt|entfall|vertret|cancel/, "ausfall"],
+  [/\braum|\bsaal|\bwohin\b|\bwo\b|\broom\b|\bwhere\b/, "raum"],
   [/schluss|wann.*\baus\b|feierabend|wie lange noch|wann.*(fertig|frei|ende)|when.*(done|finish|over)|end of/, "schluss"],
   [/morgen|tomorrow/, "morgen"],
   [/heute|tag\b|today|my day/, "heute"],
 ];
 const understand = text => (UNDERSTAND.find(([re]) => re.test(String(text).toLowerCase())) || [0, "naechste"])[1];
-const QUESTION_ALIAS = { next: "naechste", nächste: "naechste", today: "heute", tomorrow: "morgen", end: "schluss", cancelled: "ausfall", ausfälle: "ausfall", exam: "klausur", exams: "klausur", homework: "hausaufgaben" };
+const QUESTION_ALIAS = { next: "naechste", nächste: "naechste", room: "raum", saal: "raum", today: "heute", tomorrow: "morgen", end: "schluss", cancelled: "ausfall", ausfälle: "ausfall", exam: "klausur", exams: "klausur", homework: "hausaufgaben" };
 const where = p => p.room ? tr(" in {r}", { r: p.room }) : "";
 // Mitten im Satz: "heute", "morgen" oder "am Mo, 21. Dez"
 const spoken = (d, today) => { const n = dayDiff(today, d); return n === 0 ? tr("heute") : n === 1 ? tr("morgen") : tr("am {d}", { d: dayName(d) }); };
@@ -92,6 +94,13 @@ function answer(q, view) {
     const open = extra.homework.filter(h => !h.done && h.due >= today);
     if (!open.length) return tr("Du hast keine offenen Hausaufgaben.");
     return open.slice(0, 3).map(h => tr("{n} bis {d}: {x}", { n: subject({ subj: h.subj }).name, d: until(h.due, today), x: clip(h.text, 120).replace(/[.!]$/, "") })).join(". ") + ".";
+  }
+  if (q === "raum") {
+    // Kurz nach dem Klingeln ist man noch auf dem Weg zur laufenden Stunde, danach zählt die nächste
+    const now = view.next, p = now && view.running && mins(t) - mins(now.s) >= 10 ? active(view.open).find(x => x.s >= now.e) : now;
+    if (!p) return now ? tr("Danach hast du Schluss.") : tr("Es ist kein Unterricht eingetragen.");
+    const x = { n: subject(p).name, d: spoken(view.day, today), t: hm(p.s), r: p.room };
+    return p.room ? tr("Raum {r}: {n} {d} um {t}.", x) : tr("Für {n} {d} um {t} ist kein Raum eingetragen.", x);
   }
   // naechste und alles Unbekannte
   const p = view.next;

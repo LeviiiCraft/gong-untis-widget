@@ -14,7 +14,7 @@ Fertige Kurzbefehle zum Herunterladen sind iCloud-Links. Die kann nur ein iPhone
 
 ## 1. „Frag Gong“: ein Kurzbefehl für alle Fragen
 
-So funktioniert er: „Hey Siri, Frag Gong“. Siri fragt „Was willst du wissen?“, du stellst eine der Fragen unten, zum Beispiel „Wann ist heute Schule aus?“, und Siri liest die Antwort vor. Er ist für alle, die nicht sieben Kurzbefehle wollen.
+So funktioniert er: „Hey Siri, Frag Gong“. Siri fragt „Was willst du wissen?“, du stellst eine der Fragen unten, zum Beispiel „Wann ist heute Schule aus?“, und Siri liest die Antwort vor. Er ist für alle, die nicht acht Kurzbefehle wollen.
 
 1. Öffne die App **Kurzbefehle**, Tab **Kurzbefehle**, oben rechts **+**.
 2. Tippe auf **Aktion hinzufügen**, such `Nach Eingabe fragen` und tippe darauf.
@@ -53,6 +53,7 @@ Jede Frage ist ein eigener, sehr kurzer Kurzbefehl mit nur zwei Aktionen. Damit 
 | Name (= Frage an Siri) | Parameter | Siri antwortet zum Beispiel |
 | --- | --- | --- |
 | `Was ist meine nächste Stunde` | `naechste` | Gerade hast du Englisch in 204 bis 11:20. Danach Musik um 14:00 in M1. |
+| `In welchen Raum muss ich` | `raum` | Raum M1: Musik heute um 14:00. |
 | `Was ist mein Stundenplan heute` | `heute` | Heute von 08:00 bis 15:30: Chemie, Englisch, Musik. Es entfällt Deutsch. |
 | `Was ist mein Stundenplan morgen` | `morgen` | Morgen von 08:00 bis 13:05: Geographie, Mathe, Ethik. |
 | `Wann ist heute Schule aus` | `schluss` | Noch 5 Std. 25 Min., dann hast du um 15:30 Schluss. |
@@ -72,11 +73,12 @@ Für jeden Kurzbefehl:
 2. Im Teilen-Menü **iCloud-Link kopieren** wählen. Steht dort nur „Datei“, tippe oben auf **Optionen** und stell auf **iCloud-Link**.
 3. Den Link (`https://www.icloud.com/shortcuts/…`) mit dem Namen dazu in eine Notiz einfügen.
 
-Am Ende hast du bis zu acht Links:
+Am Ende hast du bis zu neun Links:
 
 ```
 Frag Gong:                        https://www.icloud.com/shortcuts/…
 Was ist meine nächste Stunde:     https://www.icloud.com/shortcuts/…
+In welchen Raum muss ich:         …
 Was ist mein Stundenplan heute:   …
 Was ist mein Stundenplan morgen:  …
 Wann ist heute Schule aus:        …

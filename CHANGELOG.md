@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.6.1
+
+- Neue Frage für Siri: „In welchen Raum muss ich?“ Gong sagt dir den Raum deiner nächsten Stunde.
+
 ## 1.6.0
 
 - Neu: Gong zeigt jetzt auch deinen Plan aus Sdui. Such einfach deine Schule.

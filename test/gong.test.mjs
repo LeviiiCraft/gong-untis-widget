@@ -306,8 +306,8 @@ test("frei gesprochene Fragen für „Frag Gong“", async () => {
 });
 
 test("alle fertigen Kurzbefehle sind als gültige iCloud-Links eingetragen", async () => {
-  const r = await (await demo()).run({ extra: `const a = appState(); return [a.ask, a.questions.map(q => q.link), Object.keys(SHORTCUT_LINKS).length];` });
-  assert.deepEqual(r, [true, [true, true, true, true, true, true, true], 8]);
+  const r = await (await demo()).run({ extra: `const a = appState(); return [a.ask, a.questions.filter(q => !q.link).map(q => q.code), Object.keys(SHORTCUT_LINKS).length];` });
+  assert.deepEqual(r, [true, ["raum"], 8], "der Kurzbefehl für den Raum muss noch angelegt werden");
 });
 
 test("Siri: ausgeschrieben, ohne Ausfälle, und an freien Tagen mit Ausblick", async () => {
@@ -880,4 +880,18 @@ test("Wochen-Widget bleibt am letzten Schultag bei dieser Woche und nennt danach
   assert.deepEqual(await at("2026-12-26T12:00"), [20270104, "Ab 4. Jan"]);
   assert.deepEqual(await at("2027-01-07T07:00"), [20270104, "KW 1"]);
   assert.deepEqual(await at("2026-12-18T16:00"), [20261221, "Ab 21. Dez"], "am normalen Wochenende wie bisher die nächste Woche");
+});
+
+test("Siri: In welchen Raum muss ich", async () => {
+  const lessons = [sl("2026-12-17", "08:00", "08:45", "M", "Mathematik", { bookables: [{ name: "204" }] }), sl("2026-12-17", "08:45", "09:30", "MU", "Musik", { bookables: [{ name: "M1" }] }), sl("2026-12-18", "08:00", "08:45", "D", "Deutsch", { bookables: [] })];
+  const d = device({ now: "2026-12-17T07:30", server: sduiServer({ lessons }) });
+  await d.run({ extra: sduiLoginCode() });
+  await d.run({ extra: "await ACTIONS.finish();" });
+  const at = now => { d.clock.now = now; return d.run({ extra: 'return siriAnswer("raum", buildView(new Date()));' }); };
+  assert.equal(await at("2026-12-17T07:30"), "Raum 204: Mathe heute um 08:00.");
+  assert.equal(await at("2026-12-17T08:30"), "Raum M1: Musik heute um 08:45.");
+  assert.equal(await at("2026-12-17T08:47"), "Raum M1: Musik heute um 08:45.", "kurz nach dem Klingeln noch auf dem Weg");
+  assert.equal(await at("2026-12-17T09:10"), "Danach hast du Schluss.");
+  assert.equal(await at("2026-12-17T10:00"), "Für Deutsch morgen um 08:00 ist kein Raum eingetragen.");
+  assert.deepEqual(await d.run({ extra: 'return ["Welcher Saal ist als nächstes", "Wo hab ich jetzt", "Wohin muss ich", "which room is next", "Wo fällt was aus"].map(understand);' }), ["raum", "raum", "raum", "raum", "ausfall"]);
 });
