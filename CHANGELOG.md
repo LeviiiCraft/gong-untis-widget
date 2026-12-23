@@ -1,5 +1,10 @@
 # Änderungen
 
+## 1.10.0
+
+- Neu: Der Parameter geht jetzt auch auf dem Sperrbildschirm, mit allen sechs Ansichten.
+- Der Parameter versteht jetzt auch die englischen Namen aller Designs, etwa week ocean.
+
 ## 1.9.8
 
 - In der Beta steht jetzt „Beta“ hinter der Version, und neue Betas kommen bei allen Testern in der App an.

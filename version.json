@@ -1,6 +1,7 @@
 {
-  "version": "1.9.8",
+  "version": "1.10.0",
   "notes": [
-    "In der Beta steht jetzt „Beta“ hinter der Version, und neue Betas kommen bei allen Testern in der App an."
+    "Neu: Der Parameter geht jetzt auch auf dem Sperrbildschirm, mit allen sechs Ansichten.",
+    "Der Parameter versteht jetzt auch die englischen Namen aller Designs, etwa week ocean."
   ]
 }
