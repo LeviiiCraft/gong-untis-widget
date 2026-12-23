@@ -1,6 +1,7 @@
 {
-  "version": "1.7.2",
+  "version": "1.8.0",
   "notes": [
+    "Neu: Gong zeigt jetzt auch deinen Plan aus dem Schulportal Hessen (Lanis). Such einfach deine Schule.",
     "Beginnt deine Schulwoche am Sonntag, zeigt Gong jetzt Sonntag bis Donnerstag."
   ]
 }
