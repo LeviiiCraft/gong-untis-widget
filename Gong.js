@@ -453,12 +453,13 @@ async function keyLogin(user, key) {
   }
   const c = (response.cookies || []).find(x => x.name === "JSESSIONID");
   if (!c) throw new Error(tr("WebUntis hat keine Sitzung geöffnet"));
-  return { sid: c.value, ...(S.person || await whoAmI(c.value)) };
+  return { sid: c.value, user, ...(S.person || await whoAmI(c.value)) };
 }
 async function login(user, pass) {
   if (S.school.auth === "key") return await keyLogin(user, pass);
   const j = await rpc("authenticate", { user, password: pass, client: "Gong" });
   let sid = j.result && j.result.sessionId, person = sid ? { id: j.result.personId, type: j.result.personType } : null;
+  const klasse = (sid && j.result.klasseId) || 0;
   if (!sid) {
     if (j.error && j.error.code === -8504) throw new Error("LOGIN");
     if (j.error && j.error.code === -8500) throw new Error("SCHULE");
@@ -469,8 +470,22 @@ async function login(user, pass) {
     if (json.state !== "SUCCESS" || !c) throw new Error("LOGIN");
     sid = c.value;
   }
-  if (!person || ![2, 5].includes(person.type) || !(person.id > 0)) person = S.person || await whoAmI(sid);
-  return { sid, ...person };
+  // Hat schon einmal nur der Klassenplan funktioniert, gleich wieder den nehmen
+  if (S.person && S.person.type === 1 && !(person && person.type === 2)) person = S.person;
+  if (!person || ![1, 2, 5].includes(person.type) || !(person.id > 0)) person = S.person || await whoAmI(sid).catch(async e => {
+    const found = await findClass(sid, user, klasse);
+    if (!found) throw e;
+    return found;
+  });
+  return { sid, user, klasse, ...person };
+}
+// Gemeinsamer Login einer ganzen Klasse: Er hat keinen eigenen Plan, also gilt der Plan der Klasse.
+// Nennt Untis sie nicht, heißt das Konto meist wie die Klasse
+async function findClass(sid, user, klasse) {
+  if (klasse > 0) return { id: klasse, type: 1 };
+  const list = (await rpc("getKlassen", {}, sid)).result || [], flat = s => String(s || "").toLowerCase().replace(/[\s_-]+/g, "");
+  const hit = list.find(k => flat(k.name) === flat(user)) || list.find(k => flat(k.longName) === flat(user)) || (list.length === 1 ? list[0] : null);
+  return hit && hit.id > 0 ? { id: hit.id, type: 1 } : null;
 }
 // Für Eltern und Schulen ohne JSON-RPC: eigene oder erste Kinder-ID aus den App-Daten lesen
 // Manche Schnittstellen wollen zusätzlich einen Token, den es für die laufende Sitzung gibt
@@ -492,7 +507,11 @@ async function fetchWeek(session, mon) {
   if (session.sm) return await smWeek(session, mon);
   const j = await get(`${base()}/api/public/timetable/weekly/data?elementType=${session.type}&elementId=${session.id}&date=${iso(mon)}&formatId=1`, { Cookie: cookie(session.sid) });
   const data = j && j.data && j.data.result && j.data.result.data;
-  if (!data || !data.elementPeriods) throw new Error(tr("Untis hat keinen Stundenplan geschickt"));
+  if (!data || !data.elementPeriods) {
+    // Den Grund von Untis mit anzeigen, sonst lässt sich von außen nicht helfen
+    const why = j && j.data && j.data.error && j.data.error.data && j.data.error.data.messageKey;
+    throw Object.assign(new Error(tr("Untis hat keinen Stundenplan geschickt") + (why ? ` (${clip(String(why), 60)})` : "")), { noPlan: true });
+  }
   return parseWeek(data, session.id);
 }
 
@@ -525,9 +544,22 @@ function parseWeek(data, id) {
 async function update(today, all, ready, quick = null) {
   const cur = monday(today), stamp = Date.now();
   const session = S.demo ? null : ready || await (isSM() ? smOpen() : login(Keychain.get(KEY_USER), Keychain.get(KEY_PASS)));
-  if (session) S.person = { id: session.id, type: session.type };
   const load = async mon => { store.weeks[mon] = { t: stamp, p: S.demo ? parseWeek(demoWeek(mon, cur), 1) : await fetchWeek(session, mon) }; };
-  await Promise.all([load(cur), load(addDays(cur, 7))]);
+  // Manche Schulen geben nur eine der beiden Wochen frei, dann reicht die
+  const both = async () => {
+    const failed = (await Promise.allSettled([load(cur), load(addDays(cur, 7))])).filter(r => r.status === "rejected").map(r => r.reason);
+    const hard = failed.find(e => !e.noPlan) || (failed.length === 2 && failed[0]);
+    if (hard) throw hard;
+  };
+  try { await both(); } catch (e) {
+    // Ein eigener Plan, der schon einmal ging, wird nie durch den der Klasse ersetzt
+    if (!e.noPlan || session.type === 2 || (S.person && S.person.type !== 1)) throw e;
+    const found = await findClass(session.sid, session.user, session.klasse).catch(() => null);
+    if (!found || (session.type === 1 && session.id === found.id)) throw e;
+    Object.assign(session, found);
+    await both();
+  }
+  if (session) S.person = { id: session.id, type: session.type };
 
   const todo = [];
   if (!quick) for (const n of [2, 3, 4, 5, 6, 7, 8, -1, -2, -3, -4, -5, -6]) {

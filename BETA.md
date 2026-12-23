@@ -27,6 +27,8 @@ Hast du Gong schon, wird es durch die Beta ersetzt. Deine Einstellungen bleiben.
 
 **WebUntis mit Microsoft, IServ oder Zwei-Faktor:** Such deine Schule, tippe auf **Microsoft, IServ oder Zwei-Faktor?** und folge den drei Schritten auf dem Bildschirm.
 
+**WebUntis mit einem gemeinsamen Login für die ganze Klasse:** Melde dich ganz normal an. Gong zeigt dann den Plan der Klasse, auch mit Kursen, die du nicht hast. Kommt eine Fehlermeldung, schick uns den Text in den Klammern mit.
+
 ## Bitte prüfen
 
 1. Klappt die Anmeldung? Wenn nicht: Welche Meldung kommt?
