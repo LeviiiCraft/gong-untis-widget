@@ -478,6 +478,17 @@ test("Schulmanager: Zwei-Faktor fragt einmal nach dem Code und merkt sich das Ge
   assert.deepEqual(Object.keys(d.keys), []);
 });
 
+test("Schulsuche bei Schulmanager fragt ohne Bindestriche", async () => {
+  const asked = [];
+  const d = device({ now: THURSDAY, server: r => {
+    if (r.url.includes("schoolquery2")) return { result: { schools: [] } };
+    asked.push(JSON.parse(r.body).requests[0].parameters.query);
+    return { results: [{ status: 200, data: [] }] };
+  } });
+  await d.run({ extra: `return await searchSchools("Goethe-Gymnasium  Bad-Tölz");` });
+  assert.deepEqual(asked, ["Goethe Gymnasium Bad Tölz"]);
+});
+
 test("Schulsuche findet beide Portale, auch wenn eins ausfällt", async () => {
   const sm = smServer();
   let untis = { result: { schools: [{ server: "x.webuntis.com", loginName: "x", displayName: "X", address: "Ulm" }] } };
