@@ -464,3 +464,12 @@ test("Unbekanntes Fehlerformat von Untis steht in der Meldung", async () => {
   const d = device({ now: THURSDAY, server: r => r.url.includes("weekly/") ? { errorCode: "FORBIDDEN" } : r.url.includes("jsonrpc.do") ? (JSON.parse(r.body).method === "authenticate" ? { result: { sessionId: "s", personType: 5, personId: 3 } } : { error: { code: -8509 } }) : null });
   assert.match((await d.run({ extra: classLogin })).error, /\(FORBIDDEN, 5\) Eine Klasse zu diesem Konto/);
 });
+
+test("Klassenkonto, das an einer älteren Version gescheitert ist, bekommt den Klassenplan", async () => {
+  const d = device({ now: THURSDAY, server: classServer({ auth: { personType: 5, personId: 3, klasseId: 77 }, allow: type => type === 1 }), keys: { "gong-user": "BFS 26.1", "gong-pass": "x" },
+    files: { "docs/gong-settings.json": JSON.stringify({ ready: true, school: CLASS_SCHOOL, person: { id: 3, type: 5 } }) } });
+  assert.deepEqual(await d.run({ extra: `await update(20261217, true); return S.person;` }), { id: 77, type: 1 });
+  const again = device({ now: THURSDAY, server: classServer({ auth: { personType: 5, personId: 3, klasseId: 77 }, allow: type => type === 1 }), keys: { "gong-user": "BFS 26.1", "gong-pass": "x" },
+    files: { "docs/gong-settings.json": JSON.stringify({ ready: true, school: CLASS_SCHOOL, person: { id: 3, type: 5 } }) } });
+  assert.deepEqual((await again.run({ extra: classLogin })).person, { id: 77, type: 1 });
+});

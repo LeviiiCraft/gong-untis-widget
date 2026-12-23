@@ -161,8 +161,9 @@ async function update(today, all, ready, quick = null) {
     if (hard) throw hard;
   };
   try { await both(); } catch (e) {
-    // Ein eigener Plan, der schon einmal ging, wird nie durch den der Klasse ersetzt
-    if (!e.noPlan || session.type === 2 || (S.person && S.person.type !== 1)) throw e;
+    // Ein eigener Plan, der schon einmal ging, wird nie durch den der Klasse ersetzt. S.person allein beweist das nicht,
+    // denn bis 1.4.1 stand es schon vor dem ersten geladenen Plan fest
+    if (!e.noPlan || session.type === 2 || (store.ok && S.person && S.person.type !== 1)) throw e;
     const found = await findClass(session.sid, session.user, session.klasse, e);
     if (session.type === 1 && session.id === found.id) throw e;
     Object.assign(session, found);
