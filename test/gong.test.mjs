@@ -56,7 +56,7 @@ test("nach falschem Passwort gibt es keinen weiteren Versuch", async () => {
   const server = r => r.url.includes("jsonrpc") ? { error: { code: -8504 } } : null;
   const d = device({ now: THURSDAY, server, keys: { "gong-user": "a", "gong-pass": "b" }, files: { "docs/gong-settings.json": JSON.stringify({ ready: true, school: { server: "abc.webuntis.com", login: "abc", name: "ABC" } }) } });
   for (let i = 0; i < 3; i++) await d.run({ widget: "small" });
-  assert.equal(d.log.requests.length, 1);
+  assert.equal(d.log.requests.filter(r => !r.url.startsWith("https://raw.githubusercontent.com/")).length, 1);
 });
 
 test("Mitteilung nur bei neuen Änderungen", async () => {
@@ -474,7 +474,7 @@ test("Schulmanager: anmelden, Widget zeigt den Plan, Sitzung wird weiterbenutzt 
   await d.run({ widget: "small" });
   assert.equal(logins(), 2, "abgelaufene Sitzung meldet sich genau einmal neu an");
   assert.equal(JSON.parse(d.files["docs/gong-cache.json"]).ok, new Date("2026-12-17T10:30").getTime());
-  assert.ok(d.log.requests.every(r => r.url.startsWith("https://login.schulmanager-online.de/")), "nichts geht an Untis");
+  assert.ok(d.log.requests.every(r => /^https:\/\/raw\.githubusercontent\.com\/LeviiiCraft\/gong-untis-widget\/\w+\/version\.json$/.test(r.url) || r.url.startsWith("https://login.schulmanager-online.de/")), "nichts geht an Untis");
 });
 
 test("Schulmanager: falsches Passwort sperrt weitere Versuche", async () => {
@@ -823,7 +823,7 @@ test("Sdui: anmelden, wenige Abfragen, Widget nutzt die Sitzung und erneuert sie
   await d.run({ widget: "small" });
   assert.equal(logins(), 3, "abgelaufener Token wird vorher erneuert");
   assert.equal(JSON.parse(d.files["docs/gong-cache.json"]).ok, new Date("2026-12-17T12:30").getTime());
-  assert.ok(d.log.requests.every(r => r.url.startsWith("https://api.sdui.app/")), "nichts geht an andere Portale");
+  assert.ok(d.log.requests.every(r => /^https:\/\/raw\.githubusercontent\.com\/LeviiiCraft\/gong-untis-widget\/\w+\/version\.json$/.test(r.url) || r.url.startsWith("https://api.sdui.app/")), "nichts geht an andere Portale");
 });
 
 test("Sdui: mehrere Kinder, abgelehnte Anmeldung, fremder Server", async () => {
@@ -1412,4 +1412,32 @@ test("Updates: Solange die normale Version älter ist, bekommen alle Tester neue
   assert.deepEqual([...await look()].slice(2), ["9.4.0main", "9.4.0"]);
   main = "1.0.0"; beta = null;
   assert.equal((await look())[2], null);
+});
+
+test("Updates: Eine neue Version meldet sich genau einmal, auch aus dem Widget", async () => {
+  const version = "99.0.0", make = async (more = "", up = true) => {
+    const o = { up }, d = await demo(THURSDAY, { server: r => r.url.endsWith("version.json") ? (o.up ? { version, notes: ["Neues A", "Neues B"] } : null) : null });
+    await d.run({ extra: `S.demo = false; S.ready = true; S.school = { server: "abc.webuntis.com", login: "abc", name: "A" }; Keychain.set(KEY_USER, "a"); Keychain.set(KEY_PASS, "b"); store.ok = Date.now(); store.latestAt = 0; ${more}; saveSettings(); saveCache();` });
+    d.log.notes.length = 0;
+    return Object.assign(d, { o, told: () => d.log.notes.filter(n => /99\.0\.0/.test(n.title)), asked: () => d.log.requests.filter(r => r.url.endsWith("version.json")).length });
+  };
+  const d = await make();
+  assert.ok((await d.run({ widget: "medium" })).texts.length);
+  assert.equal(d.told().length, 1);
+  assert.equal(d.told()[0].body, "Neues A\nNeues B");
+  assert.match(d.told()[0].url, /tab=update$/);
+  await d.run({ widget: "medium" });
+  await d.run({ extra: "store.latestAt = 0; store.latestTry = 0; await notifyUpdate();" });
+  assert.equal(d.told().length, 1, "nur einmal pro Version");
+  assert.match(await d.run({ extra: "return notificationHTML(0, 'update', false);" }), /99\.0\.0[\s\S]*Neues A[\s\S]*Neues B/);
+  // Abgeschaltet, Beispieldaten oder in der App schon gesehen
+  for (const more of ["S.push.updates = false", "S.updates = false", "S.demo = true"]) { const x = await make(more); await x.run({ widget: "medium" }); assert.equal(x.told().length, 0, more); }
+  const seen = await make();
+  await seen.run({ extra: "await ACTIONS.checkUpdate({ force: true });" });
+  await seen.run({ widget: "medium" });
+  assert.equal(seen.told().length, 0);
+  // Ohne Netz: Das Widget kommt trotzdem, und es fragt nicht jedes Mal neu
+  const off = await make("", false), before = off.asked();
+  for (let i = 0; i < 3; i++) assert.ok((await off.run({ widget: "medium" })).texts.length);
+  assert.equal(off.asked() - before, 1, "höchstens ein Versuch pro Stunde");
 });

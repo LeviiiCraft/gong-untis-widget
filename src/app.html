@@ -240,7 +240,8 @@ function pushHTML(full){
   ${full?`<h2>${t("Aus {p}",{p:SM()&&!A.guest?A.portal:"Untis"})}</h2><div class="group">${toggle("homework",t("Neue Hausaufgaben"),"",p.homework)}${SM()?"":toggle("news",t("Nachrichten der Schule"),t("Die Nachrichten des Tages aus WebUntis"),p.news)+toggle("inbox",t("Posteingang"),t("Neue Nachrichten an dich"),p.inbox)}</div>
   <h2>${t("Ruhezeit")}</h2><div class="group">${toggle("quiet",t("Nachts nicht stören"),t("Mitteilungen kommen dann erst am Ende der Ruhezeit"),p.quiet)}${p.quiet?stepper("quietFrom",t("Von"),clock(p.quietFrom))+stepper("quietTo",t("Bis"),clock(p.quietTo)):""}</div>
   <h2>${t("Ton")}</h2><div class="chips" role="group" aria-label="${t("Ton")}">${Object.entries(A.names.sounds).map(([k,n])=>`<button data-snd="${k}" aria-pressed="${k===p.sound}">${esc(n)}</button>`).join("")}</div>
-  <h2>${t("Aussehen")}</h2><div class="group">${toggle("rich",t("Gong-Ansicht beim Gedrückthalten"),t("Zeigt Logo und Tagesplan direkt in der Mitteilung"),p.rich)}</div>`:""}`;
+  <h2>${t("Aussehen")}</h2><div class="group">${toggle("rich",t("Gong-Ansicht beim Gedrückthalten"),t("Zeigt Logo und Tagesplan direkt in der Mitteilung"),p.rich)}</div>
+  <h2>Gong</h2><div class="group">${toggle("updates",t("Neue Version von Gong"),t("Eine Mitteilung pro Update, mit allem, was neu ist"),p.updates)}</div>`:""}`;
 }
 function bindPush(after){
   const save=async x=>{A=await call("savePush",{...A.push,...x});after()};
@@ -462,8 +463,9 @@ addEventListener("pointerdown",()=>{const m=JSON.stringify({t:"touched"});if(wai
 (async()=>{A=START||await call("state");paint();
   if(!A.ready)return go("welcome");
   // Aus einer Mitteilung geöffnet: gleich zum passenden Tag oder Bereich
-  const o=A.open;if(o&&o.tab){tab="school";seg=o.tab==="homework"?"homework":"news"}else if(o&&o.day){tab="plan";day=o.day}
+  const o=A.open;if(o&&o.tab&&o.tab!=="update"){tab="school";seg=o.tab==="homework"?"homework":"news"}else if(o&&o.day){tab="plan";day=o.day}
   home();
+  if(o&&o.tab==="update")updateSheet();
   if(A.blocked){pick.school=A.school;pick.user=A.user;step="login";return login(t("{p} hat die Anmeldung abgelehnt. Hast du dein Passwort geändert? Dann melde dich neu an.",{p:A.portal}))}
   await new Promise(r=>setTimeout(r,1500));
   const r=await call("refresh");if(!r.error){A=r;if(!step&&!$(".veil")&&["plan","school"].includes(tab))home()}else toast(r.error);

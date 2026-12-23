@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.10.2
+
+- Neu: Gibt es ein Update, schickt dir Gong eine Mitteilung. Abschalten kannst du sie unter Mitteilungen.
+
 ## 1.10.1
 
 - Nur in der Beta: EduPage zeigt jetzt auch die Tage, an denen bisher fälschlich „Kein Unterricht“ stand.

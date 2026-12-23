@@ -25,13 +25,15 @@ if (config.runsInWidget) {
   const family = config.widgetFamily || "medium";
   if (Date.now() - store.ok > FRESH) await refresh(false);
   Script.setWidget(createWidget(buildView(new Date()), family, chosen(family, args.widgetParameter)));
+  // Erst wenn das Widget fertig ist, damit es nie auf GitHub wartet
+  await notifyUpdate();
 } else if (config.runsInNotification) {
   await notificationView();
 } else if (question || config.runsWithSiri) {
   // Kurzbefehle: "check" prüft nur und meldet Änderungen, alles andere ist eine Frage an Gong.
   // Siri gibt Scripts nur wenige Sekunden. Dauert es länger, holt iOS Scriptable nach vorn.
   // Deshalb lädt Gong für eine Frage nur das Nötigste und antwortet spätestens nach SIRI_WAIT mit dem letzten Stand.
-  if (question === "check") await refresh(false);
+  if (question === "check") { await refresh(false); await notifyUpdate(); }
   else if (Date.now() - store.ok > SIRI_FRESH) {
     const code = questionCode(question || "naechste");
     await Promise.race([refresh(false, { extras: code === "hausaufgaben" ? ["homework"] : [] }), new Promise(r => Timer.schedule(SIRI_WAIT, false, r))]);

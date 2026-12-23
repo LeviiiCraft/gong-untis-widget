@@ -93,6 +93,15 @@ async function notifyExtras(view) {
     await push(m.from ? tr("Nachricht von {n}", { n: m.from }) : tr("Neue Nachricht"), m.preview || m.subject, { subtitle: m.subject, tab: "inbox" });
 }
 
+// Eine neue Version von Gong meldet sich genau einmal. Hat man sie schon in der App gesehen, gar nicht
+async function notifyUpdate() {
+  if (!S.ready || S.demo || !S.push.updates || S.updates === false) return;
+  try { await checkUpdate(false); } catch (e) { return void saveCache(); }
+  const u = pendingUpdate();
+  if (!u || store.told === u.version) return;
+  if (await push(tr("Gong {v} ist da", { v: updateName(u) }), u.notes.join("\n") || tr("Tippe hier, um das Update zu installieren."), { id: "gong-update", tab: "update", action: tr("Ansehen") })) { store.told = u.version; saveCache(); }
+}
+
 // Geplante Erinnerungen: Vorabend, Morgenübersicht und Klausuren. Sie werden bei jedem Laden neu gesetzt.
 async function schedule(view) {
   const old = ["gong-abend", "gong-morgen", ...(store.planned || [])];
@@ -151,6 +160,10 @@ function notificationHTML(day, tab, dark) {
   } else if (tab === "news" || tab === "inbox") {
     title = tab === "news" ? tr("Nachrichten der Schule") : tr("Posteingang");
     body = (tab === "news" ? extra.news : extra.inbox).slice(0, 4).map(m => `<div class="m"><b>${e(m.subject || m.from)}</b><p>${e(m.text || m.preview)}</p></div>`).join("");
+  } else if (tab === "update" && pendingUpdate()) {
+    const u = pendingUpdate();
+    title = tr("Gong {v} ist da", { v: updateName(u) });
+    body = u.notes.map(n => `<div class="m"><b>${e(n)}</b></div>`).join("");
   } else {
     const d = day || buildView(new Date()).day || today;
     title = dayLabel(d, today);

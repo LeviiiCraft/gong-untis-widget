@@ -42,7 +42,7 @@ function appState(open = null) {
     views: Object.fromEntries(["small", "medium", "large"].map(f => [f, chosen(f, "")])),
     names: { views: names(VIEWS), themes: { ...names(THEMES), eigen: [tr("Eigenes"), ...S.look.colors] }, sounds: names(SOUNDS), langs: Object.fromEntries(Object.entries(LANGS).map(([k, v]) => [k, v[0]])) },
     palette: PALETTE, icons: ICONS, accents: ACCENTS,
-    update: store.latest && store.latestFrom === channel() && newer(store.latest.version, VERSION) ? store.latest : null, updates: S.updates !== false,
+    update: pendingUpdate(), updates: S.updates !== false,
     lang: S.lang || "auto", t: DICT, glass: GLASS_FROM, ios: Device.systemVersion ? Device.systemVersion() : "",
     questions: QUESTIONS.map(([code, q, name]) => ({ code, q: tr(q), name: tr(name), a: siriAnswer(code, view), link: !!shortcutLink(code) })), ask: !!shortcutLink("frag"),
     info: schoolInfo(today), open,
@@ -75,8 +75,13 @@ function newer(a, b) {
   for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
   return false;
 }
+const pendingUpdate = () => store.latest && store.latestFrom === channel() && newer(store.latest.version, VERSION) ? store.latest : null;
+const updateName = u => u.version + (u.from === "beta" ? " Beta" : "");
 async function checkUpdate(force) {
   if (!force && (S.updates === false || store.latestFrom === channel() && Date.now() - (store.latestAt || 0) < 12 * 36e5)) return;
+  // Klappt es gerade nicht, fragt nicht jedes Widget sofort wieder
+  if (!force && Date.now() - (store.latestTry || 0) < 36e5 && store.latestTry > (store.latestAt || 0)) return;
+  store.latestTry = Date.now();
   const from = channel();
   const load = async branch => {
     const r = new Request(rawURL("version.json", branch));
@@ -198,7 +203,7 @@ const ACTIONS = {
     S.push = {
       changes: !!p.changes, evening: !!p.evening, hour: Math.min(22, Math.max(15, Number(p.hour) || d.hour)),
       morning: !!p.morning, morningAt: clock(p.morningAt, d.morningAt), exams: [0, 1, 2, 3, 7].includes(Number(p.exams)) ? Number(p.exams) : d.exams,
-      homework: !!p.homework, news: !!p.news, inbox: !!p.inbox, rich: !!p.rich,
+      homework: !!p.homework, news: !!p.news, inbox: !!p.inbox, updates: !!p.updates, rich: !!p.rich,
       quiet: !!p.quiet, quietFrom: clock(p.quietFrom, d.quietFrom), quietTo: clock(p.quietTo, d.quietTo), sound: SOUNDS[p.sound] ? p.sound : d.sound,
     };
     saveSettings();
@@ -225,7 +230,7 @@ const ACTIONS = {
     return appState();
   },
   async checkUpdate({ force }) {
-    try { await checkUpdate(!!force); } catch (e) { if (force) return { ...appState(), error: explain(e) }; }
+    try { await checkUpdate(!!force); if (pendingUpdate()) { store.told = pendingUpdate().version; saveCache(); } } catch (e) { if (force) return { ...appState(), error: explain(e) }; }
     return appState();
   },
   async install() { return { installed: await installUpdate() }; },
