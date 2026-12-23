@@ -111,7 +111,7 @@ test("große Widgets füllen die Fläche", async () => {
 test("Updates: Beta und normale Version holen sie jeweils aus dem eigenen Branch", async () => {
   const d = device({ now: THURSDAY, server: r => r.url.endsWith("version.json") ? { version: "9.0.0", notes: [] } : r.url.endsWith("Gong.js") ? "kaputt" : null });
   const beta = await d.run({ extra: `await ACTIONS.checkUpdate({ force: true }); await installUpdate().catch(() => {}); return BETA;` });
-  const base = `https://raw.githubusercontent.com/LeviiiCraft/gong-untis-widget/${beta ? "beta-schulmanager" : "main"}/`;
+  const base = `https://raw.githubusercontent.com/LeviiiCraft/gong-untis-widget/${beta ? "beta" : "main"}/`;
   assert.deepEqual(d.log.requests.map(r => r.url), [base + "version.json", base + "Gong.js"]);
 });
 

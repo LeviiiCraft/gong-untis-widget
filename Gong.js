@@ -7,8 +7,8 @@
 // Copyright (C) 2026 LeviiiCraft. Alle Rechte vorbehalten. Private Nutzung erlaubt, Weitergabe nur mit Erlaubnis:
 // https://github.com/LeviiiCraft/gong-untis-widget/blob/main/LICENSE
 
-const VERSION = "1.9.2";
-// Zeigt, was noch niemand mit echtem Konto bestätigt hat. Nur im Branch beta-schulmanager an
+const VERSION = "1.9.3";
+// Zeigt, was noch niemand mit echtem Konto bestätigt hat. Nur im Branch beta an
 const BETA = false;
 const REPO = "LeviiiCraft/gong-untis-widget";
 
@@ -3112,7 +3112,7 @@ function schoolInfo(today) {
 // ---------- Updates ----------
 // Fragt höchstens zweimal am Tag bei GitHub, ob es eine neue Version gibt. Installiert wird nur auf Knopfdruck
 // Die Beta holt ihre Updates aus ihrem eigenen Branch, sonst würde sie beim Update zur normalen Version
-const RAW = `https://raw.githubusercontent.com/${REPO}/${BETA ? "beta-schulmanager" : "main"}/`;
+const RAW = `https://raw.githubusercontent.com/${REPO}/${BETA ? "beta" : "main"}/`;
 function newer(a, b) {
   const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number);
   for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);

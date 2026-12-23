@@ -10,7 +10,7 @@ Danke fürs Testen! Neu sind **IServ** als eigenes Portal und die Anmeldung bei 
 
 ```js
 // Gong-Beta installieren: in Scriptable einfügen und einmal starten
-const url = "https://raw.githubusercontent.com/LeviiiCraft/gong-untis-widget/beta-schulmanager/Gong.js";
+const url = "https://raw.githubusercontent.com/LeviiiCraft/gong-untis-widget/beta/Gong.js";
 const code = await new Request(url).loadString();
 if (!code.startsWith("// Variables used by Scriptable.") || !code.includes("Script.complete()")) throw new Error("Download unvollständig, bitte noch mal starten.");
 const fm = module.filename.includes("/Mobile Documents/") ? FileManager.iCloud() : FileManager.local();
@@ -19,7 +19,7 @@ fm.writeString(gong, code);
 Safari.open("scriptable:///run/Gong");
 ```
 
-Hast du Gong schon, wird es durch die Beta ersetzt. Deine Einstellungen bleiben. Ab Version 1.9.2 bietet dir Gong neue Betas selbst als Update an. Hast du eine ältere Beta, installiere sie einmal mit dem Code oben neu und nicht über das Update in der App, sonst landest du in der normalen Version.
+Hast du Gong schon, wird es durch die Beta ersetzt. Deine Einstellungen bleiben. Ab Version 1.9.3 bietet dir Gong neue Betas selbst als Update an. Hast du eine ältere Beta, installiere sie einmal mit dem Code oben neu und nicht über das Update in der App, sonst landest du in der normalen Version.
 
 Willst du zurück zum normalen Gong, installiere es neu von [gong-widget.github.io](https://gong-widget.github.io). Deine Einstellungen bleiben auch dann.
 
