@@ -651,3 +651,18 @@ test("Klassenkonto ohne erkennbare Klasse: Gong fragt nach der Klasse", async ()
   await d.run({ extra: `await update(20261217, false); return 1;` });
   assert.ok(d.log.requests.filter(q => q.url.includes("weekly/data")).every(q => q.url.includes("elementType=1&elementId=77")));
 });
+
+test("Klassenkonto, das an einer älteren Version gescheitert ist, bekommt den Klassenplan", async () => {
+  const d = device({ now: THURSDAY, server: classServer({ auth: { personType: 5, personId: 3, klasseId: 77 }, allow: type => type === 1 }), keys: { "gong-user": "BFS 26.1", "gong-pass": "x" },
+    files: { "docs/gong-settings.json": JSON.stringify({ ready: true, school: CLASS_SCHOOL, person: { id: 3, type: 5 } }) } });
+  assert.deepEqual(await d.run({ extra: `await update(20261217, true); return S.person;` }), { id: 77, type: 1 });
+  const again = device({ now: THURSDAY, server: classServer({ auth: { personType: 5, personId: 3, klasseId: 77 }, allow: type => type === 1 }), keys: { "gong-user": "BFS 26.1", "gong-pass": "x" },
+    files: { "docs/gong-settings.json": JSON.stringify({ ready: true, school: CLASS_SCHOOL, person: { id: 3, type: 5 } }) } });
+  assert.deepEqual((await again.run({ extra: classLogin })).person, { id: 77, type: 1 });
+});
+
+test("Beim Aktualisieren sagt Gong, wo man die Klasse auswählt", async () => {
+  const d = device({ now: THURSDAY, server: classServer({ auth: { personType: 5, personId: 3 }, klassen: [{ id: 1, name: "9a" }, { id: 2, name: "9b" }], allow: type => type === 1 }), keys: { "gong-user": "x", "gong-pass": "x" },
+    files: { "docs/gong-settings.json": JSON.stringify({ ready: true, school: CLASS_SCHOOL }) } });
+  assert.match((await d.run({ extra: `return await ACTIONS.refresh();` })).error, /ERR_TTVIEW_NOTALLOWED, 5.*Mehr → Ändern/);
+});

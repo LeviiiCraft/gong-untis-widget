@@ -181,7 +181,7 @@ const EN = {
   "Code eingeben": "Enter code", "Code": "Code", "Dein Konto ist mit Zwei-Faktor geschützt. Der Code kommt per E-Mail oder aus deiner Authenticator-App.": "Your account is protected with two-factor. The code comes by email or from your authenticator app.",
   "Entweder ist nichts eingetragen, oder deine Schule zeigt Hausaufgaben in Schulmanager nicht an.": "Either nothing is entered, or your school doesn't show homework in Schulmanager.",
   // Untis
-  "Kein persönlicher Stundenplan gefunden": "No personal timetable found", "Welche Klasse?": "Which class?", "Dein Konto hat keinen eigenen Stundenplan. Gong zeigt dann den Plan deiner Klasse.": "Your account has no timetable of its own. Gong will show your class timetable instead.",
+  "Kein persönlicher Stundenplan gefunden": "No personal timetable found", "Melde dich unter Mehr → Ändern noch mal an, dann kannst du deine Klasse auswählen.": "Sign in again under More → Change to choose your class.", "Welche Klasse?": "Which class?", "Dein Konto hat keinen eigenen Stundenplan. Gong zeigt dann den Plan deiner Klasse.": "Your account has no timetable of its own. Gong will show your class timetable instead.",
   "Eine Klasse zu diesem Konto war auch nicht zu finden.": "No class matching this account was found either.", "Untis hat keinen Stundenplan geschickt": "Untis didn't send a timetable",
   "Buch S. 84, Aufgaben 3 bis 6": "Book p. 84, exercises 3 to 6", "Vokabeln Unit 4 lernen": "Learn vocabulary for unit 4", "Erörterung fertig schreiben": "Finish the essay",
   "Wandertag": "School trip", "Am Freitag ist Wandertag. Treffpunkt 8:00 am Haupteingang.": "School trip on Friday. Meet at 8:00 at the main entrance.",
@@ -585,8 +585,9 @@ async function update(today, all, ready, quick = null) {
     if (hard) throw hard;
   };
   try { await both(); } catch (e) {
-    // Ein eigener Plan, der schon einmal ging, wird nie durch den der Klasse ersetzt
-    if (!e.noPlan || session.type === 2 || (S.person && S.person.type !== 1)) throw e;
+    // Ein eigener Plan, der schon einmal ging, wird nie durch den der Klasse ersetzt. S.person allein beweist das nicht,
+    // denn bis 1.4.1 stand es schon vor dem ersten geladenen Plan fest
+    if (!e.noPlan || session.type === 2 || (store.ok && S.person && S.person.type !== 1)) throw e;
     const found = await findClass(session.sid, session.user, session.klasse, e);
     if (session.type === 1 && session.id === found.id) throw e;
     Object.assign(session, found);
@@ -2358,7 +2359,8 @@ async function refresh(all, quick = null) {
     console.warn(String(e));
     // Nach einem falschen Passwort nicht weiter probieren, sonst sperrt das Portal das Konto oder schickt immer neue Codes
     if (["LOGIN", "CODE", "WAHL"].includes(e.message)) { S.blocked = true; saveSettings(); }
-    return e.message || String(e);
+    const hint = (e.classes || []).length ? " " + tr("Melde dich unter Mehr → Ändern noch mal an, dann kannst du deine Klasse auswählen.") : "";
+    return (e.message || String(e)) + hint;
   }
 }
 
