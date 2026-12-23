@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.7.0
+
+- Nur in der Beta: Schulportal Hessen als neues Portal, zum Testen.
+
 ## 1.6.1
 
 - Neue Frage für Siri: „In welchen Raum muss ich?“ Gong sagt dir den Raum deiner nächsten Stunde.
