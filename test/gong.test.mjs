@@ -261,14 +261,15 @@ test("jeder Text hat eine englische Übersetzung", async () => {
   assert.deepEqual(missing, []);
 });
 
-test("Installer lädt Gong.js, räumt auf und steht so im README", async () => {
+test("Installer lädt Gong.js, lässt das offene Script in Ruhe und steht so im README", async () => {
   const { readFileSync } = await import("node:fs");
   const gong = readFileSync(new URL("../Gong.js", import.meta.url), "utf8"), installer = readFileSync(new URL("../install.js", import.meta.url), "utf8");
   let answer = gong;
   const d = device({ now: THURSDAY, server: r => r.url.endsWith("/main/Gong.js") ? answer : null, files: { "scripts/Neues Script.js": installer } });
   await d.run({ file: "install.js", filename: "scripts/Neues Script.js" });
   assert.equal(d.files["scripts/Gong.js"], gong);
-  assert.ok(!("scripts/Neues Script.js" in d.files));
+  // Löscht sich das offene Script selbst, meldet Scriptable "Could not create"
+  assert.equal(d.files["scripts/Neues Script.js"], installer);
   assert.deepEqual(d.log.opened, ["scriptable:///run/Gong"]);
   answer = "<html>404</html>";
   const e = device({ now: THURSDAY, server: () => answer });
