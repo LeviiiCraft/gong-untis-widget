@@ -9,6 +9,7 @@
 ## 1.4.2
 
 - Gemeinsame Logins einer ganzen Klasse gehen jetzt: Hat das Konto keinen eigenen Stundenplan, zeigt Gong den Plan der Klasse.
+- Sperrt eine Schule die Wochenansicht, holt Gong den Plan auf einem zweiten Weg. Klappt auch der nicht, steht der Grund in der Meldung.
 - Widgets auf transparentem oder getöntem Home-Bildschirm: Das Design **Glas** bleibt jetzt überall lesbar.
 - Gibt deine Schule nur eine Woche frei, klappt die Anmeldung trotzdem.
 

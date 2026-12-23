@@ -112,11 +112,11 @@ const ACTIONS = {
     if (link) { school = { ...school, server: link.server, login: link.login }; user = link.user; pass = link.key; }
     if (school.type === "sm" ? school.server !== SM_HOST : !/^[a-z0-9-]+\.webuntis\.com$/i.test(school.server)) return { error: tr("Unbekannter Server.") };
     const old = { school: S.school, person: S.person, demo: S.demo }, before = S.school;
-    const other = !before || ["server", "login", "id", "userId", "child"].some(k => (before[k] || "") !== (school[k] || "")) || (Keychain.contains(KEY_USER) && Keychain.get(KEY_USER) !== user);
+    const other = !before || ["server", "login", "id", "userId", "child", "klasse"].some(k => (before[k] || "") !== (school[k] || "")) || (Keychain.contains(KEY_USER) && Keychain.get(KEY_USER) !== user);
     let saved = false;
     S.school = school;
     S.demo = false;
-    if (other) S.person = null;
+    if (other) S.person = school.klasse ? { id: school.klasse, type: 1 } : null;
     try {
       const session = await (isSM() ? smLogin(user, pass, String(code || "").trim()) : login(user, pass));
       if (!isSM()) for (const k of [KEY_TOKEN, KEY_DEVICE]) if (Keychain.contains(k)) Keychain.remove(k);
@@ -128,7 +128,7 @@ const ACTIONS = {
       await update(toInt(new Date()), true, session);
       await notify(buildView(new Date()));
     } catch (e) {
-      const error = e.message === "WAHL" ? { choose: e.what, list: e.list } : e.message === "CODE" && !code ? { code: true } : { error: explain(e), code: e.message === "CODE" };
+      const error = e.message === "WAHL" ? { choose: e.what, list: e.list } : (e.classes || []).length && !school.klasse ? { choose: "klasse", list: e.classes } : e.message === "CODE" && !code ? { code: true } : { error: explain(e), code: e.message === "CODE" };
       // Nicht angemeldet: alte Schule behalten, damit ihr Login nie an ein anderes Portal geht
       if (!saved) Object.assign(S, old);
       return error;

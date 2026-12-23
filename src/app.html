@@ -170,11 +170,11 @@ async function signIn(user,pass,code=""){
   const r=await call("login",{school:pick.school,user,pass,code});
   if(r.choose)return chooseAccount(r,x=>{pick.school={...pick.school,[r.choose]:x};signIn(user,pass,code)});
   if(r.code)return askCode(r.error,c=>signIn(user,pass,c));
-  if(r.error)return login(r.error);
+  if(r.error){delete pick.school.klasse;return login(r.error)}
   A=r;if(A.ready){home();toast(t("Angemeldet"))}else go("subjects");
 }
 function chooseAccount(r,next){
-  wizard(`<h1>${r.choose==="child"?t("Wessen Stundenplan?"):t("Welche Schule?")}</h1><p>${r.choose==="child"?t("Zu deinem Konto gehören mehrere Kinder."):t("Mit dieser E-Mail gibt es mehrere Konten.")}</p><div class="list" style="margin-top:16px">${r.list.map((x,i)=>`<button class="item tap" data-i="${i}"><span class="tile" style="${grad(...A.palette[6])}">${ico(r.choose==="child"?"person.crop.circle.fill":"building.2.fill")}</span><span class="grow b">${esc(x.name)}</span>${ico("chevron.right")}</button>`).join("")}</div>`,"","login");
+  wizard(`<h1>${r.choose==="child"?t("Wessen Stundenplan?"):r.choose==="klasse"?t("Welche Klasse?"):t("Welche Schule?")}</h1><p>${r.choose==="child"?t("Zu deinem Konto gehören mehrere Kinder."):r.choose==="klasse"?t("Dein Konto hat keinen eigenen Stundenplan. Gong zeigt dann den Plan deiner Klasse."):t("Mit dieser E-Mail gibt es mehrere Konten.")}</p><div class="list" style="margin-top:16px">${r.list.map((x,i)=>`<button class="item tap" data-i="${i}"><span class="tile" style="${grad(...A.palette[6])}">${ico(r.choose==="child"?"person.crop.circle.fill":"building.2.fill")}</span><span class="grow b">${esc(x.name)}</span>${ico("chevron.right")}</button>`).join("")}</div>`,"","login");
   $(".foot").remove();on("[data-i]",e=>next(r.list[e.dataset.i].id));
 }
 function askCode(error,next){
