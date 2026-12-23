@@ -20,7 +20,9 @@ async function smPost(path, body, jwt = "") {
   return { status, json };
 }
 
-async function smSchools(query) {
+// Mit Bindestrich findet Schulmanager oft nichts ("Goethe-Gymnasium"), mit Leerzeichen beides
+async function smSchools(text) {
+  const query = text.replace(/[-–]+/g, " ").replace(/\s+/g, " ").trim();
   const { json } = await smPost("calls", { bundleVersion: SM_BUNDLE, requests: [{ moduleName: null, endpointName: "find-schools", parameters: { query } }] });
   const list = json && json.results && json.results[0] && json.results[0].data;
   return (Array.isArray(list) ? list : []).filter(s => s && s.id && s.name).slice(0, 25)
