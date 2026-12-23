@@ -18,7 +18,7 @@ export class StrictWebView {
 // So meldet sich Scriptable, wenn Mitteilungen aus sind
 const DENIED = "Access to contacts is not granted. Grant access from the system Settings.";
 export function device({ now, files = {}, keys = {}, server = null, width = 393, webView = null, icon = () => "", lang = "de", ios = "18.2", muted = false } = {}) {
-  const log = { notes: [], requests: [], errors: [], opened: [], removed: [], spoken: [], output: [], copied: [] };
+  const log = { notes: [], requests: [], errors: [], opened: [], removed: [], spoken: [], output: [], copied: [], alerts: [] };
   class Plain { constructor(...a) { this.args = a; } }
   class Size { constructor(w, h) { this.width = w; this.height = h; } }
   class Color { constructor(hex, alpha = 1) { if (!/^#[0-9a-f]{6}$/i.test(hex)) throw new Error("Farbe " + hex); this.hex = hex; this.alpha = alpha; } static dynamic(a, b) { return new Color(b.hex); } }
@@ -50,7 +50,9 @@ export function device({ now, files = {}, keys = {}, server = null, width = 393,
     async loadString() { const r = await this.load(); return typeof r === "string" ? r : JSON.stringify(r); }
   }
   const Data = { fromString: s => ({ toBase64String: () => Buffer.from(s).toString("base64") }), fromBase64String: s => ({ toRawString: () => Buffer.from(s, "base64").toString() }), fromPNG: i => ({ toBase64String: () => icon(i.name) }) };
-  const manager = { documentsDirectory: () => "docs", joinPath: (a, b) => a + "/" + b, fileExists: f => f in files, readString: f => files[f], writeString: (f, s) => { files[f] = s; }, remove: f => { delete files[f]; } };
+  const manager = { documentsDirectory: () => "docs", joinPath: (a, b) => a + "/" + b, fileExists: f => f in files, readString: f => files[f], writeString: (f, s) => { files[f] = s; }, remove: f => { delete files[f]; log.removed.push(f); },
+    listContents: dir => [...new Set(Object.keys(files).filter(f => f.startsWith(dir)).map(f => f.slice(dir.length).split("/")[0]))], isDirectory: f => Object.keys(files).some(k => k.startsWith(f.replace(/\/*$/, "/"))) };
+  class Alert { addAction(t) { this.action = t; } async present() { log.alerts.push(this.title); return 0; } }
   const Keychain = { contains: k => k in keys, get: k => { if (!(k in keys)) throw new Error("Schlüssel fehlt"); return keys[k]; }, set: (k, v) => { keys[k] = v; }, remove: k => { delete keys[k]; } };
   const clock = { now };
 
@@ -59,7 +61,7 @@ export function device({ now, files = {}, keys = {}, server = null, width = 393,
     let shown = null;
     class FakeDate extends Date { constructor(...a) { if (a.length) super(...a); else super(FakeDate.now()); } static now() { return clock.now ? new Date(clock.now).getTime() : Date.now(); } }
     const env = {
-      Date: FakeDate, FileManager: { local: () => manager, iCloud: () => manager }, module: { filename }, Safari: { open: url => log.opened.push(url) }, Keychain, Data, Color, Size, Point: Plain, Rect: Plain, LinearGradient: Plain, DrawContext, ListWidget, SFSymbol, Notification, Request,
+      Date: FakeDate, FileManager: { local: () => manager, iCloud: () => manager }, module: { filename }, Safari: { open: url => log.opened.push(url) }, Keychain, Data, Color, Size, Point: Plain, Rect: Plain, LinearGradient: Plain, DrawContext, ListWidget, SFSymbol, Notification, Request, Alert,
       Font: new Proxy({}, { get: (_, name) => size => ({ name, size }) }), Device: { screenSize: () => new Size(width, 852), language: () => lang, preferredLanguages: () => [lang + "-DE"], systemVersion: () => ios, isUsingDarkAppearance: () => false }, Speech: { speak: t => log.spoken.push(t) }, Pasteboard: { copyString: t => log.copied.push(t) }, WebView: webView, Timer: { schedule: (ms, repeats, f) => setTimeout(f, ms) },
       console: { log() {}, warn: m => log.errors.push(m), error: m => log.errors.push(m) },
       Script: { name: () => "Gong", setWidget: w => { shown = w; }, setShortcutOutput: v => log.output.push(v), complete() {} },

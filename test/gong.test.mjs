@@ -283,11 +283,32 @@ test("jeder Text hat eine englische Übersetzung", async () => {
   assert.deepEqual(missing, []);
 });
 
+test("Installer ersetzt ein altes Gong, auch in einem Ordner", async () => {
+  const { readFileSync } = await import("node:fs");
+  const gong = readFileSync(new URL("../Gong.js", import.meta.url), "utf8"), installer = readFileSync(new URL("../install.js", import.meta.url), "utf8"), version = JSON.parse(readFileSync(new URL("../version.json", import.meta.url), "utf8")).version;
+  const go = async (files, filename = "scripts/Neu.js") => { const d = device({ now: THURSDAY, server: () => gong, files: { "scripts/Neu.js": installer, ...files } }); await d.run({ file: "install.js", filename }); return d; };
+  const a = await go({ "scripts/Gong.js": "alt" });
+  assert.equal(a.files["scripts/Gong.js"], gong);
+  assert.deepEqual(a.log.removed, ["scripts/Gong.js"]);
+  assert.deepEqual(a.log.alerts, [`Gong ${version} ist installiert`]);
+  const b = await go({ "scripts/Schule/Gong.js": "alt", "scripts/Schule/Anderes.js": "x", "scripts/.Trash/Gong.js": "müll" });
+  assert.equal(b.files["scripts/Schule/Gong.js"], gong);
+  assert.ok(!("scripts/Gong.js" in b.files), "kein zweites Gong daneben");
+  assert.equal(b.files["scripts/.Trash/Gong.js"], "müll");
+  assert.equal(b.files["scripts/Schule/Anderes.js"], "x");
+  // In Gong selbst eingefügt: nie das offene Script löschen
+  const c = await go({ "scripts/Gong.js": installer }, "scripts/Gong.js");
+  assert.equal(c.files["scripts/Gong.js"], gong);
+  assert.deepEqual(c.log.removed, []);
+  const beta = installer.replace("// Gong installieren", "// Gong-Beta installieren").replace("/main/Gong.js", "/beta/Gong.js").replace("} ist installiert", "} Beta ist installiert").trim();
+  assert.ok(readFileSync(new URL("../BETA.md", import.meta.url), "utf8").includes(beta), "BETA.md zeigt nicht den aktuellen Installer");
+});
+
 test("Installer lädt Gong.js, lässt das offene Script in Ruhe und steht so im README", async () => {
   const { readFileSync } = await import("node:fs");
   const gong = readFileSync(new URL("../Gong.js", import.meta.url), "utf8"), installer = readFileSync(new URL("../install.js", import.meta.url), "utf8");
   let answer = gong;
-  const d = device({ now: THURSDAY, server: r => r.url.endsWith("/main/Gong.js") ? answer : null, files: { "scripts/Neues Script.js": installer } });
+  const d = device({ now: THURSDAY, server: r => r.url.includes("/main/Gong.js?") ? answer : null, files: { "scripts/Neues Script.js": installer } });
   await d.run({ file: "install.js", filename: "scripts/Neues Script.js" });
   assert.equal(d.files["scripts/Gong.js"], gong);
   // Löscht sich das offene Script selbst, meldet Scriptable "Could not create"
