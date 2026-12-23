@@ -181,7 +181,7 @@ const ACTIONS = {
     if (store.ok) { await schedule(buildView(new Date())); saveCache(); }
     return appState();
   },
-  async testPush() { await push(tr("Gong ist bereit"), tr("So sehen deine Mitteilungen aus. Halte sie gedrückt für die Gong-Ansicht."), { day: toInt(new Date()), action: tr("Plan ansehen") }); return {}; },
+  async testPush() { const ok = await push(tr("Gong ist bereit"), tr("So sehen deine Mitteilungen aus. Halte sie gedrückt für die Gong-Ansicht."), { day: toInt(new Date()), action: tr("Plan ansehen") }); return ok ? {} : { error: tr("Mitteilungen sind aus. Erlaube sie in den iOS-Einstellungen unter Mitteilungen → Scriptable.") }; },
   async saveLook(l) {
     const hex = c => /^#[0-9a-f]{6}$/i.test(c) ? c.toUpperCase() : null, d = { ...defaults().look, ...S.look };
     S.look = {
@@ -222,7 +222,7 @@ const ACTIONS = {
   async logout() {
     for (const k of [KEY_USER, KEY_PASS, KEY_TOKEN, KEY_DEVICE]) if (Keychain.contains(k)) Keychain.remove(k);
     for (const f of Object.values(FILES)) if (fm.fileExists(f)) fm.remove(f);
-    await Notification.removePending(["gong-abend", "gong-morgen", ...(store.planned || [])]);
+    await unplan(["gong-abend", "gong-morgen", ...(store.planned || [])]);
     S = { ...defaults(), start: { ok: true, tries: 0 } };
     setLang(S.lang);
     saveSettings();

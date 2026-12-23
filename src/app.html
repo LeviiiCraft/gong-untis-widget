@@ -231,7 +231,7 @@ const notePreview=()=>`<div class="note glass"><span class="app">{ }</span><div 
 function wizPush(){
   wizard(`<h1>${t("Weißt du Bescheid, bevor du losfährst?")}</h1><p>${t("Gong meldet sich nur, wenn sich wirklich etwas ändert.")}</p><div style="margin:18px 0">${notePreview()}</div>${pushHTML(false)}
   <p class="small" style="margin-top:12px">${t("Mehr Arten, Ruhezeit und Töne findest du später im Tab Mitteilungen.")}</p>`,`<button class="cta" id="ok">${A.push.changes||A.push.evening||A.push.morning?t("Mitteilungen erlauben"):t("Weiter ohne Mitteilungen")}</button>`,"subjects");
-  bindPush(wizPush);on("#ok",async()=>{if(A.push.changes||A.push.evening||A.push.morning)await call("testPush");go("siri")});
+  bindPush(wizPush);on("#ok",async()=>{if(A.push.changes||A.push.evening||A.push.morning){const r=await call("testPush");if(r.error)toast(r.error)}go("siri")});
 }
 function notifications(){
   $("main").innerHTML=`<h1>${t("Mitteilungen")}</h1><p>${t("Gong meldet sich, wenn sich in deinem Plan etwas ändert, und erinnert dich an das, was ansteht.")}</p>
@@ -240,7 +240,7 @@ function notifications(){
   <h2>${t("Stundenplan")}</h2>${pushHTML(true)}
   <button class="cta" id="test" style="margin-top:22px">${ico("bell.fill")} ${t("Test-Mitteilung schicken")}</button>`;
   const again=()=>{const y=$("main").scrollTop;notifications();$("main").scrollTop=y};bindPush(again);
-  on("#test",async()=>{await call("testPush");toast(t("Mitteilung ist unterwegs"))});
+  on("#test",async()=>{const r=await call("testPush");toast(r.error||t("Mitteilung ist unterwegs"))});
 }
 
 /* ---------- Siri ---------- */

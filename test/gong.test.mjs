@@ -697,3 +697,14 @@ test("Neu anmelden sucht immer nach der Klasse, auch nach Beispieldaten oder ein
   allow(true);
   assert.equal((await b.run({ extra: go + " return S.person;" })).type, 5);
 });
+
+test("Ausgeschaltete Mitteilungen stören weder Anmeldung noch Laden", async () => {
+  const d = device({ now: THURSDAY, muted: true, server: classServer({ auth: { personType: 5, personId: 3 }, allow: () => true }) });
+  const r = await d.run({ extra: classLogin });
+  assert.equal(r.error, undefined);
+  assert.ok(r.weeks >= 2);
+  const again = await d.run({ extra: `const e = await refresh(true), p = await ACTIONS.savePush({ ...S.push, evening: true, morning: true }), t = await ACTIONS.testPush(); return [e, p.error, t.error];` });
+  assert.deepEqual(again.slice(0, 2), ["", undefined]);
+  assert.match(again[2], /Mitteilungen sind aus/);
+  assert.equal((await d.run({ extra: `return (await ACTIONS.logout()).error;` })), undefined);
+});

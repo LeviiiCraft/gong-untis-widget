@@ -1,7 +1,7 @@
 {
-  "version": "1.5.2",
+  "version": "1.5.3",
   "notes": [
-    "Ist dein eigener Stundenplan gesperrt, sucht Gong beim Anmelden jetzt immer nach dem Plan deiner Klasse.",
-    "Nach dem Anmelden bleiben keine Beispieldaten mehr im Plan stehen."
+    "Sind Mitteilungen für Scriptable aus, klappen Anmelden und Laden trotzdem.",
+    "Ist dein eigener Stundenplan gesperrt, sucht Gong beim Anmelden immer nach dem Plan deiner Klasse."
   ]
 }
