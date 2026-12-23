@@ -1,6 +1,6 @@
-# Gong 1.5.0 testen (Beta)
+# Gong-Beta testen
 
-Danke fürs Testen! Neu sind **Schulmanager Online** und die Anmeldung bei **WebUntis mit Microsoft, IServ oder Zwei-Faktor**. Beides ist noch nicht mit echten Konten erprobt, es kann also haken. Du brauchst ein iPhone oder iPad, es dauert etwa fünf Minuten.
+Danke fürs Testen! Neu ist die Anmeldung bei **WebUntis mit Microsoft, IServ oder Zwei-Faktor**. Sie ist noch nicht mit echten Konten erprobt, es kann also haken. Schulmanager und Klassen-Logins gibt es inzwischen auch im normalen Gong. Du brauchst ein iPhone oder iPad, es dauert etwa fünf Minuten.
 
 ## Installieren
 

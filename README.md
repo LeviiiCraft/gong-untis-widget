@@ -80,15 +80,9 @@ Gibt es eine neue Version, zeigt Gong das in der App an. Installieren geht mit e
 
 ### Anmelden mit Microsoft, IServ oder Zwei-Faktor
 
-Gong kann die Anmeldeseite von Microsoft nicht öffnen. Bei WebUntis geht es trotzdem, mit dem Schlüssel, den auch die Untis-App nutzt:
+Dafür gibt es bei WebUntis eine Beta. Wir suchen noch Leute, die sie ausprobieren: [gong-widget.github.io/beta](https://gong-widget.github.io/beta)
 
-1. Öffne WebUntis im Browser und melde dich wie gewohnt an.
-2. Tippe auf deinen Namen, dann auf **Freigaben** und bei „Zugriff über Untis Mobile“ auf **Anzeigen**.
-3. Wähle in Gong deine Schule, tippe auf **Microsoft, IServ oder Zwei-Faktor?** und trag Benutzername und Schlüssel ein.
-
-Der Schlüssel ist so geheim wie ein Passwort, zeig ihn niemandem. Fehlt „Freigaben“, hat deine Schule den Zugriff abgeschaltet.
-
-### Schulmanager Online (Beta)
+### Schulmanager Online
 
 Such deine Schule wie gewohnt, unter dem Namen steht das Portal. Danach meldest du dich mit den Daten von Schulmanager an. Dabei ist zu beachten:
 
@@ -160,7 +154,7 @@ Eigene Kurzbefehle: Aktion **Run Script** von Scriptable, Script Gong, als Param
 
 ## Grenzen
 
-- Bei WebUntis mit Microsoft, IServ oder Zwei-Faktor brauchst du den [Schlüssel für die Untis-App](#anmelden-mit-microsoft-iserv-oder-zwei-faktor). Bei Schulmanager geht nur die Anmeldung mit Passwort, auf Wunsch mit Zwei-Faktor.
+- WebUntis mit Microsoft, IServ oder Zwei-Faktor geht bisher nur in der [Beta](https://gong-widget.github.io/beta). Bei Schulmanager geht nur die Anmeldung mit Passwort, auf Wunsch mit Zwei-Faktor.
 - Die Ausfall-Erkennung braucht Wochen zum Vergleichen. Kurz nach Schuljahresbeginn oder einem neuen Plan fehlen Ausfälle eventuell.
 - Meldet sich eine ganze Klasse mit demselben Login an, zeigt Gong den Plan der Klasse, auch mit Kursen, die du nicht hast.
 - Gong nutzt inoffizielle Schnittstellen von WebUntis und Schulmanager. Ändern sie sich, muss Gong angepasst werden.
