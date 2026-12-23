@@ -401,7 +401,7 @@ test("Klassenkonto: Gong nimmt den Plan der Klasse", async () => {
 
 test("Ohne passende Klasse bleibt die Meldung und nennt den Grund", async () => {
   const d = device({ now: THURSDAY, server: classServer({ auth: { personType: 5, personId: 3 }, klassen: [{ id: 1, name: "A" }, { id: 2, name: "B" }], allow: () => false }) });
-  assert.match((await d.run({ extra: classLogin })).error, /keinen Stundenplan geschickt \(ERR_TTVIEW_NOTALLOWED\)/);
+  assert.match((await d.run({ extra: classLogin })).error, /keinen Stundenplan geschickt \(ERR_TTVIEW_NOTALLOWED, 5\)/);
 });
 
 test("Eine gesperrte Woche verhindert die Anmeldung nicht", async () => {
@@ -433,4 +433,34 @@ test("Glas hat hinter Schrift und Symbolen keine deckenden Flächen", async () =
     for (const f of ["small", "medium", "large"]) for (const v of Object.keys(VIEWS)) walk(createWidget(view, f, { view: v, theme: "glas" }), v + " " + f, true);
     return [...new Set(found)];` });
   assert.deepEqual(solid, []);
+});
+
+test("Sperrt die Schule die Wochenansicht, kommt der Plan über JSON-RPC", async () => {
+  const plan = [
+    { id: 1, date: 20261217, startTime: 800, endTime: 845, su: [{ id: 1, name: "M", longname: "Mathematik" }], te: [{ id: 1, name: "Kl" }], ro: [{ id: 1, name: "112" }] },
+    { id: 2, date: 20261217, startTime: 850, endTime: 935, su: [{ id: 2, name: "D", longname: "Deutsch" }], code: "cancelled" },
+    { id: 3, date: 20261218, startTime: 800, endTime: 845, su: [{ id: 1, name: "M" }], te: [{ id: 3, name: "Neu", orgid: 1, orgname: "Kl" }], code: "irregular", substText: "Aufgaben" },
+    { id: 4, date: 20261221, startTime: 800, endTime: 845, su: [{ id: 1, name: "M" }], ro: [{ id: 2, name: "B1", orgid: 1 }] },
+  ];
+  for (const wide of [true, false]) {
+    const d = device({ now: THURSDAY, server: r => {
+      if (r.url.includes("weekly/")) return { errorCode: "FORBIDDEN", errorMessage: "no right" };
+      if (!r.url.includes("jsonrpc.do")) return null;
+      const { method, params } = JSON.parse(r.body);
+      if (method === "authenticate") return { result: { sessionId: "s", personType: 5, personId: 3, klasseId: 77 } };
+      if (method !== "getTimetable") return { result: [] };
+      const o = params.options;
+      if (o.element.type !== 1 || o.element.id !== 77) return { error: { code: -8509, message: "no right for timetable" } };
+      if (!wide && o.endDate - o.startDate > 100) return { error: { code: -7004, message: "no allowed date" } };
+      return { result: plan.filter(p => p.date >= o.startDate && p.date <= o.endDate) };
+    } });
+    const r = await d.run({ extra: `const r = await ACTIONS.login({ school: ${JSON.stringify(CLASS_SCHOOL)}, user: "x", pass: "x" });
+      return { error: r.error, person: S.person, plan: [store.weeks[20261214], store.weeks[20261221]].flatMap(w => w.p.map(p => [p.d, p.s, p.subj, p.kind, p.room, p.text].join("|"))) };` });
+    assert.deepEqual(r, { error: undefined, person: { id: 77, type: 1 }, plan: ["20261217|800|M|std|112|", "20261217|850|D|cancel||", "20261218|800|M|subst||Aufgaben", "20261221|800|M|room|B1|"] });
+  }
+});
+
+test("Unbekanntes Fehlerformat von Untis steht in der Meldung", async () => {
+  const d = device({ now: THURSDAY, server: r => r.url.includes("weekly/") ? { errorCode: "FORBIDDEN" } : r.url.includes("jsonrpc.do") ? (JSON.parse(r.body).method === "authenticate" ? { result: { sessionId: "s", personType: 5, personId: 3 } } : { error: { code: -8509 } }) : null });
+  assert.match((await d.run({ extra: classLogin })).error, /\(FORBIDDEN, 5\) Eine Klasse zu diesem Konto/);
 });

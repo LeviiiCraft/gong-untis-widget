@@ -166,7 +166,7 @@ const EN = {
   "{n} bis {d}: {x}": "{n} due {d}: {x}", "Es ist kein Unterricht eingetragen.": "No lessons are scheduled.", "Gerade hast du {n}{r} bis {e}.": "You have {n}{r} until {e}.",
   "Danach {n} um {t}{r}.": "Then {n} at {t}{r}.", "Danach hast du Schluss.": "Then you're done.", "{d} um {t}: {n}{r}.": "{d} at {t}: {n}{r}.",
   // Untis
-  "Kein persönlicher Stundenplan gefunden": "No personal timetable found", "Untis hat keinen Stundenplan geschickt": "Untis didn't send a timetable",
+  "Kein persönlicher Stundenplan gefunden": "No personal timetable found", "Eine Klasse zu diesem Konto war auch nicht zu finden.": "No class matching this account was found either.", "Untis hat keinen Stundenplan geschickt": "Untis didn't send a timetable",
   "Buch S. 84, Aufgaben 3 bis 6": "Book p. 84, exercises 3 to 6", "Vokabeln Unit 4 lernen": "Learn vocabulary for unit 4", "Erörterung fertig schreiben": "Finish the essay",
   "Wandertag": "School trip", "Am Freitag ist Wandertag. Treffpunkt 8:00 am Haupteingang.": "School trip on Friday. Meet at 8:00 at the main entrance.",
   "Elternsprechtag": "Parents' evening", "Die Anmeldung für den Elternsprechtag ist jetzt offen.": "Booking for parents' evening is now open.",
@@ -392,20 +392,25 @@ async function login(user, pass) {
   }
   // Hat schon einmal nur der Klassenplan funktioniert, gleich wieder den nehmen
   if (S.person && S.person.type === 1 && !(person && person.type === 2)) person = S.person;
-  if (!person || ![1, 2, 5].includes(person.type) || !(person.id > 0)) person = S.person || await whoAmI(sid).catch(async e => {
-    const found = await findClass(sid, user, klasse);
-    if (!found) throw e;
-    return found;
-  });
+  if (!person || ![1, 2, 5].includes(person.type) || !(person.id > 0)) person = S.person || await whoAmI(sid).catch(e => findClass(sid, user, klasse, e));
   return { sid, user, klasse, ...person };
 }
 // Gemeinsamer Login einer ganzen Klasse: Er hat keinen eigenen Plan, also gilt der Plan der Klasse.
-// Nennt Untis sie nicht, heißt das Konto meist wie die Klasse
-async function findClass(sid, user, klasse) {
+// Nennt Untis sie nicht, heißt das Konto meist wie die Klasse. Sonst hängt die Liste der Klassen am Fehler
+async function findClass(sid, user, klasse, error) {
   if (klasse > 0) return { id: klasse, type: 1 };
-  const list = (await rpc("getKlassen", {}, sid)).result || [], flat = s => String(s || "").toLowerCase().replace(/[\s_-]+/g, "");
+  let list = (await rpc("getKlassen", {}, sid).catch(() => ({}))).result || [];
+  if (!list.length) {
+    const j = await get(`${base()}/api/public/timetable/weekly/pageconfig?type=1`, { Cookie: cookie(sid) }).catch(() => null);
+    list = (j && j.data && Array.isArray(j.data.elements) && j.data.elements) || [];
+  }
+  list = list.filter(k => k && k.id > 0 && k.name);
+  const flat = s => String(s || "").toLowerCase().replace(/[\s_-]+/g, "");
   const hit = list.find(k => flat(k.name) === flat(user)) || list.find(k => flat(k.longName) === flat(user)) || (list.length === 1 ? list[0] : null);
-  return hit && hit.id > 0 ? { id: hit.id, type: 1 } : null;
+  if (hit) return { id: hit.id, type: 1 };
+  error.classes = list.map(k => ({ id: k.id, name: String(k.name) })).sort((a, b) => a.name.localeCompare(b.name, "de", { numeric: true }));
+  if (!list.length) error.message += ` ${tr("Eine Klasse zu diesem Konto war auch nicht zu finden.")}`;
+  throw error;
 }
 // Für Eltern und Schulen ohne JSON-RPC: eigene oder erste Kinder-ID aus den App-Daten lesen
 // Manche Schnittstellen wollen zusätzlich einen Token, den es für die laufende Sitzung gibt
@@ -427,11 +432,38 @@ async function fetchWeek(session, mon) {
   const j = await get(`${base()}/api/public/timetable/weekly/data?elementType=${session.type}&elementId=${session.id}&date=${iso(mon)}&formatId=1`, { Cookie: cookie(session.sid) });
   const data = j && j.data && j.data.result && j.data.result.data;
   if (!data || !data.elementPeriods) {
+    const other = await rpcWeek(session, mon).catch(() => null);
+    if (other) return other;
     // Den Grund von Untis mit anzeigen, sonst lässt sich von außen nicht helfen
-    const why = j && j.data && j.data.error && j.data.error.data && j.data.error.data.messageKey;
-    throw Object.assign(new Error(tr("Untis hat keinen Stundenplan geschickt") + (why ? ` (${clip(String(why), 60)})` : "")), { noPlan: true });
+    const x = (j && j.data && j.data.error) || {}, why = (x.data && x.data.messageKey) || x.messageKey || (j && (j.errorCode || j.errorMessage)) || "leer";
+    throw Object.assign(new Error(`${tr("Untis hat keinen Stundenplan geschickt")} (${clip(String(why), 60)}, ${session.type})`), { noPlan: true });
   }
   return parseWeek(data, session.id);
+}
+
+// Zweiter Weg zum Plan über JSON-RPC, falls eine Schule die Wochenansicht sperrt. Eine Abfrage reicht für alle Wochen
+async function rpcWeek(session, mon) {
+  const key = `${session.type}/${session.id}`, cur = monday(toInt(new Date())), from = addDays(cur, -42), to = addDays(cur, 62);
+  const load = async (a, b) => {
+    const fields = ["id", "name", "longname"];
+    const r = await rpc("getTimetable", { options: { element: { id: session.id, type: session.type }, startDate: a, endDate: b, showInfo: true, showSubstText: true, showLsText: true,
+      teacherFields: ["id", "name"], subjectFields: fields, roomFields: ["id", "name"] } }, session.sid);
+    return Array.isArray(r.result) ? r.result : null;
+  };
+  session.rpc = session.rpc || {};
+  // Über das Schuljahr hinaus lehnt Untis ab, dann nur die eine Woche. Ein ganz leerer Plan zählt als keiner
+  const all = await (session.rpc[key] = session.rpc[key] || load(from, to)), list = all || await load(mon, addDays(mon, 6));
+  return list && list.length ? parseRpc(list.filter(p => p.date >= mon && p.date <= addDays(mon, 6))) : null;
+}
+function parseRpc(list) {
+  const join = l => (l || []).map(e => e.name).filter(Boolean).join(", ");
+  return list.map(p => {
+    for (const e of p.su || []) if (e.name) store.names[e.name] = e.longname || e.name;
+    const subj = join(p.su), moved = [...(p.te || []), ...(p.su || [])].some(e => e.orgid), room = (p.ro || []).some(e => e.orgid);
+    const kind = p.code === "cancelled" ? "cancel" : p.lstype === "ex" ? "exam" : !subj && (p.lstext || p.info) ? "event"
+      : moved ? "subst" : room ? "room" : p.code === "irregular" ? "subst" : "std";
+    return { d: p.date, s: p.startTime, e: p.endTime, subj, teacher: join(p.te), room: join(p.ro), kind, text: p.substText || p.info || (kind === "event" ? p.lstext : "") || "", fd: 0, fs: 0 };
+  });
 }
 
 function parseWeek(data, id) {
@@ -473,8 +505,8 @@ async function update(today, all, ready, quick = null) {
   try { await both(); } catch (e) {
     // Ein eigener Plan, der schon einmal ging, wird nie durch den der Klasse ersetzt
     if (!e.noPlan || session.type === 2 || (S.person && S.person.type !== 1)) throw e;
-    const found = await findClass(session.sid, session.user, session.klasse).catch(() => null);
-    if (!found || (session.type === 1 && session.id === found.id)) throw e;
+    const found = await findClass(session.sid, session.user, session.klasse, e);
+    if (session.type === 1 && session.id === found.id) throw e;
     Object.assign(session, found);
     await both();
   }
