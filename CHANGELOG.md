@@ -1,5 +1,10 @@
 # Änderungen
 
+## 1.5.3
+
+- Sind Mitteilungen für Scriptable aus, klappen Anmelden und Laden trotzdem.
+- Ist dein eigener Stundenplan gesperrt, sucht Gong beim Anmelden immer nach dem Plan deiner Klasse.
+
 ## 1.5.2
 
 - Ist dein eigener Stundenplan gesperrt, sucht Gong beim Anmelden jetzt immer nach dem Plan deiner Klasse.
