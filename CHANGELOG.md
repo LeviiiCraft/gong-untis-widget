@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.9.7
+
+- Sperrbildschirm: Der Parameter geht jetzt auch dort, mit allen sechs Ansichten.
+
 ## 1.9.6
 
 - Nur in der Beta: EduPage zeigt keine Ausfälle mehr an, die es gar nicht gibt.

@@ -1,7 +1,6 @@
 {
-  "version": "1.9.6",
+  "version": "1.9.7",
   "notes": [
-    "Nur in der Beta: EduPage zeigt keine Ausfälle mehr an, die es gar nicht gibt.",
-    "Der Parameter versteht jetzt auch die englischen Namen aller Designs, etwa week ocean."
+    "Sperrbildschirm: Der Parameter geht jetzt auch dort, mit allen sechs Ansichten."
   ]
 }

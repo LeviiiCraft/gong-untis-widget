@@ -124,6 +124,8 @@ Welche Ansicht pro Größe erscheint, wählst du in der App unter **Widgets**. S
 **Ansichten:** `jetzt`, `tag`, `woche`, `countdown`, `ausfall`, `klausur`
 **Designs:** `auto`, `hell`, `dunkel`, `schwarz`, `mitternacht`, `ozean`, `wald`, `abendrot`, `glas`, `eigen`
 
+Auf dem Sperrbildschirm gehen dieselben Ansichten: Sperrbildschirm gedrückt halten, **Anpassen**, das Widget antippen und bei **Parameter** zum Beispiel `ausfall` eintragen. Ohne Parameter steht dort die nächste Stunde. Designs gibt es dort nicht, die Farbe bestimmt iOS.
+
 Englische Namen gehen auch, etwa `week ocean` oder `now glass`.
 
 **Glas** macht das Widget ab iOS 27.2 durchsichtig, iOS legt dann seinen eigenen Glas-Effekt darüber. Auf älteren Versionen siehst du einen dunklen Verlauf. Steht dein Home-Bildschirm auf **Transparent** oder **Getönt**, nimm immer Glas: iOS färbt dort alles weiß, und nur Glas bleibt lesbar. **Eigenes** nutzt die zwei Farben, die du unter Widgets → Design auswählst.

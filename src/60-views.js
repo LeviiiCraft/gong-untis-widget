@@ -512,12 +512,56 @@ function examHero(w, view, p, width, height) {
 }
 
 // ----- Sperrbildschirm -----
-function lockWidget(w, view, family) {
+// Was eine Ansicht auf dem Sperrbildschirm zeigt: inline = eine Zeile über der Uhr, circle = zwei kurze Zeilen, rows = drei Zeilen
+function lockFacts(view, kind) {
+  const { today, day } = view, name = p => subject(p).name, short = p => subject(p).short, wd = d => d === today ? "" : DAYS[weekday(d)] + " ";
+  if (kind === "tag") {
+    const real = active(view.list), end = hm(Math.max(...real.map(p => p.e))), from = hm(real[0].s), isToday = day === today;
+    const label = dayDiff(today, day) < 2 ? dayLabel(day, today) : dayName(day), head = `${label}, ${isToday && real[0].s <= view.t ? tr("bis {b}", { b: end }) : tr("{a} bis {b}", { a: from, b: end })}`;
+    const list = view.open.map(p => p.kind === "cancel" ? `${short(p)} ✕` : short(p)), half = list.length > 4 ? Math.ceil(list.length / 2) : list.length;
+    return { inline: head, circle: isToday ? [tr("bis"), end] : [DAYS[weekday(day)], from], rows: [head, list.slice(0, half).join(" · "), list.slice(half).join(" · ")] };
+  }
+  if (kind === "woche") {
+    const week = weekDays(view), kw = tr("KW {n}", { n: isoWeek(week[1]) }), gone = week.flatMap(planDay).filter(p => p.kind === "cancel").length;
+    const ends = week.map(d => { const l = active(planDay(d)); return `${DAYS[weekday(d)]} ${l.length ? hm(Math.max(...l.map(p => p.e))) : tr("frei")}`; });
+    return { inline: `${kw}: ${gone ? lost(gone) : tr("keine Ausfälle")}`, circle: [kw, gone ? `${gone} ✕` : "✓"], rows: [`${tr("Schulschluss")}, ${kw}${gone ? `, ${gone} ✕` : ""}`, ends.slice(0, 3).join("  "), ends.slice(3).join("  ")] };
+  }
+  if (kind === "countdown") {
+    const g = countdownGoal(view);
+    // Über der Uhr kann kein Zähler laufen, deshalb steht dort die Uhrzeit
+    return { inline: g.live ? `${g.label} ${g.note}` : `${g.label}: ${g.value}`, circle: [g.label, g.value], rows: [g.label, g.value, g.note], to: g.live ? g.to : null };
+  }
+  if (kind === "klausur") {
+    const [p, q] = upcoming(today, view.t, 60, x => x.kind === "exam"), n = p && dayDiff(today, p.d);
+    if (!p) return { inline: tr("Keine Klausur"), circle: [tr("Klausur"), "–"], rows: [tr("Keine Klausur"), tr("nichts eingetragen"), ""] };
+    return { inline: `${tr("Klausur {n}", { n: short(p) })} ${inDays(n)}`, circle: [short(p), n < 2 ? (n ? tr("Morgen") : tr("Heute")) : days(n)],
+      rows: [`${tr("Klausur {n}", { n: name(p) })}`, `${inDays(n)}, ${wd(p.d)}${hm(p.s)}  ${roomOf(p)}`.trim(), q ? tr("Dann {n}", { n: `${name(q)}, ${shortDate(q.d)}` }) : ""] };
+  }
+  const list = upcoming(today, view.t, 14, p => !["std", "exam", "event"].includes(p.kind)), gone = list.filter(p => p.kind === "cancel").length;
+  if (!list.length) return { inline: tr("Alles normal"), circle: [tr("Ausfälle"), "0"], rows: [tr("Alles normal"), tr("nächste 2 Wochen"), ""] };
+  // Ausfälle zuerst, wie im mittleren Widget
+  const lines = [...list].sort((a, b) => (b.kind === "cancel") - (a.kind === "cancel")).map(p => `${wd(p.d)}${hm(p.s)} ${short(p)} ${p.kind === "cancel" ? tr("entfällt") : tr(TAGS[p.kind] || "Geändert")}`);
+  return { inline: lines[0], circle: gone ? [tr("Ausfälle"), String(gone)] : [tr("Änderungen"), String(list.length)], rows: [gone ? lost(gone) : tr("Änderungen"), lines[0], lines[1] || ""] };
+}
+function lockWidget(w, view, family, kind) {
+  const line = (str, f) => { const x = w.addText(str); x.font = f; x.lineLimit = 1; x.minimumScaleFactor = 0.6; return x; };
+  const count = (to, f) => { const x = w.addDate(to); x.applyTimerStyle(); x.font = f; x.lineLimit = 1; x.minimumScaleFactor = 0.5; return x; };
+  const round = family === "accessoryCircular";
+  if (round) w.addAccessoryWidgetBackground = true;
+  if (kind !== "jetzt") {
+    const f = lockFacts(view, kind);
+    if (family === "accessoryInline") return void w.addText(f.inline);
+    if (round) {
+      line(f.circle[0], F.med(11)).centerAlignText();
+      (f.to ? count(f.to, F.bold(13)) : line(f.circle[1], F.bold(14))).centerAlignText();
+      return;
+    }
+    f.rows.forEach((str, i) => { if (i === 1 && f.to) count(f.to, F.bold(20)); else if (str) line(str, i ? F.med(13) : F.bold(kind === "countdown" ? 13 : 15)); });
+    return;
+  }
   const p = view.next, s = subject(p), when = view.day === view.today ? "" : DAYS[weekday(view.day)] + " ";
   if (family === "accessoryInline") return void w.addText(`${when}${hm(p.s)} ${s.short} ${roomOf(p)}`.trim());
-  const line = (str, f) => { const x = w.addText(str); x.font = f; x.lineLimit = 1; x.minimumScaleFactor = 0.6; return x; };
-  if (family === "accessoryCircular") {
-    w.addAccessoryWidgetBackground = true;
+  if (round) {
     line(s.short, F.bold(12)).centerAlignText();
     line(hm(p.s), F.med(12)).centerAlignText();
     return;
@@ -533,7 +577,7 @@ function chosen(family, param) {
   const words = String(param || "").toLowerCase().split(/[\s,]+/), saved = S.views[family] || {};
   const alias = { "ausfälle": "ausfall", "änderungen": "ausfall", klausuren: "klausur", heute: "tag", now: "jetzt", day: "tag", today: "tag", week: "woche", cancelled: "ausfall", changes: "ausfall", exams: "klausur", exam: "klausur", glass: "glas", custom: "eigen", light: "hell", dark: "dunkel", black: "schwarz", midnight: "mitternacht", ocean: "ozean", forest: "wald", sunset: "abendrot" };
   const find = map => words.map(x => alias[x] || x).find(x => Object.keys(map).includes(x));
-  return { view: find(VIEWS) || saved.view || DEFAULTS[family] || "tag", theme: find(THEMES) || saved.theme || "auto" };
+  return { view: find(VIEWS) || saved.view || DEFAULTS[family] || (family.startsWith("accessory") ? "jetzt" : "tag"), theme: find(THEMES) || saved.theme || "auto" };
 }
 function drawWidget(w, view, family, choice) {
   const lock = family.startsWith("accessory");
@@ -552,7 +596,7 @@ function drawWidget(w, view, family, choice) {
     const x = w.addText(message);
     x.font = F.semi(lock ? 12 : 14);
     if (!lock) x.textColor = T.text;
-  } else if (lock) lockWidget(w, view, family);
+  } else if (lock) lockWidget(w, view, family, choice.view);
   else ({ jetzt: viewNow, tag: viewDay, woche: viewWeek, countdown: viewCountdown, ausfall: (a, b, c) => viewList(a, b, c, false), klausur: (a, b, c) => viewList(a, b, c, true) })[choice.view](w, view, family);
 }
 function createWidget(view, family, choice) {

@@ -1329,3 +1329,24 @@ test("Parameter: englische Namen der Designs", async () => {
   const r = await device({ now: THURSDAY }).run({ extra: `return ["week ocean", "day midnight", "now forest", "exam sunset", "Woche Ozean"].map(x => Object.values(chosen("large", x)).join(" "));` });
   assert.deepEqual([...r], ["woche ozean", "tag mitternacht", "jetzt wald", "klausur abendrot", "woche ozean"]);
 });
+
+test("Sperrbildschirm: jeder Parameter zeigt seine eigene Ansicht, ohne bleibt die nächste Stunde", async () => {
+  const LOCK = ["accessoryInline", "accessoryCircular", "accessoryRectangular"], ALL = ["jetzt", "tag", "woche", "countdown", "ausfall", "klausur"];
+  for (const now of [THURSDAY, "2026-12-17T06:30", "2026-12-18T21:00", "2026-12-20T12:00"]) for (const lang of ["de", "en"]) {
+    const d = device({ now, lang });
+    await d.run({ extra: "await ACTIONS.demo(); await ACTIONS.finish();" });
+    for (const widget of LOCK) {
+      const texts = async param => (await d.run({ widget, param })).texts.join("|"), all = [];
+      for (const v of ALL) all.push(await texts(v));
+      assert.equal(new Set(all).size, 6, `${now} ${widget}: ${all}`);
+      assert.equal(await texts(""), all[0]);
+      assert.equal(await texts("ozean"), all[0]);
+      assert.equal(await texts("Exam"), all[5]);
+      assert.ok(all.every(x => x && !/undefined|NaN|null/.test(x)), String(all));
+      if (widget === "accessoryInline") assert.ok(all.every(x => !x.includes("|") && !x.includes("timer")));
+    }
+    // Ohne Klausuren und Ausfälle bleibt nichts leer
+    await d.run({ extra: "for (const w of Object.values(store.weeks)) for (const p of w.p) p.kind = 'std'; saveCache();" });
+    for (const widget of LOCK) for (const param of ALL) assert.ok((await d.run({ widget, param })).texts.every(x => x && !/undefined|NaN/.test(x)));
+  }
+});

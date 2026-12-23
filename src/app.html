@@ -404,7 +404,7 @@ function widgets(){
   <h2>${t("Hinzufügen")}</h2><div class="card">${HOWTO()}</div><h2>${t("Ein Widget soll etwas anderes zeigen?")}</h2><div class="card"><p>${t("Zum Beispiel ein großes Widget mit der Woche und ein zweites großes mit den Klausuren. Dafür gibt es das Feld Parameter:")}</p>
   <ol style="margin-top:8px"><li><span>${t("Wähl oben Ansicht und Design aus. Übernehmen musst du dafür nichts.")}</span></li><li><span>${t("Halte das Widget auf dem Home-Bildschirm gedrückt und tippe auf „Widget bearbeiten“.")}</span></li><li><span>${t("Tippe ins Feld „Parameter“ und füge diesen Text ein:")}</span></li></ol>
   <div class="row" style="margin-top:10px"><code id="param" class="grow"></code><button class="b" id="cp" style="padding:10px">${t("Kopieren")}</button></div>
-  <p class="small" style="margin-top:10px">${t("Ein Widget mit Parameter ignoriert die Auswahl oben. Löschst du den Text wieder, folgt es ihr.")}</p></div>`;
+  <p class="small" style="margin-top:10px">${t("Ein Widget mit Parameter ignoriert die Auswahl oben. Löschst du den Text wieder, folgt es ihr.")}</p><p class="small" style="margin-top:10px">${t("Auf dem Sperrbildschirm gehen dieselben Ansichten: Halte ihn gedrückt, tippe auf „Anpassen“ und dann auf das Widget. Designs gibt es dort nicht, die Farbe bestimmt iOS.")}</p></div>`;
   const saveLook=async x=>{A=await call("saveLook",{...A.look,...x});const y=$("main").scrollTop;widgets();$("main").scrollTop=y};
   on("[data-l]",e=>saveLook({[e.dataset.l]:e.getAttribute("aria-checked")!=="true"}));
   on("[data-sat]",e=>saveLook({saturday:e.dataset.sat}));
