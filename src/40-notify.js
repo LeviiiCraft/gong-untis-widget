@@ -13,6 +13,13 @@ function quietEnd(now) {
   if (end <= now) end.setDate(end.getDate() + 1);
   return end;
 }
+// Sind Mitteilungen für Scriptable aus, wirft jeder Aufruf einen Fehler, mal sogar mit dem falschen Text
+// "Access to contacts is not granted". Stundenplan und Anmeldung dürfen daran nie scheitern
+let pushError = "";
+async function safely(run) {
+  try { await run(); return true; } catch (e) { pushError = String((e && e.message) || e); console.warn(`Mitteilung: ${pushError}`); return false; }
+}
+const unplan = ids => safely(() => Notification.removePending(ids));
 async function push(title, body, { id = null, at = null, day = 0, tab = "", subtitle = "", action = "" } = {}) {
   const n = new Notification(), link = openLink({ day, tab });
   n.title = title;
@@ -30,7 +37,7 @@ async function push(title, body, { id = null, at = null, day = 0, tab = "", subt
   if (id) n.identifier = id;
   const when = at || quietEnd(new Date());
   if (when) n.setTriggerDate(when);
-  await n.schedule();
+  return await safely(() => n.schedule());
 }
 function describe(p) {
   const n = subject(p).name;
@@ -89,14 +96,14 @@ async function notifyExtras(view) {
 // Geplante Erinnerungen: Vorabend, Morgenübersicht und Klausuren. Sie werden bei jedem Laden neu gesetzt.
 async function schedule(view) {
   const old = ["gong-abend", "gong-morgen", ...(store.planned || [])];
-  await Notification.removePending(old);
+  await unplan(old);
   store.planned = [];
   await planEvening(view);
   await planMorning(view);
   await planExams(view);
 }
 async function planEvening(view) {
-  await Notification.removePending(["gong-abend"]);
+  await unplan(["gong-abend"]);
   const next = nextSchoolDay(addDays(view.today, 1));
   if (!S.push.evening || !next) return;
   const special = planDay(next).filter(p => p.kind !== "std"), real = active(planDay(next)), hw = homeworkFor(next);

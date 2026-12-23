@@ -15,7 +15,9 @@ export class StrictWebView {
   }
 }
 
-export function device({ now, files = {}, keys = {}, server = null, width = 393, webView = null, icon = () => "", lang = "de", ios = "18.2" } = {}) {
+// So meldet sich Scriptable, wenn Mitteilungen aus sind
+const DENIED = "Access to contacts is not granted. Grant access from the system Settings.";
+export function device({ now, files = {}, keys = {}, server = null, width = 393, webView = null, icon = () => "", lang = "de", ios = "18.2", muted = false } = {}) {
   const log = { notes: [], requests: [], errors: [], opened: [], removed: [], spoken: [], output: [], copied: [] };
   class Plain { constructor(...a) { this.args = a; } }
   class Size { constructor(w, h) { this.width = w; this.height = h; } }
@@ -36,8 +38,8 @@ export function device({ now, files = {}, keys = {}, server = null, width = 393,
   class Notification {
     setTriggerDate(d) { this.at = d; }
     addAction(title, url) { (this.actions = this.actions || []).push({ title, url }); }
-    async schedule() { log.notes.push({ id: this.identifier, title: this.title, subtitle: this.subtitle, body: this.body, at: this.at, url: this.openURL, actions: this.actions || [], sound: this.sound, info: this.userInfo }); }
-    static async removePending(ids) { log.removed.push(...ids); }
+    async schedule() { if (muted) throw new Error(DENIED); log.notes.push({ id: this.identifier, title: this.title, subtitle: this.subtitle, body: this.body, at: this.at, url: this.openURL, actions: this.actions || [], sound: this.sound, info: this.userInfo }); }
+    static async removePending(ids) { if (muted) throw new Error(DENIED); log.removed.push(...ids); }
   }
   class Request {
     constructor(url) { this.url = url; }
