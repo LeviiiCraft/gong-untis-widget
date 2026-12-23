@@ -1,6 +1,7 @@
 {
-  "version": "1.5.8",
+  "version": "1.5.9",
   "notes": [
-    "Nur in der Beta: Sdui findet den Stundenplan jetzt auch, wenn er an einer anderen Nummer oder an der Klasse hängt."
+    "Das Wochen-Widget springt am letzten Schultag nicht mehr sofort zur ersten Woche nach den Ferien.",
+    "Zeigt das kleine Wochen-Widget eine kommende Woche, steht das Datum dabei."
   ]
 }
