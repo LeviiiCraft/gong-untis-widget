@@ -19,7 +19,9 @@ fm.writeString(gong, code);
 Safari.open("scriptable:///run/Gong");
 ```
 
-Hast du Gong schon, wird es durch die Beta ersetzt. Deine Einstellungen bleiben. Gibt es eine neue Beta, machst du dasselbe noch mal.
+Hast du Gong schon, wird es durch die Beta ersetzt. Deine Einstellungen bleiben. Ab Version 1.9.2 bietet dir Gong neue Betas selbst als Update an. Hast du eine ältere Beta, installiere sie einmal mit dem Code oben neu und nicht über das Update in der App, sonst landest du in der normalen Version.
+
+Willst du zurück zum normalen Gong, installiere es neu von [gong-widget.github.io](https://gong-widget.github.io). Deine Einstellungen bleiben auch dann.
 
 ## Anmelden
 

@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.9.2
+
+- Nur in der Beta: Updates kommen jetzt aus der Beta, du musst sie nicht mehr von Hand neu installieren.
+
 ## 1.9.1
 
 - Neue Lizenz: Gong bleibt kostenlos für dich, aber Kopieren und Weiterverbreiten geht nur noch mit Erlaubnis.
