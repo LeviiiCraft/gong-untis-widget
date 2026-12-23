@@ -592,3 +592,19 @@ test("Ein eigener Plan wird nie durch den Klassenplan ersetzt", async () => {
   assert.match(r.m, /keinen Stundenplan/);
   assert.deepEqual(r.person, { id: 3, type: 5 });
 });
+
+// Transparenter Home-Bildschirm: iOS macht jede Farbe weiß, Schrift braucht also durchscheinende Flächen
+test("Glas hat hinter Schrift und Symbolen keine deckenden Flächen", async () => {
+  const d = await demo();
+  const solid = await d.run({ extra: `
+    const view = buildView(new Date()), found = [];
+    const text = n => n.kids && n.kids.some(k => k.text !== undefined || k.image || text(k));
+    const walk = (n, where, top) => {
+      const colors = [n.backgroundColor, ...((n.backgroundGradient || {}).colors || [])].filter(Boolean);
+      if (!top && text(n) && colors.some(c => c.alpha > 0.5)) found.push(where);
+      for (const k of n.kids || []) if (k.kids) walk(k, where, false);
+    };
+    for (const f of ["small", "medium", "large"]) for (const v of Object.keys(VIEWS)) walk(createWidget(view, f, { view: v, theme: "glas" }), v + " " + f, true);
+    return [...new Set(found)];` });
+  assert.deepEqual(solid, []);
+});
