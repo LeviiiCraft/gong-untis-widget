@@ -33,7 +33,7 @@ function appState(open = null) {
   const facts = store.ok && view.next ? countdownLine(view) : "";
   const names = map => Object.fromEntries(Object.entries(map).map(([k, v]) => [k, Array.isArray(v) ? [tr(v[0]), ...v.slice(1)] : tr(v)]));
   return {
-    version: VERSION, ready: S.ready, demo: S.demo, blocked: S.blocked, loggedIn: hasLogin(), school: S.school, portal: portal(), user: S.demo ? "Demo" : Keychain.contains(KEY_USER) ? Keychain.get(KEY_USER) : "",
+    version: VERSION, beta: BETA, ready: S.ready, demo: S.demo, blocked: S.blocked, loggedIn: hasLogin(), school: S.school, portal: portal(), user: S.demo ? "Demo" : Keychain.contains(KEY_USER) ? Keychain.get(KEY_USER) : "",
     today, day: view.day || today, facts, stand: store.ok ? stand(view) : "", days, exam: view.exam ? tr("Klausur {n} {w}", { n: subject(view.exam).name, w: inDays(dayDiff(today, view.exam.d)) }) : "",
     subjects: codes.map(code => ({ code, long: store.names[code] || code, own: !!S.subjects[code], ...subject({ subj: code }) })),
     teachers: people.map(code => ({ code, name: S.teachers[code] || "" })), push: S.push, look: S.look,

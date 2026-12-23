@@ -666,3 +666,12 @@ test("Beim Aktualisieren sagt Gong, wo man die Klasse auswählt", async () => {
     files: { "docs/gong-settings.json": JSON.stringify({ ready: true, school: CLASS_SCHOOL }) } });
   assert.match((await d.run({ extra: `return await ACTIONS.refresh();` })).error, /ERR_TTVIEW_NOTALLOWED, 5.*Mehr → Ändern/);
 });
+
+test("Ungetestete Anmeldung steht nur in der Beta, Hinweise passen in die App", async () => {
+  const { readFileSync } = await import("node:fs");
+  const [beta, state] = await (await demo()).run({ extra: `return [BETA, appState().beta];` });
+  assert.equal(state, beta);
+  assert.match(readFileSync(new URL("../src/app.html", import.meta.url), "utf8"), /!A\.beta&&!key\?""/);
+  const { notes } = JSON.parse(readFileSync(new URL("../version.json", import.meta.url), "utf8"));
+  assert.ok(notes.length <= 6 && notes.every(n => n.length <= 120), "die App kürzt Hinweise auf 120 Zeichen");
+});

@@ -1,17 +1,13 @@
 # Änderungen
 
-## 1.5.0
+## 1.5.1
 
-- Neu: **Schulmanager Online** (Beta). Such einfach deine Schule, Gong findet jetzt beide Portale. Mit Ausfällen, Vertretungen, Klausuren und Hausaufgaben, auch für Elternkonten mit mehreren Kindern und Zwei-Faktor.
-- Neu: Anmelden bei WebUntis, wenn deine Schule Microsoft, IServ oder Zwei-Faktor nutzt. Dafür nimmst du den Schlüssel für die Untis-App aus deinem Profil.
+- Neu: **Schulmanager Online**. Such einfach deine Schule, Gong findet jetzt beide Portale.
+- Neu: Gemeinsame Logins einer ganzen Klasse zeigen den Plan der Klasse.
+- Das Design **Glas** bleibt auf transparentem und getöntem Home-Bildschirm überall lesbar.
+- Sperrt deine Schule einen Teil des Plans, versucht Gong es auf einem zweiten Weg und nennt sonst den Grund.
 - Klappt ein Schulwechsel nicht, bleibt die bisherige Schule angemeldet.
-
-## 1.4.2
-
-- Gemeinsame Logins einer ganzen Klasse gehen jetzt: Hat das Konto keinen eigenen Stundenplan, zeigt Gong den Plan der Klasse.
-- Sperrt eine Schule die Wochenansicht, holt Gong den Plan auf einem zweiten Weg. Klappt auch der nicht, steht der Grund in der Meldung.
-- Widgets auf transparentem oder getöntem Home-Bildschirm: Das Design **Glas** bleibt jetzt überall lesbar.
-- Gibt deine Schule nur eine Woche frei, klappt die Anmeldung trotzdem.
+- Der Installer löst in Scriptable keine Fehlermeldung mehr aus.
 
 ## 1.4.1
 
