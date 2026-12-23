@@ -1,6 +1,6 @@
 {
-  "version": "1.7.1",
+  "version": "1.7.2",
   "notes": [
-    "Nur in der Beta: Beim Schulportal Hessen steht die erste Stunde nicht mehr doppelt in den Uhrzeiten."
+    "Beginnt deine Schulwoche am Sonntag, zeigt Gong jetzt Sonntag bis Donnerstag."
   ]
 }
