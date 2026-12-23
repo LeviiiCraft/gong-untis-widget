@@ -1038,3 +1038,153 @@ test("Schulwoche von Sonntag bis Donnerstag", async () => {
     assert.equal(await d.run({ extra: 'const v = buildView(new Date()); createWidget(v, "large", { view: "countdown", theme: "auto" }); return countdownFacts(v, "large").out.find(x => x[1] === "Wochenende")[2];' }), "5 Tage");
   }
 });
+
+// ---------- IServ ----------
+const ISERV = { type: "iserv", server: "schule.example", login: "schule.example", name: "schule.example" };
+const HOURS_APP = { 1: ["08:00", "08:45"], 2: ["08:45", "09:30"], 3: ["09:50", "10:35"] };
+// Eine Stunde im neuen Modul: [Wochentag ab 0, Stunde, Fach, Lehrkraft, Raum, Kurs, weitere Felder]
+const appEntry = ([day, n, subj, teacher, room, course, more = {}]) => ({ id: course * 100 + day * 10 + n, courseSubject: { id: course, teachers: teacher ? [{ externalId: teacher, surname: "Geheim" }] : [], subject: { name: subj + " lang", acronym: subj }, course: { name: "10a" } },
+  timeTableSlot: { number: n, startTime: HOURS_APP[n][0], endTime: HOURS_APP[n][1] }, weekday: day, room: { name: room }, ...more });
+const dmy = d => d.split("-").reverse().join(".");
+const altEntry = (mon, [day, n, subj, teacher, room]) => ({ id: day * 100 + n, class: "07a", subject: subj, teacher, room, dow: day + 1, period: n, date: dmy(new Date(new Date(mon + "T12:00Z").getTime() + day * 864e5).toISOString().slice(0, 10)) });
+function iservServer(o = {}) {
+  const log = [], jump = (r, to, name, value) => { r.response = { statusCode: 302, redirect: "https://schule.example" + to, cookies: name ? [{ name, value }] : [] }; return ""; }, fail = (r, n) => { r.response = { statusCode: n }; return `<h1>${n}</h1>`; };
+  const form = (note = "") => `<div class="alert">${note}</div><form method="post" action="/iserv/auth/login?_target_path=/iserv/auth/auth%3Fa%3D1&amp;b=2"><input name="_username"><input type="password" name="_password"><input type="checkbox" name="_remember_me" value="on"></form>`;
+  let sid = 0;
+  return Object.assign(r => {
+    const u = new URL(r.url), body = Object.fromEntries(new URLSearchParams(r.body || "")), cookie = (r.headers || {}).Cookie || "", path = u.pathname, q = Object.fromEntries(u.searchParams);
+    log.push({ host: u.hostname, path, q, body, cookie });
+    if (u.hostname !== "schule.example") return null;
+    if (path === "/iserv/auth/login") {
+      if (r.method !== "POST") return o.remember && cookie.includes("SAT=") ? jump(r, "/iserv/", "IServSession", (o.dead = false, "s" + ++sid)) : form();
+      if (body._password !== "geheim") return form(o.note || "Anmeldung fehlgeschlagen!");
+      return o.two ? '<form action="/iserv/auth/two"><input name="two_factor_login_form[two_factor_code_digit_1]"><input name="two_factor_login_form[two_factor_code_digit_2]"><input type="hidden" name="otp" value=""><input type="hidden" name="_csrf_token" value="c1"></form>' : jump(r, "/iserv/auth/auth?a=1", "IServSAT", "x");
+    }
+    if (path === "/iserv/auth/two") return body.otp === "12" && body._csrf_token === "c1" ? jump(r, "/iserv/auth/auth?a=1", "IServSAT", "x") : '<form action="/iserv/auth/two"><input name="otp"></form>';
+    if (path === "/iserv/auth/auth") return '<meta http-equiv="refresh" content="0;url=/iserv/app/authentication/redirect?code=k&amp;x=1">';
+    if (path === "/iserv/app/authentication/redirect") return q.x === "1" ? jump(r, "/iserv/", "IServSession", (o.dead = false, "s" + ++sid)) : fail(r, 400);
+    const open = sid && cookie.includes("IServSession=s" + sid) && !o.dead && !(o.expire && o.expire());
+    if (path === "/iserv/") return open ? "<h1>Start</h1>" : jump(r, "/iserv/auth/login");
+    if (!open) return path.includes("/api/") ? fail(r, 401) : jump(r, "/iserv/auth/login");
+    if (path.startsWith("/iserv/dieschulapp/")) {
+      if (path.endsWith("/timetable-slots/")) return o.slots === false ? fail(r, 403) : Object.entries(HOURS_APP).map(([n, t]) => ({ number: Number(n), startTime: t[0], endTime: t[1] }));
+      if (!o.app) return fail(r, 403);
+      if (path.endsWith("/users/me")) return o.app.me || { id: 5, courses: [{ id: 7 }, { id: 3 }], children: [] };
+      if (path.endsWith("/school-settings/")) return [{ timetable_availableForGuardiansAndStudents: true, substitutions_availableForGuardiansAndStudents: true, ...o.app.rights }];
+      if (path.endsWith("/current-timetable/")) return { students: [{ entries: ((q.substitutions === "true" && o.app.changed && o.app.changed(q.date)) || o.app.plan).map(appEntry) }], vacations: [{ name: "Winterferien", startDate: "2026-12-23", endDate: "2027-01-06" }] };
+    }
+    if (path === "/iserv/time-table/" && o.alt) return `<table id="timetable-content-combined"></table>${o.alt.kids ? `<select id="timetable-filter-child-select"><option value=""></option>${o.alt.kids.map(k => `<option value="${k[0]}">${k[1]}</option>`).join("")}</select>` : ""}`;
+    if (path === "/iserv/time-table/data" && o.alt) {
+      const f = JSON.parse(q.filter), mon = f.startDate.split(".").reverse().join("-"), plain = o.alt.plan.map(x => altEntry(mon, x));
+      return { meta: {}, data: { timetable: o.alt.current ? o.alt.current(mon, plain) : plain, "orphan-changes": [] }, "plain-timetable": plain, "plain-changes": (o.alt.changes || []).filter(c => c.week === mon) };
+    }
+    return fail(r, 404);
+  }, { log });
+}
+const iservGoCode = (more = {}, pass = "geheim", code = "") => `return await ACTIONS.login(${JSON.stringify({ school: { ...ISERV, ...more }, user: "vor.nach", pass, code })});`;
+const dayRows = "const show = d => periods(d).map(l => [l.s, l.kind, l.subj, l.teacher, l.room, l.text].join('|')).sort();";
+
+test("IServ, buntes Modul: anmelden, Ausfälle, Vertretungen und Ferien", async () => {
+  const plan = [[3, 1, "D", "Neu", "2.02", 1], [3, 2, "Ma", "Ri", "2.02", 2], [3, 3, "En", "Smi", "2.02", 3], [4, 1, "La", "Hof", "2.02", 4], [4, 2, "Ge", "Ke", "2.02", 5], [4, 3, "Ph", "Ten", "ph", 6]];
+  // Donnerstag: D fällt aus und KL kommt dazu wie auf den Bildern, Ma mit anderer Lehrkraft und "-" als Fach. Freitag: anderer Raum
+  const changed = d => d !== "2026-12-14" ? null : [[3, 1, "D", "Neu", "2.02", 1, { isCancelled: true }], [3, 1, "KL", "Ri", "2.02", 9], [3, 2, "-", "Mü", "2.02", 2], plan[2], [4, 1, "La", "Hof", "1.01", 4], plan[4], plan[5]];
+  const server = iservServer({ app: { plan, changed } }), d = device({ now: THURSDAY, server });
+  const r = await d.run({ extra: iservGoCode() });
+  assert.equal(r.error, undefined);
+  assert.equal(r.portal, "IServ");
+  assert.deepEqual(server.log.find(x => x.body._password).body, { _username: "vor.nach", _password: "geheim", _remember_me: "on" });
+  assert.equal(server.log.find(x => x.q.filterBy && x.path.includes("current")).q.filterBy, "courseSubject.course:in(3|7)");
+  assert.ok(server.log.every(x => x.host === "schule.example"));
+  const [thu, fri, tue, name, hols] = await d.run({ extra: `${dayRows} return [show(20261217), show(20261218), show(20261224), store.names.Ma, store.holidays];` });
+  assert.deepEqual(thu, ["800|add|KL|Ri|2.02|", "800|cancel|D|Neu|2.02|", "845|subst|Ma|Mü|2.02|", "950|std|En|Smi|2.02|"]);
+  assert.deepEqual(fri, ["800|room|La|Hof|1.01|", "845|std|Ge|Ke|2.02|", "950|std|Ph|Ten|ph|"]);
+  assert.deepEqual(tue, [], "in den Ferien kein Unterricht");
+  assert.equal(name, "Ma lang");
+  assert.deepEqual(hols, [{ a: 20261223, b: 20270106, name: "Winterferien" }]);
+  await d.run({ extra: "await ACTIONS.finish(); await ACTIONS.diagnose();" });
+  const text = d.log.copied.at(-1);
+  assert.match(text, /isCancelled/);
+  assert.ok(!/Neu|Smi|Geheim|2\.02|lang|geheim|vor\.nach|schule\.example/.test(text), text);
+});
+
+test("IServ, buntes Modul: ganz andere Pläne ergeben keine falschen Ausfälle", async () => {
+  const plan = [[3, 1, "D", "Neu", "R1", 1], [3, 2, "Ma", "Ri", "R1", 2]], changed = () => [[3, 1, "Ch", "Bac", "ch", 11], [3, 2, "Bi", "Ri", "bi", 12]];
+  const d = device({ now: THURSDAY, server: iservServer({ app: { plan, changed } }) });
+  await d.run({ extra: iservGoCode() });
+  assert.deepEqual(await d.run({ extra: `${dayRows} return show(20261217);` }), ["800|std|Ch|Bac|ch|", "845|std|Bi|Ri|bi|"]);
+});
+
+test("IServ, schlichtes Modul: Uhrzeiten und Kurse wählen, Vertretungen mit Text", async () => {
+  const week = "2026-12-14", date = "17.12.2026", ch = (n, subj, next, more = {}) => ({ week, date, period: n, periodStart: n, periodEnd: n, origSubject: subj, origTeacher: null, origRoom: "1.09", origClass: ["07a"], substitutionClass: ["07a"], substitutionSubject: next[0], substitutionTeacher: next[1], substitutionRoom: next[2], text: "", change_types: ["2"], updated: "1", ...more });
+  const plan = [[3, 1, "En", null, "1.09"], [3, 2, "Bi", null, "bi"], [3, 3, "Fr", null, "1.09"], [3, 3, "La", null, "1.08"], [3, 4, "De", null, "1.09"], [3, 5, "Mu", null, "mu"]];
+  const changes = [ch(2, "Bi", ["Ph", "Bre", "1.09"], { origRoom: "bi" }), ch(4, "De", [null, "Köh", "1.09"], { text: "Betreuung" }), ch(5, "Mu", ["---", null, null], { origRoom: "mu" }), ch(6, null, ["KL", "Ri", "2.02"]), ch(7, null, ["La", "Hof", "1.08"]), ch(1, "En", ["En", "Xy", "1.09"], { origClass: ["08b"] })];
+  const server = iservServer({ slots: false, alt: { plan, changes } }), d = device({ now: THURSDAY, server });
+  const zeiten = [[800, 845], [845, 930], [950, 1035], [1035, 1120], [1140, 1225], [1225, 1310], [1330, 1415], [1415, 1500]], steps = [{}, { zeiten }, { zeiten, weg: ["La|"] }];
+  const r = await d.run({ extra: `const out = []; for (const x of ${JSON.stringify(steps)}) out.push(await ACTIONS.login({ school: { ...${JSON.stringify(ISERV)}, ...x }, user: "vor.nach@schule.example", pass: "geheim" })); return out;` });
+  assert.deepEqual([r[0].choose, r[0].list.length, r[1].choose, r[1].list.map(x => [x.id, x.sub])], ["zeiten", 8, "weg", [["Fr|", "Do 3."], ["La|", "Do 3."]]]);
+  assert.equal(r[2].error, undefined);
+  assert.equal(server.log.filter(x => x.body._password).length, 1, "nur eine Anmeldung für alle Fragen");
+  assert.equal(server.log.find(x => x.body._password).body._username, "vor.nach");
+  assert.deepEqual(JSON.parse(server.log.find(x => x.q.filter).q.filter), { startDate: "14.12.2026", endDate: "20.12.2026", classes: [], teachers: [], rooms: [] });
+  assert.deepEqual(await d.run({ extra: `${dayRows} return show(20261217);` }), ["1035|subst|De|Köh|1.09|Betreuung", "1140|cancel|Mu||mu|", "1225|add|KL|Ri|2.02|", "800|std|En||1.09|", "845|subst|Ph|Bre|1.09|", "950|std|Fr||1.09|"]);
+});
+
+test("IServ, schlichtes Modul: Vertretung steht schon im Plan, Eltern mit zwei Kindern", async () => {
+  const plan = [[3, 1, "En", "Smi", "R1"], [3, 2, "Bi", "Bac", "bi"], [3, 3, "Ma", "Ri", "R1"]];
+  const current = (mon, l) => mon === "2026-12-14" ? [{ ...l[0], teacher: "Jak" }, { ...l[2], room: "R7" }] : l;
+  const server = iservServer({ alt: { plan, current, kids: [["k1", "Mia Muster"], ["k2", "Ole Muster"]] } }), d = device({ now: THURSDAY, server });
+  const r = await d.run({ extra: iservGoCode() });
+  assert.deepEqual([r.choose, r.list], ["child", [{ id: "k1", name: "Mia Muster" }, { id: "k2", name: "Ole Muster" }]]);
+  assert.equal((await d.run({ extra: iservGoCode({ child: "k2" }) })).error, undefined);
+  assert.deepEqual([...new Set(server.log.filter(x => x.q.filter).map(x => x.q.childId + JSON.parse(x.q.filter).child))], ["k2k2"]);
+  assert.deepEqual(await d.run({ extra: `${dayRows} return show(20261217);` }), ["800|subst|En|Jak|R1|", "845|cancel|Bi|Bac|bi|", "950|room|Ma|Ri|R7|"]);
+});
+
+test("IServ: Eltern, deren Kind in beiden Modulen anders heißt, bekommen nie den Plan vom Geschwisterkind", async () => {
+  const me = { id: 1, courses: [], children: [{ id: 11, forename: "Mia", surname: "Muster", courses: [{ id: 7 }] }, { id: 12, forename: "Ole", surname: "Muster", courses: [{ id: 8 }] }] };
+  const alt = { plan: [[3, 1, "En", "Smi", "R1"]], kids: [["k1", "Muster, Mia"], ["k2", "Muster, Ole"]] }, server = iservServer({ app: { plan: [], me }, alt }), d = device({ now: THURSDAY, server });
+  assert.equal((await d.run({ extra: iservGoCode() })).choose, "child");
+  assert.equal((await d.run({ extra: iservGoCode({ child: "12" }) })).error, undefined);
+  assert.deepEqual([...new Set(server.log.filter(x => x.q.filter).map(x => x.q.childId))], ["k2"]);
+});
+
+test("IServ: Sitzung erneuern, falsches Passwort, Zwei-Faktor und fremde Server", async () => {
+  const plan = [[3, 1, "D", "Neu", "R1", 1]];
+  const o = { app: { plan } }, server = iservServer(o), d = device({ now: THURSDAY, server }), logins = () => server.log.filter(x => x.body._password).length;
+  await d.run({ extra: iservGoCode() });
+  await d.run({ extra: "await ACTIONS.finish();" });
+  assert.equal(await d.run({ extra: "return await refresh(true);" }), "");
+  assert.equal(logins(), 1, "die Sitzung wird weiterverwendet");
+  // Abgelaufen: erst mit dem gemerkten Cookie, sonst mit dem Passwort
+  o.remember = true; o.dead = true;
+  assert.equal(await d.run({ extra: "return await refresh(true);" }), "");
+  assert.equal(logins(), 1);
+  o.remember = false; o.dead = true;
+  assert.equal(await d.run({ extra: "return await refresh(true);" }), "");
+  assert.equal(logins(), 2);
+  const fresh = x => device({ now: THURSDAY, server: iservServer(x) });
+  assert.match((await fresh({ app: { plan } }).run({ extra: iservGoCode({}, "falsch") })).error, /Benutzername oder Passwort/);
+  assert.match((await fresh({ note: "Zu viele Fehlversuche, Konto gesperrt" }).run({ extra: iservGoCode({}, "falsch") })).error, /gesperrt/);
+  assert.match((await fresh({}).run({ extra: iservGoCode() })).error, /kein Stundenplan freigeschaltet.*403, 403, 404/);
+  const two = fresh({ app: { plan }, two: true });
+  assert.equal((await two.run({ extra: iservGoCode() })).code, true);
+  assert.match((await two.run({ extra: iservGoCode({}, "geheim", "99") })).error, /Code stimmt nicht/);
+  assert.equal((await two.run({ extra: iservGoCode({}, "geheim", "1 2") })).error, undefined);
+  // Weder Passwort noch Cookies verlassen den Server der Schule
+  const seen = [], evil = r => { seen.push(new URL(r.url).hostname); r.response = { statusCode: 302, redirect: "https://boese.example/iserv/" }; return ""; };
+  assert.match((await device({ now: THURSDAY, server: evil }).run({ extra: iservGoCode() })).error, /fremden Anmeldung.*boese/);
+  assert.deepEqual([...new Set(seen)], ["schule.example"]);
+  assert.match((await d.run({ extra: iservGoCode({ server: "127.0.0.1" }) })).error, /Unbekannter Server/);
+  // Beim Einrichten geht nie das gespeicherte Passwort eines anderen Portals an IServ
+  const other = iservServer({ app: { plan }, expire: () => true }), y = device({ now: THURSDAY, server: other, keys: { "gong-user": "alt", "gong-pass": "anderesportal" }, files: { "docs/gong-settings.json": JSON.stringify({ ready: true, school: CLASS_SCHOOL }) } });
+  assert.ok((await y.run({ extra: iservGoCode() })).error);
+  assert.ok(!JSON.stringify(other.log).includes("anderesportal"));
+});
+
+test("IServ: Adresse finden, nur in der Beta angeboten", async () => {
+  const d = device({ now: THURSDAY, server: iservServer() });
+  const [beta, ...r] = await d.run({ extra: `return [BETA, ...await Promise.all(["https://schule.example/iserv/mail?x=1", "vor.nach@Schule.example", "www.schule.example", "andere.example", "abc.webuntis.com", "nur text"].map(iservFromURL)), await ACTIONS.url({ q: "schule.example" })];` });
+  assert.deepEqual(r.slice(0, 6).map(x => x && x.server), ["schule.example", "schule.example", "schule.example", null, null, null]);
+  assert.equal(r[6].type, beta ? "iserv" : undefined);
+  assert.equal(!!r[6].error, !beta);
+});

@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.9.0
+
+- Nur in der Beta: IServ als neues Portal, zum Testen.
+
 ## 1.8.0
 
 - Neu: Gong zeigt jetzt auch deinen Plan aus dem Schulportal Hessen (Lanis). Such einfach deine Schule.
