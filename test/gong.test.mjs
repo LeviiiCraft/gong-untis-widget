@@ -307,7 +307,7 @@ test("frei gesprochene Fragen für „Frag Gong“", async () => {
 
 test("alle fertigen Kurzbefehle sind als gültige iCloud-Links eingetragen", async () => {
   const r = await (await demo()).run({ extra: `const a = appState(); return [a.ask, a.questions.filter(q => !q.link).map(q => q.code), Object.keys(SHORTCUT_LINKS).length];` });
-  assert.deepEqual(r, [true, ["raum"], 8], "der Kurzbefehl für den Raum muss noch angelegt werden");
+  assert.deepEqual(r, [true, [], 9]);
 });
 
 test("Siri: ausgeschrieben, ohne Ausfälle, und an freien Tagen mit Ausblick", async () => {

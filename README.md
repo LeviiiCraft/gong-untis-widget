@@ -144,6 +144,7 @@ Fertige Kurzbefehle: Auf dem iPhone antippen und in der Kurzbefehle-App **Kurzbe
 | --- | --- | --- |
 | [**Frag Gong**](https://www.icloud.com/shortcuts/a195f828e0d041aeafed2814a2e8b93a) | „Hey Siri, Frag Gong“, dann eine der Fragen unten | |
 | [**Nächste Stunde**](https://www.icloud.com/shortcuts/3971bd9263204f058492c3ba0df2d8c5) | „Was ist meine nächste Stunde?“ | Gerade hast du Englisch in 204 bis 11:20. Danach Musik um 14:00 in M1. |
+| [**Nächster Raum**](https://www.icloud.com/shortcuts/f147b44bba684a6ebae22879780e9a7d) | „In welchen Raum muss ich?“ | Raum M1: Musik heute um 14:00. |
 | [**Stundenplan heute**](https://www.icloud.com/shortcuts/f8b1d85e63d94c91828bb0655d3db25a) | „Was ist mein Stundenplan heute?“ | Heute von 08:00 bis 15:30: Chemie, Englisch, Musik. Es entfällt Deutsch. |
 | [**Stundenplan morgen**](https://www.icloud.com/shortcuts/753b749e34f64c72837d5c7d347a22b5) | „Was ist mein Stundenplan morgen?“ | Morgen von 08:00 bis 13:05: Geographie, Mathe, Ethik. |
 | [**Schulschluss**](https://www.icloud.com/shortcuts/a4f23876b3a44c9a920d3f89e860dc46) | „Wann ist heute Schule aus?“ | Noch 5 Std. 25 Min., dann hast du um 15:30 Schluss. |
