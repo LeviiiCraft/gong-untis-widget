@@ -5,5 +5,4 @@ if (!code.startsWith("// Variables used by Scriptable.") || !code.includes("Scri
 const fm = module.filename.includes("/Mobile Documents/") ? FileManager.iCloud() : FileManager.local();
 const gong = module.filename.replace(/[^/]+$/, "Gong.js");
 fm.writeString(gong, code);
-if (gong !== module.filename) fm.remove(module.filename);
 Safari.open("scriptable:///run/Gong");

@@ -6,6 +6,10 @@
 - Neu: Anmelden bei WebUntis, wenn deine Schule Microsoft, IServ oder Zwei-Faktor nutzt. Dafür nimmst du den Schlüssel für die Untis-App aus deinem Profil.
 - Klappt ein Schulwechsel nicht, bleibt die bisherige Schule angemeldet.
 
+## 1.4.1
+
+- Die Schulsuche beim Einrichten geht wieder. Untis hatte die Adresse der Suche geändert.
+
 ## 1.4.0
 
 - Countdown zählt jetzt wirklich sekundengenau herunter, auch vor der Schule, in Freistunden (bis zur nächsten Stunde), abends und übers Wochenende. In den Ferien stehen die Tage bis zum ersten Schultag, und der Ring füllt sich.

@@ -6,7 +6,7 @@ Danke fürs Testen! Neu sind **Schulmanager Online** und die Anmeldung bei **Web
 
 1. Installiere [Scriptable](https://apps.apple.com/app/scriptable/id1405459188) aus dem App Store.
 2. Kopier den Code unten (Symbol rechts oben im Kasten).
-3. Öffne Scriptable, tippe oben rechts auf **+**, füge den Code ein und tippe unten rechts auf **▶︎**. Gong wird geladen und öffnet sich.
+3. Öffne Scriptable, tippe oben rechts auf **+**, füge den Code ein und tippe unten rechts auf **▶︎**. Gong wird geladen und öffnet sich. Das übrig gebliebene „Untitled Script“ kannst du danach löschen.
 
 ```js
 // Gong-Beta installieren: in Scriptable einfügen und einmal starten
@@ -16,7 +16,6 @@ if (!code.startsWith("// Variables used by Scriptable.") || !code.includes("Scri
 const fm = module.filename.includes("/Mobile Documents/") ? FileManager.iCloud() : FileManager.local();
 const gong = module.filename.replace(/[^/]+$/, "Gong.js");
 fm.writeString(gong, code);
-if (gong !== module.filename) fm.remove(module.filename);
 Safari.open("scriptable:///run/Gong");
 ```
 

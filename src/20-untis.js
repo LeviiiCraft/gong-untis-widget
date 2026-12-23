@@ -29,7 +29,7 @@ async function searchSchools(query) {
 }
 // dieselbe Suche wie in der Untis-App
 async function untisSchools(query) {
-  const { json } = await post("https://mobile.webuntis.com/ms/schoolquery2", { id: "gong", jsonrpc: "2.0", method: "searchSchool", params: [{ search: query }] });
+  const { json } = await post("https://schoolsearch.webuntis.com/schoolquery2", { id: "gong", jsonrpc: "2.0", method: "searchSchool", params: [{ search: query }] });
   if (json.error) return json.error.code === -6003 ? { many: true, list: [] } : { list: [] };
   return { list: ((json.result && json.result.schools) || []).slice(0, 25).map(s => ({ server: s.server, login: s.loginName, name: s.displayName, address: s.address || "" })) };
 }
