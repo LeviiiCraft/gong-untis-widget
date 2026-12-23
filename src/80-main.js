@@ -10,7 +10,7 @@ async function refresh(all, quick = null) {
   } catch (e) {
     console.warn(String(e));
     // Nach einem falschen Passwort nicht weiter probieren, sonst sperrt das Portal das Konto oder schickt immer neue Codes
-    if (["LOGIN", "CODE", "WAHL"].includes(e.message)) { S.blocked = true; saveSettings(); }
+    if (["LOGIN", "CODE", "WAHL", "CAPTCHA"].includes(e.message)) { S.blocked = true; saveSettings(); }
     const hint = (e.classes || []).length ? " " + tr("Melde dich unter Mehr → Ändern noch mal an, dann kannst du deine Klasse auswählen.") : "";
     return (e.message || String(e)) + hint;
   }

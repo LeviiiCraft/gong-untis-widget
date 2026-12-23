@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.9.5
+
+- Nur in der Beta: EduPage als neues Portal, zum Testen.
+
 ## 1.9.4
 
 - Nur in der Beta: Ist fertig, was du testest, bringt dich das nächste Update von selbst zurück zum normalen Gong.

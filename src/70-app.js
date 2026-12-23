@@ -67,7 +67,7 @@ function schoolInfo(today) {
 // Fragt höchstens zweimal am Tag bei GitHub, ob es eine neue Version gibt. Installiert wird nur auf Knopfdruck
 // Was es nur in der Beta gibt. Wer davon nichts benutzt, kommt mit dem nächsten Update zurück zur normalen Version.
 // Ist etwas für alle fertig, hier streichen: Dann wechseln auch diese Tester. Die neue Version in main muss höher sein als die Beta
-const BETA_ONLY = [() => isIserv(), () => S.school.auth === "key"];
+const BETA_ONLY = [() => isIserv(), () => isEdu(), () => S.school.auth === "key"];
 const channel = () => BETA && (!S.ready || S.demo || !S.school || BETA_ONLY.some(uses => uses())) ? "beta" : "main";
 const rawURL = file => `https://raw.githubusercontent.com/${REPO}/${channel()}/${file}`;
 function newer(a, b) {
@@ -108,6 +108,8 @@ const explain = e => {
   return m === "LOGIN" && isSdui() ? tr("Sdui hat die Anmeldung abgelehnt ({w}). Prüfe Login und Schule. Steht bei euch „Einloggen mit Sdui“, geht es noch nicht.", { w: e.why || "?" })
     : m === "LOGIN" && isLanis() ? tr("Benutzername oder Passwort stimmt nicht, oder es ist die falsche Schule. Der Benutzername ist meistens vorname.nachname.")
     : m === "LOGIN" && isIserv() ? tr("Benutzername oder Passwort stimmt nicht. Der Benutzername ist meistens vorname.nachname, wie auf der IServ-Seite deiner Schule.")
+    : m === "LOGIN" && isEdu() ? tr("EduPage hat die Anmeldung abgelehnt ({w}). Prüfe Benutzername, Passwort und Schule.", { w: e.why || "?" })
+    : m === "CAPTCHA" ? tr("EduPage will gerade prüfen, ob du ein Mensch bist. Melde dich einmal im Browser bei EduPage an, warte ein paar Minuten und versuch es dann noch mal.")
     : m === "LOGIN" ? isSM() ? tr("E-Mail oder Passwort stimmt nicht, oder es ist die falsche Schule.") : S.school && S.school.auth === "key" ? tr("Benutzername oder Schlüssel stimmt nicht.") : tr("Benutzername oder Passwort stimmt nicht.")
     : m === "GAST" ? tr("Deine Schule hat den Zugang ohne Konto nicht freigegeben. Melde dich mit deinem Login an.")
     : m === "CODE" ? tr("Der Code stimmt nicht oder ist abgelaufen.") : m === "UHR" ? tr("Die Uhr deines iPhones geht falsch. Stell sie auf automatisch und versuch es noch mal.")
@@ -118,12 +120,12 @@ const explain = e => {
 const ACTIONS = {
   async state() { return appState(); },
   async search({ q }) { return await searchSchools(q); },
-  async url({ q }) { return schoolFromURL(q) || (BETA && await iservFromURL(q)) || { error: BETA ? tr("Unter dieser Adresse findet Gong weder WebUntis noch IServ. Sie sieht etwa so aus: schule.webuntis.com oder schule.de") : tr("Das ist keine WebUntis-Adresse. Sie sieht etwa so aus: schule.webuntis.com") }; },
+  async url({ q }) { return schoolFromURL(q) || (BETA && (await eduFromURL(q) || await iservFromURL(q))) || { error: BETA ? tr("Unter dieser Adresse findet Gong weder WebUntis noch IServ oder EduPage. Sie sieht etwa so aus: schule.webuntis.com, schule.de oder schule.edupage.org") : tr("Das ist keine WebUntis-Adresse. Sie sieht etwa so aus: schule.webuntis.com") }; },
   // Antwortet mit { code } oder { choose, list }, wenn Schulmanager noch einen Code oder eine Auswahl braucht
   async login({ school, user, pass, code }) {
     const link = school.auth === "key" ? keyFromLink(pass) : null;
     if (link) { school = { ...school, server: link.server, login: link.login }; user = link.user; pass = link.key; }
-    if (school.type === "sm" ? school.server !== SM_HOST : school.type === "sdui" ? school.server !== SDUI_HOST : school.type === "lanis" ? school.server !== LANIS_HOST || !/^\d+$/.test(school.login) : school.type === "iserv" ? !ISERV_HOST.test(school.server) : !/^[a-z0-9-]+\.webuntis\.com$/i.test(school.server)) return { error: tr("Unbekannter Server.") };
+    if (school.type === "sm" ? school.server !== SM_HOST : school.type === "sdui" ? school.server !== SDUI_HOST : school.type === "lanis" ? school.server !== LANIS_HOST || !/^\d+$/.test(school.login) : school.type === "iserv" ? !ISERV_HOST.test(school.server) : school.type === "edupage" ? !EDU_HOST.test(school.server) : !/^[a-z0-9-]+\.webuntis\.com$/i.test(school.server)) return { error: tr("Unbekannter Server.") };
     const old = { school: S.school, person: S.person, demo: S.demo }, before = S.school;
     const other = !before || ["server", "login", "id", "userId", "child", "klasse"].some(k => (before[k] || "") !== (school[k] || "")) || ["plan", "zeiten", "weg"].some(k => JSON.stringify(before[k] || "") !== JSON.stringify(school[k] || "")) || (Keychain.contains(KEY_USER) && Keychain.get(KEY_USER) !== user);
     let saved = false;
@@ -132,8 +134,8 @@ const ACTIONS = {
     // Beim Anmelden neu herausfinden, wessen Plan das Konto sehen darf. Das kann sich geändert haben
     S.person = school.klasse ? { id: school.klasse, type: 1 } : null;
     try {
-      const session = await (isSM() ? smLogin(user, pass, String(code || "").trim()) : isSdui() ? sduiLogin(user, pass) : isLanis() ? lanisLogin(user, pass) : isIserv() ? iservLogin(user, pass, String(code || "").replace(/\s/g, "")) : login(user, pass));
-      if (!isSM()) for (const k of isSdui() || isLanis() || isIserv() ? [KEY_DEVICE] : [KEY_TOKEN, KEY_DEVICE]) if (Keychain.contains(k)) Keychain.remove(k);
+      const session = await (isSM() ? smLogin(user, pass, String(code || "").trim()) : isSdui() ? sduiLogin(user, pass) : isLanis() ? lanisLogin(user, pass) : isIserv() ? iservLogin(user, pass, String(code || "").replace(/\s/g, "")) : isEdu() ? eduLogin(user, pass) : login(user, pass));
+      if (!isSM()) for (const k of isSdui() || isLanis() || isIserv() || isEdu() ? [KEY_DEVICE] : [KEY_TOKEN, KEY_DEVICE]) if (Keychain.contains(k)) Keychain.remove(k);
       Keychain.set(KEY_USER, user);
       Keychain.set(KEY_PASS, pass);
       saved = true;
@@ -235,7 +237,7 @@ const ACTIONS = {
     return {};
   },
   // Für Tester: was Sdui geschickt hat, nur Anzahl und Art der Stunden je Tag, ohne Namen, Fächer oder Login
-  async diagnose() { Pasteboard.copyString(`Gong ${VERSION}, ${toInt(new Date())}\n${JSON.stringify(isLanis() ? store.lanisLog || {} : isIserv() ? store.iservLog || {} : { ...store.sduiLog, plan: store.sdui || {} })}`); return {}; },
+  async diagnose() { Pasteboard.copyString(`Gong ${VERSION}, ${toInt(new Date())}\n${JSON.stringify(isLanis() ? store.lanisLog || {} : isIserv() ? store.iservLog || {} : isEdu() ? store.eduLog || {} : { ...store.sduiLog, plan: store.sdui || {} })}`); return {}; },
   async finish() { S.ready = true; saveSettings(); return appState(); },
   async logout() {
     for (const k of [KEY_USER, KEY_PASS, KEY_TOKEN, KEY_DEVICE]) if (Keychain.contains(k)) Keychain.remove(k);

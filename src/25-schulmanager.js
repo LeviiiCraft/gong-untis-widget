@@ -2,7 +2,7 @@
 // Inoffiziell: dieselben Abfragen wie die Webseite login.schulmanager-online.de. Eine Schule mit type "sm" läuft hierüber.
 const SM_HOST = "login.schulmanager-online.de";
 const isSM = () => !!S.school && S.school.type === "sm";
-const portal = () => isSM() ? "Schulmanager" : isSdui() ? "Sdui" : isLanis() ? LANIS : isIserv() ? "IServ" : "WebUntis";
+const portal = () => isSM() ? "Schulmanager" : isSdui() ? "Sdui" : isLanis() ? LANIS : isIserv() ? "IServ" : isEdu() ? "EduPage" : "WebUntis";
 // Die Webseite schickt hier ihre Versionsnummer mit, der Server nimmt auch diesen Platzhalter
 const SM_BUNDLE = "0000000000";
 

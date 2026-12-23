@@ -1210,3 +1210,104 @@ test("IServ: Adresse finden, nur in der Beta angeboten", async () => {
   assert.equal(r[6].type, beta ? "iserv" : undefined);
   assert.equal(!!r[6].error, !beta);
 });
+
+// ---------- EduPage ----------
+const EDU = { type: "edupage", server: "schule.edupage.org", login: "schule", name: "schule.edupage.org" };
+// Eine Stunde: [Datum, Beginn, Ende, Fach, Lehrkraft, Raum, weitere Felder]
+const eduItem = ([date, starttime, endtime, subjectid, teacher, room, more = {}]) => ({ date, uniperiod: "1", starttime, endtime, subjectid, teacherids: teacher ? [teacher] : [], classroomids: room ? [room] : [], type: "card", ...more });
+function eduServer(o = {}) {
+  const log = [], json = (x, pre = "") => pre ? pre + Buffer.from(JSON.stringify(x)).toString("base64") : JSON.stringify(x);
+  const dbi = { subjects: { 1: { name: "Mathematik", short: "Ma" }, 2: { name: "Geschichte", short: "Ge" }, 3: { name: "Sport", short: "Sp" } }, teachers: { 11: { short: "Al", lastname: "Alt" }, 12: { short: "Neu", lastname: "Neumann" } }, classrooms: { 21: { short: "A 1.3" } }, events: { 31: { typ: "holiday", name: "Weihnachtsferien" } } };
+  let sid = 0, dead = false;
+  const open = r => ((r.headers || {}).Cookie || "").includes("PHPSESSID=in" + sid) && sid > 0 && !dead;
+  return Object.assign(r => {
+    const u = new URL(r.url), body = r.method === "POST" && !/json/.test(r.headers["Content-Type"]) ? Object.fromEntries(new URLSearchParams(r.body)) : r.body ? JSON.parse(r.body) : {}, path = u.pathname, rpc = body.rpcparams ? JSON.parse(body.rpcparams) : null;
+    log.push({ host: u.hostname, path, body, rpc, step: u.searchParams.get("akcia"), cookie: (r.headers || {}).Cookie || "" });
+    if (path === "/login/") {
+      const step = u.searchParams.get("akcia");
+      if (!step) { r.response = { statusCode: 200, cookies: [{ name: "PHPSESSID", value: "gast" }] }; return '<input name="csrftoken">'; }
+      if (step === "getToken") return json({ token: "t1" }, o.packed ? "eqz:" : "");
+      if (o.captcha) return json({ needCaptcha: "1", captchaSrc: "/x" });
+      if (rpc.password !== "geheim" || rpc.userToken !== "t1") return json({ err: { error_text: "Falsches Passwort" } });
+      return json({ status: "OK", redirectUrl: o.redirect || "https://schule.edupage.org/login/ok" });
+    }
+    if (path === "/login/ok") { sid++; dead = false; r.response = { statusCode: 302, redirect: "https://schule.edupage.org/user/", cookies: [{ name: "PHPSESSID", value: "in" + sid }] }; return ""; }
+    if (path === "/login/twofactor") return "Code";
+    if (!open(r)) return "<h1>Login</h1>";
+    if (path === "/user/") return `<script>ASC.gsechash="g${sid}";x.userhome({"userid":"${o.uid || "Student-77"}","note":"a } \\" b","dbi":${JSON.stringify(dbi)}},[]);</script>${o.child ? `{"loggedChild":${o.child}}` : ""}`;
+    if (path === "/dashboard/eb.php") return o.board === false ? "nein" : "<script>gpid=5&gsh=ab12</script>";
+    const pick = (a, b) => (o.items || []).map(eduItem).filter(x => x.date >= a && x.date <= b);
+    if (path === "/gcall") {
+      const dates = {}, to = o.single ? body.date : body.dateto;
+      for (let t = new Date(body.date + "T12:00Z"); t.toISOString().slice(0, 10) <= to; t = new Date(+t + 864e5)) { const k = t.toISOString().slice(0, 10); dates[k] = { plan: pick(k, k).map(({ date, ...x }) => x) }; }
+      return `<script>f("${body.user}",${JSON.stringify({ x: 1, dates })},[]);</script>`;
+    }
+    if (path === "/timetable/server/currenttt.js") { const q = body.__args[1]; return o.denied ? json({ r: { error: "Insuficient priviledges" } }) : body.__gsh !== "g" + sid ? json({ reload: true }) : json({ r: { ttitems: pick(q.datefrom, q.dateto) } }); }
+    return null;
+  }, { log, end: () => { dead = true; } });
+}
+const eduGoCode = (pass = "geheim", more = {}) => `return await ACTIONS.login(${JSON.stringify({ school: { ...EDU, ...more }, user: "henri", pass, code: "" })});`;
+const eduShow = "return Object.values(store.weeks).flatMap(w => w.p).map(l => [l.d, l.s, l.e, l.kind, l.subj, l.teacher, l.room, l.text].join('|')).sort();";
+const eduPlan = [
+  ["2026-12-17", "08:15", "09:00", 1, 11, 21],
+  ["2026-12-17", "10:05", "10:50", 1, 12, 21], ["2026-12-17", "10:05", "10:50", 2, 11, 21, { removed: true }],
+  ["2026-12-17", "10:50", "11:35", 2, 12, 21], ["2026-12-17", "10:50", "11:35", 2, 11, 21, { type: "absent" }],
+  ["2026-12-17", "11:45", "12:30", 3, 11, 21, { type: "absent" }],
+  ["2026-12-17", "12:30", "13:15", 3, 11, 21, { header: [] }],
+  ["2026-12-18", "08:15", "09:45", 3, 11, null, { type: "event", name: "Wandertag" }],
+  ["2026-12-21", "00:00", "24:00", null, null, null, { type: "event", eventid: 31 }], ["2026-12-21", "08:15", "09:00", 1, 11, 21],
+];
+const eduWant = ["20261217|1005|1050|subst|Ma|Neu|A 1.3|statt Geschichte", "20261217|1050|1135|subst|Ge|Neu|A 1.3|Vertretung", "20261217|1145|1230|cancel|Sp|Al|A 1.3|", "20261217|815|900|std|Ma|Al|A 1.3|", "20261218|815|945|event||||Wandertag"];
+
+test("EduPage: anmelden, Vertretung und Ausfall in derselben Stunde, Termine und Ferien, auf beiden Wegen", async () => {
+  for (const [name, o] of Object.entries({ eigen: {}, verpackt: { packed: true }, einzeln: { single: true }, woche: { board: false }, eltern: { uid: "Rodic-5", child: -88 } })) {
+    const server = eduServer({ items: eduPlan, ...o }), d = device({ now: THURSDAY, server });
+    const r = await d.run({ extra: eduGoCode() });
+    assert.equal(r.error, undefined, name);
+    assert.equal(r.portal, "EduPage");
+    assert.deepEqual([...await d.run({ extra: eduShow })], eduWant, name);
+    assert.equal(await d.run({ extra: "return JSON.stringify(store.holidays);" }), '[{"a":20261221,"b":20261221,"name":"Weihnachtsferien"}]', name);
+    if (name === "eltern") assert.equal(server.log.find(x => x.path.endsWith("currenttt.js")).body.__args[1].id, "-88");
+    if (name !== "einzeln") assert.ok(server.log.length < 16, `${name}: ${server.log.length} Anfragen`);
+    assert.ok(server.log.every(x => !x.rpc || x.host === "schule.edupage.org"));
+    // Die Diagnose nennt Felder und Zahlen, aber nichts aus dem Plan
+    await d.run({ extra: "await ACTIONS.diagnose();" });
+    const text = d.log.copied.at(-1);
+    assert.match(text, /subjectid/);
+    assert.doesNotMatch(text, /Mathematik|Geschichte|Neu|Alt|A 1\.3|Wandertag|henri|geheim|-77|-88/);
+  }
+});
+
+test("EduPage: Sitzung weiterverwenden und erneuern", async () => {
+  for (const o of [{}, { board: false }]) {
+    const server = eduServer({ items: eduPlan, ...o }), d = device({ now: THURSDAY, server }), logins = () => server.log.filter(x => x.step === "login").length;
+    await d.run({ extra: eduGoCode() });
+    await d.run({ extra: "await ACTIONS.finish();" });
+    assert.equal(await d.run({ extra: "return await refresh(true);" }), "");
+    assert.equal(logins(), 1, "die Sitzung wird weiterverwendet");
+    server.end();
+    assert.equal(await d.run({ extra: "return await refresh(true);" }), "");
+    assert.equal(logins(), 2, "eine Anmeldung reicht für alle Wochen");
+    assert.deepEqual([...await d.run({ extra: eduShow })], eduWant);
+  }
+});
+
+test("EduPage: falsches Passwort, Captcha, zweiter Faktor, fremde Seite und gesperrter Plan", async () => {
+  const go = async (o, pass) => { const server = eduServer({ items: eduPlan, ...o }), d = device({ now: THURSDAY, server }), r = await d.run({ extra: eduGoCode(pass) }); return [r.error, server, d]; };
+  assert.match((await go({}, "falsch"))[0], /abgelehnt \(Falsches Passwort\)/);
+  assert.match((await go({ captcha: true }))[0], /ob du ein Mensch bist/);
+  assert.match((await go({ redirect: "https://schule.edupage.org/login/twofactor?x=1" }))[0], /zweiten Faktor/);
+  const [error, server] = await go({ redirect: "https://fremd.example/x" });
+  assert.match(error, /fremden Seite weiter \(fremd\.example\)/);
+  assert.ok(server.log.every(x => x.host.endsWith(".edupage.org")));
+  const [closed, , d] = await go({ board: false, denied: true });
+  assert.match(closed, /keinen Stundenplan geschickt.*Insuficient/);
+  assert.equal((await d.run({ extra: eduGoCode("geheim", { server: "edupage.org.fremd.example" }) })).error, "Unbekannter Server.");
+});
+
+test("EduPage: Adresse finden, nur in der Beta angeboten", async () => {
+  const d = device({ now: THURSDAY, server: eduServer() });
+  const [beta, ...r] = await d.run({ extra: `return [BETA, ...await Promise.all(["https://schule.edupage.org/timetable/", "edupage", "schule.webuntis.com"].map(eduFromURL)), await ACTIONS.url({ q: "Schule.edupage.org" })];` });
+  assert.deepEqual(r.slice(0, 3).map(x => x && x.server), ["schule.edupage.org", "login1.edupage.org", null]);
+  assert.equal(r[3].type, beta ? "edupage" : undefined);
+});
