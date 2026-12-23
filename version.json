@@ -1,7 +1,6 @@
 {
-  "version": "1.4.0",
+  "version": "1.4.1",
   "notes": [
-    "Countdown zählt jetzt wirklich sekundengenau herunter, auch vor der Schule, in Freistunden (bis zur nächsten Stunde), abends und übers Wochenende. In den Ferien stehen die Tage bis zum ersten Schultag, und der Ring füllt sich.",
-    "Wochenansicht klein neu: eine Zeile pro Tag mit Stunden als Balken, Fachkürzeln, Ausfällen und Schulschluss. Vorher waren es unbeschriftete Kästchen."
+    "Die Schulsuche beim Einrichten geht wieder. Untis hatte die Adresse der Suche geändert."
   ]
 }
