@@ -226,7 +226,7 @@ const ACTIONS = {
     return {};
   },
   // Für Tester: was Sdui geschickt hat, nur Anzahl und Art der Stunden je Tag, ohne Namen, Fächer oder Login
-  async diagnose() { Pasteboard.copyString(`Gong ${VERSION}, ${toInt(new Date())}\n${JSON.stringify(store.sdui || {})}`); return {}; },
+  async diagnose() { Pasteboard.copyString(`Gong ${VERSION}, ${toInt(new Date())}\n${JSON.stringify({ ...store.sduiLog, plan: store.sdui || {} })}`); return {}; },
   async finish() { S.ready = true; saveSettings(); return appState(); },
   async logout() {
     for (const k of [KEY_USER, KEY_PASS, KEY_TOKEN, KEY_DEVICE]) if (Keychain.contains(k)) Keychain.remove(k);
