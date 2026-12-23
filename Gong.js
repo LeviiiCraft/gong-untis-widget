@@ -7,7 +7,7 @@
 // Copyright (C) 2026 LeviiiCraft. Freie Software unter der GNU GPL, Version 3 oder neuer:
 // https://github.com/LeviiiCraft/gong-untis-widget/blob/main/LICENSE
 
-const VERSION = "1.5.8";
+const VERSION = "1.5.9";
 // Zeigt, was noch niemand mit echtem Konto bestätigt hat. Nur im Branch beta-schulmanager an
 const BETA = false;
 const REPO = "LeviiiCraft/gong-untis-widget";
@@ -1885,8 +1885,13 @@ function viewDay(w, view, family) {
 
 // ----- Woche -----
 // Samstag kommt dazu, wenn er eingestellt ist oder (automatisch) in dieser Woche Unterricht hat
+// Sind nach der letzten Stunde Ferien, bleibt diese Woche bis Freitag stehen. Sonst sähe die erste Woche danach aus wie diese
+function weekStart(view) {
+  const cur = monday(view.today), mon = monday(view.day || view.today);
+  return dayDiff(cur, mon) > 7 && weekday(view.today) % 6 && [0, 1, 2, 3, 4].some(i => active(planDay(addDays(cur, i))).length) ? cur : mon;
+}
 function weekDays(view) {
-  const mon = monday(view.day || view.today), sat = addDays(mon, 5), mode = S.look.saturday;
+  const mon = weekStart(view), sat = addDays(mon, 5), mode = S.look.saturday;
   const show = mode === "on" || (mode === "auto" && active(planDay(sat)).length > 0);
   return [0, 1, 2, 3, 4, ...(show ? [5] : [])].map(i => addDays(mon, i));
 }
@@ -2032,7 +2037,9 @@ function viewWeek(w, view, family) {
   w.setPadding(P, P, P, P);
   if (family === "small") {
     const h = stack(w, { w: W - 2 * P });
-    txt(h, tr("KW {n}", { n: isoWeek(mon) }), F.heavy(14), T.text);
+    // Die kleine Woche zeigt keine Tageszahlen, deshalb steht bei einer kommenden Woche das Datum oben
+    const month = MONTHS[Math.floor(mon / 100) % 100 - 1];
+    txt(h, mon > view.today ? LANG === "de" ? `Ab ${mon % 100}. ${month}` : `From ${month} ${mon % 100}` : tr("KW {n}", { n: isoWeek(mon) }), F.heavy(14), T.text, 0.7);
     h.addSpacer();
     if (gone) pill(h, `${gone}×`, T.red, T.redSoft, 10);
     w.addSpacer(8);

@@ -868,3 +868,16 @@ test("Sdui: wer mit der alten Beta leere Wochen hat, bekommt den Plan beim Aktua
   assert.deepEqual(r, ["", 1, 1]);
   assert.equal(d.log.notes.filter(n => !n.at).length, 0, "keine Flut von Mitteilungen");
 });
+
+test("Wochen-Widget bleibt am letzten Schultag bei dieser Woche und nennt danach das Datum", async () => {
+  const lessons = ["2026-12-17", "2026-12-21", "2026-12-22", "2026-12-23", "2027-01-07", "2027-01-08"].map(x => sl(x, "08:00", "08:45", "M", "Mathematik"));
+  const d = device({ now: "2026-12-23T07:00", server: sduiServer({ lessons }) });
+  await d.run({ extra: sduiLoginCode() });
+  await d.run({ extra: "await ACTIONS.finish();" });
+  const at = async now => { d.clock.now = now; return d.run({ extra: 'const v = buildView(new Date()); return [weekDays(v)[0], createWidget(v, "small", { view: "woche", theme: "auto" }).texts[0]];' }); };
+  assert.deepEqual(await at("2026-12-23T16:40"), [20261221, "KW 52"], "nach der letzten Stunde vor den Ferien");
+  assert.deepEqual(await at("2026-12-25T12:00"), [20261221, "KW 52"]);
+  assert.deepEqual(await at("2026-12-26T12:00"), [20270104, "Ab 4. Jan"]);
+  assert.deepEqual(await at("2027-01-07T07:00"), [20270104, "KW 1"]);
+  assert.deepEqual(await at("2026-12-18T16:00"), [20261221, "Ab 21. Dez"], "am normalen Wochenende wie bisher die nächste Woche");
+});
