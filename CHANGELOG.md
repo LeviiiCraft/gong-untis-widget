@@ -1,5 +1,10 @@
 # Änderungen
 
+## 1.6.0
+
+- Neu: Gong zeigt jetzt auch deinen Plan aus Sdui. Such einfach deine Schule.
+- Neu: WebUntis ohne Konto, wenn deine Schule das erlaubt. Tippe bei der Anmeldung auf „Ohne Konto“.
+
 ## 1.5.9
 
 - Das Wochen-Widget springt am letzten Schultag nicht mehr sofort zur ersten Woche nach den Ferien.
