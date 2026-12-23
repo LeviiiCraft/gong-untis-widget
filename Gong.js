@@ -7,7 +7,7 @@
 // Copyright (C) 2026 LeviiiCraft. Alle Rechte vorbehalten. Private Nutzung erlaubt, Weitergabe nur mit Erlaubnis:
 // https://github.com/LeviiiCraft/gong-untis-widget/blob/main/LICENSE
 
-const VERSION = "1.9.5";
+const VERSION = "1.9.6";
 // Zeigt, was noch niemand mit echtem Konto bestätigt hat. Nur im Branch beta an
 const BETA = true;
 const REPO = "LeviiiCraft/gong-untis-widget";
@@ -2034,7 +2034,7 @@ async function eduWeek(session, mon) {
 
 // Bringt die Einträge in dasselbe Format wie parseWeek bei WebUntis
 function eduParse(items, names) {
-  const live = [], gone = [], free = [], log = { felder: new Set(), arten: new Set(), zusatz: new Set() };
+  const live = [], gone = [], away = [], free = [], log = { felder: new Set(), arten: new Set(), zusatz: new Set() };
   const all = (table, ids) => [].concat(ids || []).map(id => (names[table] || {})[id]).filter(Boolean).join(", "), word = x => /^[\w-]{1,24}$/.test(String(x)) ? String(x) : "?";
   for (const x of items) {
     if (!x) continue;
@@ -2058,11 +2058,15 @@ function eduParse(items, names) {
     const [subj, long] = (names.subjects || {})[x.subjectid] || ["", ""], changed = Object.keys(x).some(k => /^chang/i.test(k) && x[k] && (typeof x[k] !== "object" || Object.keys(x[k]).length));
     if (subj) store.names[subj] = long || subj;
     const p = { d, s, e, subj, teacher: all("teachers", x.teacherids), room: all("classrooms", x.classroomids), kind: changed ? "subst" : "std", text: "", fd: 0, fs: 0 };
-    if (x.removed || type === "absent" || type === "") gone.push({ ...p, kind: "cancel" });
+    if (x.removed) gone.push({ ...p, kind: "cancel" });
+    // Eine Abwesenheit, etwa der Lehrkraft, steht zusätzlich neben der Stunde. Die findet trotzdem statt
+    else if (type === "absent" || type === "") away.push({ ...p, kind: "cancel" });
     else if (subj || p.teacher || p.room) live.push(p);
   }
   // Steht in derselben Zeit etwas anderes, fällt die Stunde nicht aus, sondern wird vertreten. EduPage nennt dann beide
-  const rest = [];
+  const rest = [], beside = away.filter(a => [...live, ...gone].some(p => p.d === a.d && p.kind !== "event" && overlaps(a, p)));
+  if (beside.length) log.zusatz.add("abwesend-neben-stunde");
+  rest.push(...away.filter(a => a.subj && !beside.includes(a)));
   for (const g of gone) {
     let { s, e } = g;
     for (const p of live.filter(p => p.d === g.d && p.kind !== "event" && p.s < g.e && g.s < p.e).sort((a, b) => a.s - b.s)) {
@@ -2119,6 +2123,8 @@ const holidayOn = d => store.holidays.find(h => h.a <= d && d <= h.b) || null;
 // Viele Schulen löschen ausgefallene Stunden einfach aus dem Plan. Deshalb der Vergleich mit den
 // Wochen gleicher Parität (gerade/ungerade KW): Was davor und danach im Plan steht, gilt als regulär.
 function regular(d) {
+  // EduPage lässt ausgefallene Stunden markiert im Plan stehen. Fehlt dort eine, war sie nie geplant
+  if (isEdu() && !S.demo) return [];
   const mon = monday(d), offset = dayDiff(mon, d), parity = isoWeek(mon) % 2;
   const side = dir => Object.keys(store.weeks).map(Number)
     .filter(m => (dir < 0 ? m < mon : m > mon) && isoWeek(m) % 2 === parity)
@@ -3233,7 +3239,7 @@ function lockWidget(w, view, family) {
 // Parameter wie "woche ozean" geht vor der Auswahl in der App
 function chosen(family, param) {
   const words = String(param || "").toLowerCase().split(/[\s,]+/), saved = S.views[family] || {};
-  const alias = { "ausfälle": "ausfall", "änderungen": "ausfall", klausuren: "klausur", heute: "tag", now: "jetzt", day: "tag", today: "tag", week: "woche", cancelled: "ausfall", changes: "ausfall", exams: "klausur", exam: "klausur", glass: "glas", custom: "eigen", light: "hell", dark: "dunkel", black: "schwarz" };
+  const alias = { "ausfälle": "ausfall", "änderungen": "ausfall", klausuren: "klausur", heute: "tag", now: "jetzt", day: "tag", today: "tag", week: "woche", cancelled: "ausfall", changes: "ausfall", exams: "klausur", exam: "klausur", glass: "glas", custom: "eigen", light: "hell", dark: "dunkel", black: "schwarz", midnight: "mitternacht", ocean: "ozean", forest: "wald", sunset: "abendrot" };
   const find = map => words.map(x => alias[x] || x).find(x => Object.keys(map).includes(x));
   return { view: find(VIEWS) || saved.view || DEFAULTS[family] || "tag", theme: find(THEMES) || saved.theme || "auto" };
 }

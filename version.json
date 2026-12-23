@@ -1,6 +1,7 @@
 {
-  "version": "1.9.5",
+  "version": "1.9.6",
   "notes": [
-    "Nur in der Beta: EduPage als neues Portal, zum Testen."
+    "Nur in der Beta: EduPage zeigt keine Ausfälle mehr an, die es gar nicht gibt.",
+    "Der Parameter versteht jetzt auch die englischen Namen aller Designs, etwa week ocean."
   ]
 }

@@ -40,6 +40,8 @@ const holidayOn = d => store.holidays.find(h => h.a <= d && d <= h.b) || null;
 // Viele Schulen löschen ausgefallene Stunden einfach aus dem Plan. Deshalb der Vergleich mit den
 // Wochen gleicher Parität (gerade/ungerade KW): Was davor und danach im Plan steht, gilt als regulär.
 function regular(d) {
+  // EduPage lässt ausgefallene Stunden markiert im Plan stehen. Fehlt dort eine, war sie nie geplant
+  if (isEdu() && !S.demo) return [];
   const mon = monday(d), offset = dayDiff(mon, d), parity = isoWeek(mon) % 2;
   const side = dir => Object.keys(store.weeks).map(Number)
     .filter(m => (dir < 0 ? m < mon : m > mon) && isoWeek(m) % 2 === parity)

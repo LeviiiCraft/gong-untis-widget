@@ -1251,7 +1251,7 @@ const eduShow = "return Object.values(store.weeks).flatMap(w => w.p).map(l => [l
 const eduPlan = [
   ["2026-12-17", "08:15", "09:00", 1, 11, 21],
   ["2026-12-17", "10:05", "10:50", 1, 12, 21], ["2026-12-17", "10:05", "10:50", 2, 11, 21, { removed: true }],
-  ["2026-12-17", "10:50", "11:35", 2, 12, 21], ["2026-12-17", "10:50", "11:35", 2, 11, 21, { type: "absent" }],
+  ["2026-12-17", "10:50", "11:35", 2, 12, 21], ["2026-12-17", "10:50", "11:35", 2, 11, 21, { removed: true }],
   ["2026-12-17", "11:45", "12:30", 3, 11, 21, { type: "absent" }],
   ["2026-12-17", "12:30", "13:15", 3, 11, 21, { header: [] }],
   ["2026-12-18", "08:15", "09:45", 3, 11, null, { type: "event", name: "Wandertag" }],
@@ -1275,6 +1275,19 @@ test("EduPage: anmelden, Vertretung und Ausfall in derselben Stunde, Termine und
     const text = d.log.copied.at(-1);
     assert.match(text, /subjectid/);
     assert.doesNotMatch(text, /Mathematik|Geschichte|Neu|Alt|A 1\.3|Wandertag|henri|geheim|-77|-88/);
+  }
+});
+
+test("EduPage: nur markierte Stunden fallen aus", async () => {
+  // Mathe jede Woche außer am 17.12., dazu Abwesenheiten neben einer Stunde, die stattfindet
+  const items = ["2026-12-03", "2026-12-17", "2026-12-31", "2027-01-14"].flatMap(d => [[d, "08:15", "09:00", 1, 11, 21], ...(d === "2026-12-17" ? [] : [[d, "09:00", "09:45", 3, 11, 21]])]);
+  items.push(["2026-12-17", "08:15", "09:00", 1, 11, 21, { type: "absent" }], ["2026-12-17", "08:15", "09:00", null, 11, null, { type: "" }], ["2026-12-17", "10:05", "10:50", null, 11, null, { type: "absent" }], ["2026-12-17", "10:50", "11:35", 2, 11, 21, { removed: true }]);
+  for (const o of [{}, { board: false }]) {
+    const d = device({ now: THURSDAY, server: eduServer({ items, ...o }) });
+    await d.run({ extra: eduGoCode() });
+    assert.deepEqual([...await d.run({ extra: "return planDay(20261217).map(l => [l.s, l.kind, l.subj].join('|'));" })], ["815|std|Ma", "1050|cancel|Ge"]);
+    // Gegenprobe: Ohne die Ausnahme würde Gong hier einen Ausfall vermuten
+    assert.ok((await d.run({ extra: "S.school = { type: 'x' }; return planDay(20261217).map(l => l.s + l.kind);" })).includes("900cancel"));
   }
 });
 
@@ -1310,4 +1323,9 @@ test("EduPage: Adresse finden, nur in der Beta angeboten", async () => {
   const [beta, ...r] = await d.run({ extra: `return [BETA, ...await Promise.all(["https://schule.edupage.org/timetable/", "edupage", "schule.webuntis.com"].map(eduFromURL)), await ACTIONS.url({ q: "Schule.edupage.org" })];` });
   assert.deepEqual(r.slice(0, 3).map(x => x && x.server), ["schule.edupage.org", "login1.edupage.org", null]);
   assert.equal(r[3].type, beta ? "edupage" : undefined);
+});
+
+test("Parameter: englische Namen der Designs", async () => {
+  const r = await device({ now: THURSDAY }).run({ extra: `return ["week ocean", "day midnight", "now forest", "exam sunset", "Woche Ozean"].map(x => Object.values(chosen("large", x)).join(" "));` });
+  assert.deepEqual([...r], ["woche ozean", "tag mitternacht", "jetzt wald", "klausur abendrot", "woche ozean"]);
 });

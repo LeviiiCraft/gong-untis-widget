@@ -182,7 +182,7 @@ async function eduWeek(session, mon) {
 
 // Bringt die Einträge in dasselbe Format wie parseWeek bei WebUntis
 function eduParse(items, names) {
-  const live = [], gone = [], free = [], log = { felder: new Set(), arten: new Set(), zusatz: new Set() };
+  const live = [], gone = [], away = [], free = [], log = { felder: new Set(), arten: new Set(), zusatz: new Set() };
   const all = (table, ids) => [].concat(ids || []).map(id => (names[table] || {})[id]).filter(Boolean).join(", "), word = x => /^[\w-]{1,24}$/.test(String(x)) ? String(x) : "?";
   for (const x of items) {
     if (!x) continue;
@@ -206,11 +206,15 @@ function eduParse(items, names) {
     const [subj, long] = (names.subjects || {})[x.subjectid] || ["", ""], changed = Object.keys(x).some(k => /^chang/i.test(k) && x[k] && (typeof x[k] !== "object" || Object.keys(x[k]).length));
     if (subj) store.names[subj] = long || subj;
     const p = { d, s, e, subj, teacher: all("teachers", x.teacherids), room: all("classrooms", x.classroomids), kind: changed ? "subst" : "std", text: "", fd: 0, fs: 0 };
-    if (x.removed || type === "absent" || type === "") gone.push({ ...p, kind: "cancel" });
+    if (x.removed) gone.push({ ...p, kind: "cancel" });
+    // Eine Abwesenheit, etwa der Lehrkraft, steht zusätzlich neben der Stunde. Die findet trotzdem statt
+    else if (type === "absent" || type === "") away.push({ ...p, kind: "cancel" });
     else if (subj || p.teacher || p.room) live.push(p);
   }
   // Steht in derselben Zeit etwas anderes, fällt die Stunde nicht aus, sondern wird vertreten. EduPage nennt dann beide
-  const rest = [];
+  const rest = [], beside = away.filter(a => [...live, ...gone].some(p => p.d === a.d && p.kind !== "event" && overlaps(a, p)));
+  if (beside.length) log.zusatz.add("abwesend-neben-stunde");
+  rest.push(...away.filter(a => a.subj && !beside.includes(a)));
   for (const g of gone) {
     let { s, e } = g;
     for (const p of live.filter(p => p.d === g.d && p.kind !== "event" && p.s < g.e && g.s < p.e).sort((a, b) => a.s - b.s)) {

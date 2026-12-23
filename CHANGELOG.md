@@ -1,5 +1,10 @@
 # Änderungen
 
+## 1.9.6
+
+- Nur in der Beta: EduPage zeigt keine Ausfälle mehr an, die es gar nicht gibt.
+- Der Parameter versteht jetzt auch die englischen Namen aller Designs, etwa week ocean.
+
 ## 1.9.5
 
 - Nur in der Beta: EduPage als neues Portal, zum Testen.

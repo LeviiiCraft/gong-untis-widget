@@ -531,7 +531,7 @@ function lockWidget(w, view, family) {
 // Parameter wie "woche ozean" geht vor der Auswahl in der App
 function chosen(family, param) {
   const words = String(param || "").toLowerCase().split(/[\s,]+/), saved = S.views[family] || {};
-  const alias = { "ausfälle": "ausfall", "änderungen": "ausfall", klausuren: "klausur", heute: "tag", now: "jetzt", day: "tag", today: "tag", week: "woche", cancelled: "ausfall", changes: "ausfall", exams: "klausur", exam: "klausur", glass: "glas", custom: "eigen", light: "hell", dark: "dunkel", black: "schwarz" };
+  const alias = { "ausfälle": "ausfall", "änderungen": "ausfall", klausuren: "klausur", heute: "tag", now: "jetzt", day: "tag", today: "tag", week: "woche", cancelled: "ausfall", changes: "ausfall", exams: "klausur", exam: "klausur", glass: "glas", custom: "eigen", light: "hell", dark: "dunkel", black: "schwarz", midnight: "mitternacht", ocean: "ozean", forest: "wald", sunset: "abendrot" };
   const find = map => words.map(x => alias[x] || x).find(x => Object.keys(map).includes(x));
   return { view: find(VIEWS) || saved.view || DEFAULTS[family] || "tag", theme: find(THEMES) || saved.theme || "auto" };
 }
