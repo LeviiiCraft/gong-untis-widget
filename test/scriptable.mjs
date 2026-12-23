@@ -47,7 +47,7 @@ export function device({ now, files = {}, keys = {}, server = null, width = 393,
     async loadJSON() { const r = await this.load(); return typeof r === "string" ? JSON.parse(r) : r; }
     async loadString() { const r = await this.load(); return typeof r === "string" ? r : JSON.stringify(r); }
   }
-  const Data = { fromString: s => ({ toBase64String: () => Buffer.from(s).toString("base64") }), fromPNG: i => ({ toBase64String: () => icon(i.name) }) };
+  const Data = { fromString: s => ({ toBase64String: () => Buffer.from(s).toString("base64") }), fromBase64String: s => ({ toRawString: () => Buffer.from(s, "base64").toString() }), fromPNG: i => ({ toBase64String: () => icon(i.name) }) };
   const manager = { documentsDirectory: () => "docs", joinPath: (a, b) => a + "/" + b, fileExists: f => f in files, readString: f => files[f], writeString: (f, s) => { files[f] = s; }, remove: f => { delete files[f]; } };
   const Keychain = { contains: k => k in keys, get: k => { if (!(k in keys)) throw new Error("Schlüssel fehlt"); return keys[k]; }, set: (k, v) => { keys[k] = v; }, remove: k => { delete keys[k]; } };
   const clock = { now };
