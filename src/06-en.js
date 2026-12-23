@@ -50,7 +50,7 @@ const EN = {
   "Ohne Konto zeigt WebUntis keine Hausaufgaben.": "WebUntis doesn't show homework without an account.",
   "Gong zeigt den Plan der ganzen Klasse, auch mit Kursen, die du nicht hast.": "Gong shows the whole class's timetable, including courses you don't take.",
   // Sdui
-  "Sdui-Diagnose kopieren": "Copy Sdui diagnostics", "Enthält nur, wie viele Stunden welcher Art Sdui je Tag schickt. Keine Namen, keine Fächer, kein Login.": "Only contains how many lessons of which kind Sdui sends per day. No names, no subjects, no login.", "Kopiert": "Copied",
+  "Sdui-Diagnose kopieren": "Copy Sdui diagnostics", "Enthält nur, wo Gong nach dem Plan gesucht hat, wie viele Stunden Sdui je Tag schickt und wie die Datenfelder heißen. Keine Namen, keine Fächer, kein Login.": "Only contains where Gong looked for the timetable, how many lessons Sdui sends per day and what the data fields are called. No names, no subjects, no login.", "Kopiert": "Copied",
   "Sdui antwortet gerade nicht richtig ({w}).": "Sdui isn't responding properly right now ({w}).", "Sdui hat keinen Stundenplan geschickt": "Sdui didn't send a timetable",
   "Sdui hat die Anmeldung abgelehnt ({w}). Prüfe Login und Schule. Steht bei euch „Einloggen mit Sdui“, geht es noch nicht.": "Sdui rejected the sign-in ({w}). Check your login and school. If your school shows “Einloggen mit Sdui”, it doesn't work yet.",
   "Hausaufgaben kann Gong aus Sdui noch nicht laden.": "Gong can't load homework from Sdui yet.",

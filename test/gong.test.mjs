@@ -738,6 +738,8 @@ function sduiServer(o = {}) {
     if (path === "leads") return ok([{ id: 9, slink: "test-schule", name: "Sdui-Schule", city: null, has_sdui: true }]);
     if (path === "auth/login") return o.deny ? fail(r, o.deny, "Falsche Daten") : ok({ token_type: "Bearer", access_token: o.token ? o.token() : jwt(42), expires_in: 3600 });
     if (o.valid && !o.valid(auth)) return fail(r, 401, "Bitte zuerst einloggen.");
+    if (path === "users/self") return o.me ? ok(o.me) : fail(r, 403, "Nein");
+    if (o.only && path.startsWith("timetables/") && path !== o.only) return ok({ lessons: [] });
     if (path === "users/self/family") return o.family ? ok(o.family) : fail(r, 403, "Nein");
     const a = u.searchParams.get("begins_at"), b = u.searchParams.get("ends_at"), day = x => new Date((x.begins_at + 7200) * 1000).toISOString().slice(0, 10);
     return ok({ lessons: (o.lessons || [sl("2026-12-17", "10:40", "11:25", "M", "Mathematik"), sl("2026-12-22", "08:00", "08:45", "D", "Deutsch")]).filter(x => day(x) >= a && day(x) <= b) });
@@ -765,7 +767,7 @@ test("Sdui: anmelden, wenige Abfragen, Widget nutzt die Sitzung und erneuert sie
   assert.equal(a.portal, "Sdui");
   assert.equal(server.log[0].body.slink, "test-schule");
   const plans = () => server.log.filter(x => x.path.includes("timetable")), logins = () => server.log.filter(x => x.path === "auth/login").length;
-  assert.ok(plans().length <= 7 && plans().every(x => x.path === "timetables/users/42/timetable"), "vier Wochen je Abfrage, dazu zwei leere Wochen einzeln, eigene Nummer aus dem Token");
+  assert.ok(plans().length <= 8 && plans().every(x => x.path === "timetables/users/42/timetable"), "vier Wochen je Abfrage, dazu zwei leere Wochen einzeln, eigene Nummer aus dem Token");
   await d.run({ extra: "await ACTIONS.finish();" });
   d.clock.now = "2026-12-17T10:20";
   assert.ok((await d.run({ widget: "medium", param: "tag" })).texts.some(t => t.includes("Mathe")));
@@ -840,4 +842,29 @@ test("Sdui: leere Woche wird einzeln nachgefragt, Diagnose ohne Namen", async ()
   const text = d.log.copied.at(-1);
   assert.match(text, /20261217 NEU/);
   assert.ok(!/Mathe|Kl|204|anna|geheim/.test(text));
+});
+
+test("Sdui: der Plan hängt an einer anderen Nummer oder an der Klasse", async () => {
+  for (const [only, me] of [["timetables/users/77/timetable", { id: 77 }], ["timetables/grades/5/timetable", { id: 77, grade: { id: 5, name: "BGYT 25" } }]]) {
+    const o = { only, me }, server = sduiServer(o), d = device({ now: THURSDAY, server });
+    assert.equal((await d.run({ extra: sduiLoginCode() })).days.find(x => x.d === 20261217).list.length, 1, only);
+    await d.run({ extra: "await ACTIONS.finish(); await ACTIONS.diagnose();" });
+    assert.ok(!/BGYT|77|anna/.test(d.log.copied.at(-1).replace(/\d{8}/g, "")));
+    // Nach Ablauf des Tokens nicht noch einmal suchen
+    const asked = server.log.filter(x => x.path === "users/self").length;
+    d.clock.now = "2026-12-17T12:30";
+    await d.run({ widget: "small" });
+    assert.equal(server.log.filter(x => x.path === "auth/login").length, 2);
+    assert.equal(server.log.filter(x => x.path === "users/self").length, asked);
+    assert.equal(server.log.at(-1).path, only);
+  }
+});
+
+test("Sdui: wer mit der alten Beta leere Wochen hat, bekommt den Plan beim Aktualisieren", async () => {
+  const server = sduiServer({ only: "timetables/users/77/timetable", me: { id: 77 } }), week = { t: new Date(THURSDAY).getTime(), p: [] };
+  const d = device({ now: THURSDAY, server, keys: { "gong-user": "anna", "gong-pass": "geheim", "gong-token": JSON.stringify({ sdui: true, token: jwt(42), id: 42, type: 5, until: 9e15 }) },
+    files: { "docs/gong-settings.json": JSON.stringify({ ready: true, school: SDUI, person: { id: 42, type: 5 } }), "docs/gong-cache.json": JSON.stringify({ weeks: { 20261214: week, 20261221: week }, names: {}, holidays: [], seen: {}, full: {}, ok: week.t, holidaysAt: 0 }) } });
+  const r = await d.run({ extra: "const e = await refresh(true); return [e, planDay(20261217).length, planDay(20261222).length];" });
+  assert.deepEqual(r, ["", 1, 1]);
+  assert.equal(d.log.notes.filter(n => !n.at).length, 0, "keine Flut von Mitteilungen");
 });
