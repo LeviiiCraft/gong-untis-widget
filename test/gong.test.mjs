@@ -999,3 +999,14 @@ test("Schulportal Hessen steht nur in der Beta in der Schulsuche", async () => {
   assert.equal(asked.some(u => u.includes("hessen")), beta);
   assert.ok(!asked.some(u => u.includes("hessen") && /muell/i.test(u)), "das Suchwort bleibt auf dem iPhone");
 });
+
+test("Schulportal Hessen: Kopf- und Leerzeilen zählen nicht als Stunde", async () => {
+  const body = lanisTableHTML(false).replace(/<thead>.*?<\/thead><tbody>/s, "<tbody><tr><td></td><td><i></i></td><td><i></i></td><td></td><td></td><td></td></tr>").replace("</tbody>", '<tr><td><b>3. Stunde</b></td><td></td><td></td><td></td><td></td><td></td></tr></tbody>');
+  const d = device({ now: JAN, server: lanisServer({ plan: `<div id="all">${body}</div>` }) });
+  const r = await d.run({ extra: lanisGo() });
+  assert.equal(r.choose, "zeiten");
+  assert.deepEqual(r.list.map(x => x.id), [1, 2, 3], "die leere dritte Stunde bleibt");
+  const done = await d.run({ extra: lanisGo({ zeiten: [[745, 830], [830, 915], [935, 1020]], weg: ["WPU-F|Ro"] }) });
+  assert.deepEqual(done.days.find(x => x.d === 20270114).list.map(l => [l.s, l.e, l.room]), [["07:45", "09:15", "105"]]);
+  assert.deepEqual(done.days.find(x => x.d === 20270118).list.map(l => [l.s, l.e, l.room]), [["07:45", "09:15", "R1"]]);
+});

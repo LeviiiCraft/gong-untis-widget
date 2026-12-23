@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.7.1
+
+- Nur in der Beta: Beim Schulportal Hessen steht die erste Stunde nicht mehr doppelt in den Uhrzeiten.
+
 ## 1.7.0
 
 - Nur in der Beta: Schulportal Hessen als neues Portal, zum Testen.
