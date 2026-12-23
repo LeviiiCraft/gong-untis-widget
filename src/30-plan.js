@@ -19,7 +19,22 @@ const teacher = p => (p.teacher || "").split(", ").map(t => S.teachers[t] || t).
 
 // ---------- Plan eines Tages ----------
 const overlaps = (a, b) => a.s < b.e && b.s < a.e;
-const periods = d => { const w = store.weeks[monday(d)]; return w ? w.p.filter(p => p.d === d) : []; };
+// Beginnt die Woche der Schule am Sonntag, schickt WebUntis ihn zusammen mit den Tagen danach
+const periods = d => {
+  const of = mon => ((store.weeks[mon] || {}).p || []).filter(p => p.d === d), own = of(monday(d));
+  return own.length || weekday(d) ? own : of(addDays(d, 1));
+};
+// Schulen mit Unterricht ab Sonntag erkennt Gong am Plan. Ein einzelner Sonntag, etwa ein Schulfest, reicht nicht
+let sundays = null;
+function sundayWeek() {
+  if (sundays && sundays.of === planCache) return sundays.yes;
+  const found = wd => new Set(Object.values(store.weeks).flatMap(w => w.p.filter(p => weekday(p.d) === wd && p.kind !== "event").map(p => p.d))).size, n = found(0);
+  sundays = { of: planCache, yes: n >= 2 && n * 2 > found(1) };
+  return sundays.yes;
+}
+// Erster Tag der Schulwoche, in der d liegt
+const weekOf = d => !sundayWeek() ? monday(d) : weekday(d) ? addDays(monday(d), -1) : d;
+const isWeekend = d => sundayWeek() ? weekday(d) > 4 : weekday(d) % 6 === 0;
 const holidayOn = d => store.holidays.find(h => h.a <= d && d <= h.b) || null;
 
 // Viele Schulen löschen ausgefallene Stunden einfach aus dem Plan. Deshalb der Vergleich mit den

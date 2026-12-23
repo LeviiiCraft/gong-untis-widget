@@ -1010,3 +1010,31 @@ test("Schulportal Hessen: Kopf- und Leerzeilen zählen nicht als Stunde", async 
   assert.deepEqual(done.days.find(x => x.d === 20270114).list.map(l => [l.s, l.e, l.room]), [["07:45", "09:15", "105"]]);
   assert.deepEqual(done.days.find(x => x.d === 20270118).list.map(l => [l.s, l.e, l.room]), [["07:45", "09:15", "R1"]]);
 });
+
+test("Schulwoche von Sonntag bis Donnerstag", async () => {
+  const lesson = (d, s, e, id) => ({ id, date: d, startTime: s, endTime: e, cellState: "STANDARD", is: { standard: true }, elements: [{ type: 3, id: 1, orgId: 0, state: "REGULAR" }] });
+  for (const first of [0, 1]) {
+    // WebUntis schickt je nach Schule Sonntag bis Samstag oder Montag bis Sonntag
+    const server = r => {
+      if (r.url.includes("schoolquery")) return null;
+      if (r.url.includes("/weekly/data")) {
+        const mon = new Date(new URL(r.url).searchParams.get("date") + "T12:00"), out = [];
+        for (let i = first - 1; i < first + 6; i++) { const x = new Date(mon); x.setDate(x.getDate() + i); if (x.getDay() < 5) out.push(lesson(x.getFullYear() * 10000 + (x.getMonth() + 1) * 100 + x.getDate(), 800, 845, x.getTime())); }
+        return { data: { result: { data: { elementPeriods: { 5: out }, elements: [{ type: 3, id: 1, name: "M", longName: "Mathematik" }] } } } };
+      }
+      if (r.url.includes("jsonrpc.do")) { const m = JSON.parse(r.body).method; r.response = { cookies: [] }; return { result: m === "authenticate" ? { sessionId: "s", personId: 5, personType: 5, klasseId: 1 } : [] }; }
+      return null;
+    };
+    const d = device({ now: "2026-12-16T07:00", server });
+    const state = await d.run({ extra: `return await ACTIONS.login(${JSON.stringify({ school: { server: "x.webuntis.com", login: "x", name: "X" }, user: "a", pass: "b" })});` });
+    assert.equal(state.error, undefined);
+    assert.deepEqual(state.days.map(x => x.label).slice(0, 6), ["So", "Mo", "Di", "Mi", "Do", "So"]);
+    assert.ok(state.days.every(x => x.list.length), "jeder gezeigte Tag hat Unterricht");
+    await d.run({ extra: "await ACTIONS.finish();" });
+    const at = async now => { d.clock.now = now; return d.run({ extra: 'const v = buildView(new Date()); createWidget(v, "small", { view: "woche", theme: "auto" }); createWidget(v, "large", { view: "woche", theme: "auto" }); return [v.day, ...weekDays(v)];' }); };
+    assert.deepEqual(await at("2026-12-16T07:00"), [20261216, 20261213, 20261214, 20261215, 20261216, 20261217]);
+    assert.deepEqual(await at("2026-12-17T18:00"), [20261220, 20261220, 20261221, 20261222, 20261223, 20261224], "Donnerstagabend kommt die neue Woche");
+    assert.deepEqual(await at("2026-12-20T07:00"), [20261220, 20261220, 20261221, 20261222, 20261223, 20261224], "Sonntag ist Schultag");
+    assert.equal(await d.run({ extra: 'const v = buildView(new Date()); createWidget(v, "large", { view: "countdown", theme: "auto" }); return countdownFacts(v, "large").out.find(x => x[1] === "Wochenende")[2];' }), "5 Tage");
+  }
+});

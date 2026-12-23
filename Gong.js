@@ -7,7 +7,7 @@
 // Copyright (C) 2026 LeviiiCraft. Freie Software unter der GNU GPL, Version 3 oder neuer:
 // https://github.com/LeviiiCraft/gong-untis-widget/blob/main/LICENSE
 
-const VERSION = "1.7.1";
+const VERSION = "1.7.2";
 // Zeigt, was noch niemand mit echtem Konto bestätigt hat. Nur im Branch beta-schulmanager an
 const BETA = false;
 const REPO = "LeviiiCraft/gong-untis-widget";
@@ -1448,7 +1448,22 @@ const teacher = p => (p.teacher || "").split(", ").map(t => S.teachers[t] || t).
 
 // ---------- Plan eines Tages ----------
 const overlaps = (a, b) => a.s < b.e && b.s < a.e;
-const periods = d => { const w = store.weeks[monday(d)]; return w ? w.p.filter(p => p.d === d) : []; };
+// Beginnt die Woche der Schule am Sonntag, schickt WebUntis ihn zusammen mit den Tagen danach
+const periods = d => {
+  const of = mon => ((store.weeks[mon] || {}).p || []).filter(p => p.d === d), own = of(monday(d));
+  return own.length || weekday(d) ? own : of(addDays(d, 1));
+};
+// Schulen mit Unterricht ab Sonntag erkennt Gong am Plan. Ein einzelner Sonntag, etwa ein Schulfest, reicht nicht
+let sundays = null;
+function sundayWeek() {
+  if (sundays && sundays.of === planCache) return sundays.yes;
+  const found = wd => new Set(Object.values(store.weeks).flatMap(w => w.p.filter(p => weekday(p.d) === wd && p.kind !== "event").map(p => p.d))).size, n = found(0);
+  sundays = { of: planCache, yes: n >= 2 && n * 2 > found(1) };
+  return sundays.yes;
+}
+// Erster Tag der Schulwoche, in der d liegt
+const weekOf = d => !sundayWeek() ? monday(d) : weekday(d) ? addDays(monday(d), -1) : d;
+const isWeekend = d => sundayWeek() ? weekday(d) > 4 : weekday(d) % 6 === 0;
 const holidayOn = d => store.holidays.find(h => h.a <= d && d <= h.b) || null;
 
 // Viele Schulen löschen ausgefallene Stunden einfach aus dem Plan. Deshalb der Vergleich mit den
@@ -2222,12 +2237,15 @@ function viewDay(w, view, family) {
 // Samstag kommt dazu, wenn er eingestellt ist oder (automatisch) in dieser Woche Unterricht hat
 // Sind nach der letzten Stunde Ferien, bleibt diese Woche bis Freitag stehen. Sonst sähe die erste Woche danach aus wie diese
 function weekStart(view) {
-  const cur = monday(view.today), mon = monday(view.day || view.today);
-  return dayDiff(cur, mon) > 7 && weekday(view.today) % 6 && [0, 1, 2, 3, 4].some(i => active(planDay(addDays(cur, i))).length) ? cur : mon;
+  const cur = weekOf(view.today), mon = weekOf(view.day || view.today);
+  return dayDiff(cur, mon) > 7 && !isWeekend(view.today) && [0, 1, 2, 3, 4].some(i => active(planDay(addDays(cur, i))).length) ? cur : mon;
 }
 function weekDays(view) {
   const mon = weekStart(view), sat = addDays(mon, 5), mode = S.look.saturday;
-  const show = mode === "on" || (mode === "auto" && active(planDay(sat)).length > 0);
+  const has = d => active(planDay(d)).length > 0;
+  // Woche ab Sonntag: Freitag und Samstag nur, wenn dort Unterricht ist
+  if (sundayWeek()) return [0, 1, 2, 3, 4, 5, 6].filter(i => i < 5 || has(addDays(mon, i))).map(i => addDays(mon, i));
+  const show = mode === "on" || (mode === "auto" && has(sat));
   return [0, 1, 2, 3, 4, ...(show ? [5] : [])].map(i => addDays(mon, i));
 }
 function freeBlock(parent, w, h, radius, d, words) {
@@ -2366,7 +2384,7 @@ function weekTable(parent, view, width, height, words) {
   });
 }
 function viewWeek(w, view, family) {
-  const [W, H] = sizes(family), P = family === "small" ? 12 : 13, week = weekDays(view), mon = week[0], fri = week[week.length - 1];
+  const [W, H] = sizes(family), P = family === "small" ? 12 : 13, week = weekDays(view), mon = week[0], fri = week[week.length - 1], kw = isoWeek(week[1]);
   const gone = week.flatMap(planDay).filter(p => p.kind === "cancel").length;
   ground(w);
   w.setPadding(P, P, P, P);
@@ -2374,14 +2392,14 @@ function viewWeek(w, view, family) {
     const h = stack(w, { w: W - 2 * P });
     // Die kleine Woche zeigt keine Tageszahlen, deshalb steht bei einer kommenden Woche das Datum oben
     const month = MONTHS[Math.floor(mon / 100) % 100 - 1];
-    txt(h, mon > view.today ? LANG === "de" ? `Ab ${mon % 100}. ${month}` : `From ${month} ${mon % 100}` : tr("KW {n}", { n: isoWeek(mon) }), F.heavy(14), T.text, 0.7);
+    txt(h, mon > view.today ? LANG === "de" ? `Ab ${mon % 100}. ${month}` : `From ${month} ${mon % 100}` : tr("KW {n}", { n: kw }), F.heavy(14), T.text, 0.7);
     h.addSpacer();
     if (gone) pill(h, `${gone}×`, T.red, T.redSoft, 10);
     w.addSpacer(8);
     weekStrip(w, view, W - 2 * P, H - 2 * P - 28);
   } else if (family === "medium") weekTable(w, view, W - 2 * P, H - 2 * P, true);
   else {
-    const h = title(w, tr("KW {n}", { n: isoWeek(mon) }), LANG === "de" ? `${mon % 100}. bis ${fri % 100}. ${MONTHS[Math.floor(fri / 100) % 100 - 1]}` : `${MONTHS[Math.floor(mon / 100) % 100 - 1]} ${mon % 100} – ${fri % 100}`, view), foot = view.exam ? 30 : 0;
+    const h = title(w, tr("KW {n}", { n: kw }), LANG === "de" ? `${mon % 100}. bis ${fri % 100}. ${MONTHS[Math.floor(fri / 100) % 100 - 1]}` : `${MONTHS[Math.floor(mon / 100) % 100 - 1]} ${mon % 100} – ${fri % 100}`, view), foot = view.exam ? 30 : 0;
     if (gone) pill(h, lost(gone), T.red, T.redSoft, 11);
     w.addSpacer(8);
     weekGrid(w, view, W - 2 * P, H - 2 * P - 30 - (foot ? foot + 8 : 0));
@@ -2432,8 +2450,8 @@ const cl01 = x => Math.max(0, Math.min(1, x));
 function countdownFacts(view, family) {
   const { today } = view, out = [], g = countdownGoal(view);
   const main = g || { share: 1, value: tr("Frei"), label: "", note: "" };
-  const wd = weekday(today), hol = view.holiday;
-  if (wd > 0 && wd < 6 && !(hol && hol.a <= addDays(today, 6 - wd))) out.push(["sun.max.fill", tr("Wochenende"), 6 - wd === 1 ? tr("morgen") : days(6 - wd), T.green, T.greenSoft]);
+  const left = (sundayWeek() ? 5 : 6) - weekday(today), hol = view.holiday;
+  if (!isWeekend(today) && !(hol && hol.a <= addDays(today, left))) out.push(["sun.max.fill", tr("Wochenende"), left === 1 ? tr("morgen") : days(left), T.green, T.greenSoft]);
   if (hol) out.push(["airplane", family === "medium" ? tr("Ferien") : clip(hol.name, 20), hol.a <= today ? tr("bis {d}", { d: shortDate(hol.b) }) : dayDiff(today, hol.a) === 1 ? tr("morgen") : days(dayDiff(today, hol.a)), T.violet, T.violetSoft]);
   if (view.exam) { const n = dayDiff(today, view.exam.d); out.push(["pencil.and.list.clipboard", family === "medium" ? tr("Klausur") : tr("Klausur {n}", { n: subject(view.exam).name }), n < 2 ? inDays(n) : days(n), T.gold, T.goldSoft]); }
   return { main, out };
@@ -2593,7 +2611,7 @@ function createWidget(view, family, choice) {
   const w = new ListWidget();
   drawWidget(w, view, family, choice);
   // Nächster Stundenwechsel, spätestens nach 15 bzw. 45 Minuten. iOS entscheidet am Ende selbst
-  const busy = view.now.getDay() % 6 !== 0 && view.t >= 600 && view.t < 1700, limit = view.now.getTime() + (busy ? 15 : 45) * 60e3;
+  const busy = !isWeekend(view.today) && view.t >= 600 && view.t < 1700, limit = view.now.getTime() + (busy ? 15 : 45) * 60e3;
   const turn = view.day === view.today ? view.open.flatMap(p => [p.s, p.e]).map(t => toDate(view.today, t).getTime() + 5e3).filter(t => t > view.now.getTime()) : [];
   // Der Countdown zählt nach Ablauf sonst hoch: Pünktlich zum Ziel neu zeichnen
   const goal = choice && choice.view === "countdown" && countdownGoal(view);
@@ -2636,12 +2654,12 @@ function appState(open = null) {
       kind: p.kind, tag: TAGS[p.kind] ? tr(TAGS[p.kind]) : "", past: d < today || (d === today && p.e <= t), run: runs(view, d, p) ? (mins(t) - mins(p.s)) / (mins(p.e) - mins(p.s)) : -1, left: mins(p.e) - mins(t) };
   };
   // Diese Woche und die nächsten zwei mit Unterricht. Ferienwochen dazwischen fallen weg, sonst käme man nie bis zum Schulbeginn
-  const cur = monday(today), later = [1, 2, 3, 4, 5, 6, 7, 8].map(n => addDays(cur, n * 7)).filter(m => [0, 1, 2, 3, 4, 5, 6].some(i => planDay(addDays(m, i)).length)).slice(0, 2);
+  const cur = weekOf(today), later = [1, 2, 3, 4, 5, 6, 7, 8].map(n => addDays(cur, n * 7)).filter(m => [0, 1, 2, 3, 4, 5, 6].some(i => planDay(addDays(m, i)).length)).slice(0, 2);
   const days = [];
   for (const d of [cur, ...(later.length ? later : [addDays(cur, 7)])].flatMap(m => [0, 1, 2, 3, 4, 5, 6].map(i => addDays(m, i)))) {
-    if (weekday(d) % 6 === 0 && !planDay(d).length) continue;
+    if (isWeekend(d) && !planDay(d).length) continue;
     const h = holidayOn(d);
-    days.push({ d, label: DAYS[weekday(d)], n: d % 100, title: dayLabel(d, today), full: `${dayName(d)} · ${tr("KW {n}", { n: isoWeek(d) })}`, holiday: h ? h.name : "", list: planDay(d).map(p => lesson(d, p)),
+    days.push({ d, label: DAYS[weekday(d)], n: d % 100, title: dayLabel(d, today), full: `${dayName(d)} · ${tr("KW {n}", { n: isoWeek(sundayWeek() ? addDays(d, 1) : d) })}`, holiday: h ? h.name : "", list: planDay(d).map(p => lesson(d, p)),
       homework: extra.homework.filter(h => h.due === d).map(h => homeworkItem(h, today)) });
   }
   const codes = [...new Set(Object.values(store.weeks).flatMap(w => w.p.map(p => p.subj)))].filter(Boolean).sort();
