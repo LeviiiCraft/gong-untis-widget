@@ -360,3 +360,61 @@ test("Countdown läuft live: vor der Schule, im Unterricht, abends und am Wochen
   assert.deepEqual(await goal("2026-12-17T18:00"), { label: "bis morgen", note: "08:00", live: true, timer: true });
   assert.deepEqual(await goal("2026-12-19T12:00"), { label: "bis Montag", note: "09:50", live: true, timer: true });
 });
+
+// Klassenkonto: Untis verweigert den persönlichen Plan (Typ 5) und liefert nur den der Klasse (Typ 1)
+const CLASS_SCHOOL = { server: "abc.webuntis.com", login: "abc", name: "ABC" };
+function classServer({ auth, klassen = [], allow }) {
+  return r => {
+    if (r.url.includes("jsonrpc.do")) {
+      const m = JSON.parse(r.body).method;
+      return m === "authenticate" ? { result: { sessionId: "s1", ...auth } } : m === "getKlassen" ? { result: klassen } : { result: [] };
+    }
+    if (r.url.includes("weekly/data")) {
+      const q = new URL(r.url).searchParams, type = Number(q.get("elementType")), id = Number(q.get("elementId")), date = q.get("date");
+      if (!allow(type, id, date)) return { data: { error: { data: { messageKey: "ERR_TTVIEW_NOTALLOWED" } } } };
+      const day = Number(date.replace(/-/g, ""));
+      return { data: { result: { data: { elements: [{ type: 3, id: 9, name: "M", longName: "Mathematik" }], elementPeriods: { [id]: [{ date: day, startTime: 800, endTime: 845, cellState: "STANDARD", is: {}, elements: [{ type: 3, id: 9 }] }] } } } } };
+    }
+    return null;
+  };
+}
+const classLogin = `const r = await ACTIONS.login({ school: ${JSON.stringify(CLASS_SCHOOL)}, user: "BFS 26.1", pass: "x" }); return { error: r.error, person: S.person, weeks: Object.values(store.weeks).filter(w => w.p.length).length };`;
+
+test("Klassenkonto: Gong nimmt den Plan der Klasse", async () => {
+  const onlyClass = (type, id) => type === 1 && id === 77;
+  const klassen = [{ id: 76, name: "BFS 26.2" }, { id: 77, name: "BFS 26.1" }];
+  for (const [auth, list] of [
+    [{ personType: 5, personId: 3, klasseId: 77 }, []], [{ personType: 5, personId: 3, klasseId: 0 }, klassen],
+    [{ personType: 1, personId: 77 }, []], [{ personType: 0, personId: 0, klasseId: 77 }, []],
+  ]) {
+    const d = device({ now: THURSDAY, server: classServer({ auth, klassen: list, allow: onlyClass }) });
+    const r = await d.run({ extra: classLogin });
+    assert.equal(r.error, undefined, JSON.stringify(auth));
+    assert.deepEqual(r.person, { id: 77, type: 1 });
+    assert.ok(r.weeks >= 2);
+    // Beim nächsten Laden direkt der Klassenplan, ohne neuen Fehlversuch
+    d.log.requests.length = 0;
+    await d.run({ extra: `await update(20261217, false); return 1;` });
+    assert.ok(d.log.requests.filter(q => q.url.includes("weekly/data")).every(q => q.url.includes("elementType=1&elementId=77")));
+  }
+});
+
+test("Ohne passende Klasse bleibt die Meldung und nennt den Grund", async () => {
+  const d = device({ now: THURSDAY, server: classServer({ auth: { personType: 5, personId: 3 }, klassen: [{ id: 1, name: "A" }, { id: 2, name: "B" }], allow: () => false }) });
+  assert.match((await d.run({ extra: classLogin })).error, /keinen Stundenplan geschickt \(ERR_TTVIEW_NOTALLOWED\)/);
+});
+
+test("Eine gesperrte Woche verhindert die Anmeldung nicht", async () => {
+  const d = device({ now: THURSDAY, server: classServer({ auth: { personType: 5, personId: 3, klasseId: 77 }, allow: (type, id, date) => type === 5 && date === "2026-12-14" }) });
+  assert.deepEqual(await d.run({ extra: classLogin }), { error: undefined, person: { id: 3, type: 5 }, weeks: 1 });
+});
+
+test("Ein eigener Plan wird nie durch den Klassenplan ersetzt", async () => {
+  let own = true;
+  const d = device({ now: THURSDAY, server: classServer({ auth: { personType: 5, personId: 3, klasseId: 77 }, allow: type => type === 1 || own }) });
+  assert.deepEqual((await d.run({ extra: classLogin })).person, { id: 3, type: 5 });
+  own = false;
+  const r = await d.run({ extra: `let m = ""; try { await update(20261217, false); } catch (e) { m = e.message; } return { m, person: S.person };` });
+  assert.match(r.m, /keinen Stundenplan/);
+  assert.deepEqual(r.person, { id: 3, type: 5 });
+});

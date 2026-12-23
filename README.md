@@ -144,6 +144,7 @@ Eigene Kurzbefehle: Aktion **Run Script** von Scriptable, Script Gong, als Param
 
 - Schulen, bei denen man sich nur über Microsoft, IServ oder einen anderen Dienst anmeldet, funktionieren noch nicht. Das Gleiche gilt für Konten mit Zwei-Faktor-Anmeldung.
 - Die Ausfall-Erkennung braucht Wochen zum Vergleichen. Kurz nach Schuljahresbeginn oder einem neuen Plan fehlen Ausfälle eventuell.
+- Meldet sich eine ganze Klasse mit demselben Login an, zeigt Gong den Plan der Klasse, auch mit Kursen, die du nicht hast.
 - Gong nutzt Schnittstellen der WebUntis-Webseite. Ändert Untis sie, muss Gong angepasst werden.
 - Hausaufgaben, Nachrichten und Abwesenheiten schaltet nicht jede Schule frei. Dann bleiben diese Bereiche leer, der Stundenplan läuft normal weiter.
 - Gong läuft nur auf iPhone und iPad, weil Scriptable nur dort existiert. Auf Android hat die Untis-App eigene Widgets.

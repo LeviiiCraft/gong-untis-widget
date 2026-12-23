@@ -1,5 +1,10 @@
 # Änderungen
 
+## 1.4.2
+
+- Gemeinsame Logins einer ganzen Klasse gehen jetzt: Hat das Konto keinen eigenen Stundenplan, zeigt Gong den Plan der Klasse.
+- Gibt deine Schule nur eine Woche frei, klappt die Anmeldung trotzdem.
+
 ## 1.4.1
 
 - Die Schulsuche beim Einrichten geht wieder. Untis hatte die Adresse der Suche geändert.
