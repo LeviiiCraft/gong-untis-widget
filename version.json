@@ -1,7 +1,6 @@
 {
-  "version": "1.5.3",
+  "version": "1.5.4",
   "notes": [
-    "Sind Mitteilungen für Scriptable aus, klappen Anmelden und Laden trotzdem.",
-    "Ist dein eigener Stundenplan gesperrt, sucht Gong beim Anmelden immer nach dem Plan deiner Klasse."
+    "Klappt die Anmeldung nicht, sagt Gong dir, ob deine Schule IServ oder Microsoft nutzt und was du dann tun kannst."
   ]
 }
