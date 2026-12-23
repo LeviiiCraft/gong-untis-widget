@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.9.1
+
+- Neue Lizenz: Gong bleibt kostenlos für dich, aber Kopieren und Weiterverbreiten geht nur noch mit Erlaubnis.
+
 ## 1.9.0
 
 - Nur in der Beta: IServ als neues Portal, zum Testen.

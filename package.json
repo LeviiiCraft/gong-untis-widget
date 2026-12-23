@@ -1,10 +1,10 @@
 {
   "name": "gong-untis-widget",
-  "version": "1.9.0",
+  "version": "1.9.1",
   "private": true,
   "type": "module",
   "description": "Stundenplan-Widgets für WebUntis in Scriptable",
-  "license": "GPL-3.0-or-later",
+  "license": "SEE LICENSE IN LICENSE",
   "scripts": {
     "build": "node build.mjs",
     "test": "node build.mjs && node --test test/gong.test.mjs",

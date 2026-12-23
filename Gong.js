@@ -4,10 +4,10 @@
 
 // Gong: Stundenplan-Widgets für WebUntis und Schulmanager Online. Inoffiziell, nicht mit den Anbietern verbunden.
 // Diese Datei wird aus src/ gebaut (node build.mjs).
-// Copyright (C) 2026 LeviiiCraft. Freie Software unter der GNU GPL, Version 3 oder neuer:
+// Copyright (C) 2026 LeviiiCraft. Alle Rechte vorbehalten. Private Nutzung erlaubt, Weitergabe nur mit Erlaubnis:
 // https://github.com/LeviiiCraft/gong-untis-widget/blob/main/LICENSE
 
-const VERSION = "1.9.0";
+const VERSION = "1.9.1";
 // Zeigt, was noch niemand mit echtem Konto bestätigt hat. Nur im Branch beta-schulmanager an
 const BETA = false;
 const REPO = "LeviiiCraft/gong-untis-widget";
@@ -1438,7 +1438,28 @@ async function lanisWeek(session, mon) {
 
 // ---------- IServ ----------
 // Inoffiziell: Gong fragt dasselbe ab wie die Webseite der Schule. Eine Schule mit type "iserv" läuft hierüber.
-// Wege und Felder nach dem freien Projekt Ranzenpost (MIT, github.com/githuber110/ranzenpost).
+// Wege und Felder nach dem freien Projekt Ranzenpost (github.com/githuber110/ranzenpost). Dafür gilt:
+//   MIT License
+//
+//   Copyright (c) 2026 githuber110
+//
+//   Permission is hereby granted, free of charge, to any person obtaining a copy
+//   of this software and associated documentation files (the "Software"), to deal
+//   in the Software without restriction, including without limitation the rights
+//   to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+//   copies of the Software, and to permit persons to whom the Software is
+//   furnished to do so, subject to the following conditions:
+//
+//   The above copyright notice and this permission notice shall be included in all
+//   copies or substantial portions of the Software.
+//
+//   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+//   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+//   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+//   AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+//   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+//   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+//   SOFTWARE.
 // IServ hat zwei Stundenplan-Module: das neue, bunte aus der Schul-App ("app") und das alte, schlichte ("alt").
 // Noch mit keinem echten Konto bestätigt, deshalb findet Gong IServ-Adressen nur in der Beta.
 const isIserv = () => !!S.school && S.school.type === "iserv";
