@@ -170,6 +170,8 @@ function lanisRead(root) {
     if (!cells.length) continue;
     const head = cells.map(c => names.indexOf(wordsOf(c).slice(0, 2).toLowerCase()));
     if (!nodes(tr0, n => hasClass(n, "stunde")).length && head.filter(i => i >= 0).length > 1) { head.forEach((d, x) => { if (d >= 0) days[x] = d; }); continue; }
+    // Kopf- und Leerzeilen sind keine Stunde: keine Nummer, keine Uhrzeit, kein Unterricht, und keine Doppelstunde reicht hinein
+    if (!nodes(tr0, n => hasClass(n, "stunde")).length && !/\d/.test(wordsOf(cells[0])) && !Object.keys(busy).some(k => k.startsWith(`${y}/`))) continue;
     let x = 0;
     for (const c of cells) {
       while (busy[`${y}/${x}`]) x++;
