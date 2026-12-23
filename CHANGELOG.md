@@ -1,5 +1,10 @@
 # Änderungen
 
+## 1.5.6
+
+- In den Ferien kommst du im Plan jetzt bis zu den ersten Schultagen danach.
+- Klappt die Anmeldung nicht, sagt Gong dir, ob deine Schule IServ oder Microsoft nutzt und was du dann tun kannst.
+
 ## 1.5.5
 
 - Nur in der Beta: Sdui als neues Portal, zum Testen.

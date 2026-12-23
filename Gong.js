@@ -7,7 +7,7 @@
 // Copyright (C) 2026 LeviiiCraft. Freie Software unter der GNU GPL, Version 3 oder neuer:
 // https://github.com/LeviiiCraft/gong-untis-widget/blob/main/LICENSE
 
-const VERSION = "1.5.5";
+const VERSION = "1.5.6";
 // Zeigt, was noch niemand mit echtem Konto bestätigt hat. Nur im Branch beta-schulmanager an
 const BETA = true;
 const REPO = "LeviiiCraft/gong-untis-widget";
@@ -2230,9 +2230,10 @@ function appState(open = null) {
     return { s: hm(p.s), e: hm(p.e), name: s.name, icon: s.icon, c1: c[0], c2: c[1], dark: !!c[2], room: p.room, teacher: teacher(p), text: p.kind === "event" ? "" : p.text,
       kind: p.kind, tag: TAGS[p.kind] ? tr(TAGS[p.kind]) : "", past: d < today || (d === today && p.e <= t), run: runs(view, d, p) ? (mins(t) - mins(p.s)) / (mins(p.e) - mins(p.s)) : -1, left: mins(p.e) - mins(t) };
   };
+  // Diese Woche und zwei Wochen ab dem nächsten Schultag. Ferienwochen dazwischen fallen weg, sonst käme man nie bis zum Schulbeginn
   const days = [];
-  for (let d = monday(today); days.length < 15 && d <= addDays(mon, 11); d = addDays(d, 1)) {
-    if (weekday(d) % 6 === 0 && !planDay(d).length) continue;
+  for (let d = monday(today); d <= addDays(mon, 11); d = addDays(d, 1)) {
+    if ((d > addDays(monday(today), 6) && d < mon) || (weekday(d) % 6 === 0 && !planDay(d).length)) continue;
     const h = holidayOn(d);
     days.push({ d, label: DAYS[weekday(d)], n: d % 100, title: dayLabel(d, today), full: `${dayName(d)} · ${tr("KW {n}", { n: isoWeek(d) })}`, holiday: h ? h.name : "", list: planDay(d).map(p => lesson(d, p)),
       homework: extra.homework.filter(h => h.due === d).map(h => homeworkItem(h, today)) });
