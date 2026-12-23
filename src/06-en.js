@@ -45,7 +45,7 @@ const EN = {
   "{n} bis {d}: {x}": "{n} due {d}: {x}", "Es ist kein Unterricht eingetragen.": "No lessons are scheduled.", "Gerade hast du {n}{r} bis {e}.": "You have {n}{r} until {e}.",
   "Danach {n} um {t}{r}.": "Then {n} at {t}{r}.", "Danach hast du Schluss.": "Then you're done.", "{d} um {t}: {n}{r}.": "{d} at {t}: {n}{r}.",
   // Untis
-  "Kein persönlicher Stundenplan gefunden": "No personal timetable found", "Untis hat keinen Stundenplan geschickt": "Untis didn't send a timetable",
+  "Kein persönlicher Stundenplan gefunden": "No personal timetable found", "Eine Klasse zu diesem Konto war auch nicht zu finden.": "No class matching this account was found either.", "Untis hat keinen Stundenplan geschickt": "Untis didn't send a timetable",
   "Buch S. 84, Aufgaben 3 bis 6": "Book p. 84, exercises 3 to 6", "Vokabeln Unit 4 lernen": "Learn vocabulary for unit 4", "Erörterung fertig schreiben": "Finish the essay",
   "Wandertag": "School trip", "Am Freitag ist Wandertag. Treffpunkt 8:00 am Haupteingang.": "School trip on Friday. Meet at 8:00 at the main entrance.",
   "Elternsprechtag": "Parents' evening", "Die Anmeldung für den Elternsprechtag ist jetzt offen.": "Booking for parents' evening is now open.",
