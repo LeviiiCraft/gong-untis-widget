@@ -22,12 +22,12 @@ function appState(open = null) {
       kind: p.kind, tag: TAGS[p.kind] ? tr(TAGS[p.kind]) : "", past: d < today || (d === today && p.e <= t), run: runs(view, d, p) ? (mins(t) - mins(p.s)) / (mins(p.e) - mins(p.s)) : -1, left: mins(p.e) - mins(t) };
   };
   // Diese Woche und die nächsten zwei mit Unterricht. Ferienwochen dazwischen fallen weg, sonst käme man nie bis zum Schulbeginn
-  const cur = monday(today), later = [1, 2, 3, 4, 5, 6, 7, 8].map(n => addDays(cur, n * 7)).filter(m => [0, 1, 2, 3, 4, 5, 6].some(i => planDay(addDays(m, i)).length)).slice(0, 2);
+  const cur = weekOf(today), later = [1, 2, 3, 4, 5, 6, 7, 8].map(n => addDays(cur, n * 7)).filter(m => [0, 1, 2, 3, 4, 5, 6].some(i => planDay(addDays(m, i)).length)).slice(0, 2);
   const days = [];
   for (const d of [cur, ...(later.length ? later : [addDays(cur, 7)])].flatMap(m => [0, 1, 2, 3, 4, 5, 6].map(i => addDays(m, i)))) {
-    if (weekday(d) % 6 === 0 && !planDay(d).length) continue;
+    if (isWeekend(d) && !planDay(d).length) continue;
     const h = holidayOn(d);
-    days.push({ d, label: DAYS[weekday(d)], n: d % 100, title: dayLabel(d, today), full: `${dayName(d)} · ${tr("KW {n}", { n: isoWeek(d) })}`, holiday: h ? h.name : "", list: planDay(d).map(p => lesson(d, p)),
+    days.push({ d, label: DAYS[weekday(d)], n: d % 100, title: dayLabel(d, today), full: `${dayName(d)} · ${tr("KW {n}", { n: isoWeek(sundayWeek() ? addDays(d, 1) : d) })}`, holiday: h ? h.name : "", list: planDay(d).map(p => lesson(d, p)),
       homework: extra.homework.filter(h => h.due === d).map(h => homeworkItem(h, today)) });
   }
   const codes = [...new Set(Object.values(store.weeks).flatMap(w => w.p.map(p => p.subj)))].filter(Boolean).sort();
