@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.11.5
+
+- Sdui: Zeigt Gong nach der Anmeldung nur deine Eltern an, kannst du jetzt auch „Mein eigener Plan“ wählen.
+
 ## 1.11.4
 
 - Sdui: Zeigt Gong nach der Anmeldung nur deine Eltern an, kannst du jetzt auch „Mein eigener Plan“ wählen.
