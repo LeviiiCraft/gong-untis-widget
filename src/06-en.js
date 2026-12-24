@@ -63,7 +63,7 @@ const EN = {
   "Welche Kurse hast du?": "Which courses do you take?", "Diese Kurse finden gleichzeitig mit anderen statt. Tippe alle an, in die du gehst. Die anderen blendet Gong aus.": "These courses run at the same time as others. Tap all the ones you take. Gong hides the rest.",
   "Alle zeigen": "Show all",
   // IServ
-  "IServ, EduPage oder Adresse eingeben": "Enter IServ, EduPage or address", "Öffne WebUntis, IServ oder EduPage im Browser und kopier die Adresse hierher. Bei IServ geht auch deine IServ-Mailadresse, bei EduPage einfach das Wort „edupage“.": "Open WebUntis, IServ or EduPage in your browser and copy the address here. For IServ, your IServ email address works too, for EduPage just type “edupage”.",
+  "IServ, EduPage oder Adresse eingeben": "Enter IServ, EduPage or address", "Öffne WebUntis, IServ oder EduPage im Browser und kopier die Adresse hierher. Bei IServ geht auch deine IServ-Mailadresse, bei EduPage und DieSchulApp einfach der Name des Portals.": "Open WebUntis, IServ or EduPage in your browser and copy the address here. For IServ, your IServ email address works too, for EduPage and DieSchulApp just type the name.",
   "Unter dieser Adresse findet Gong weder WebUntis noch IServ oder EduPage. Sie sieht etwa so aus: schule.webuntis.com, schule.de oder schule.edupage.org": "Gong can't find WebUntis, IServ or EduPage at this address. It looks like this: school.webuntis.com, school.de or school.edupage.org",
   "In diesem IServ-Plan stehen keine Uhrzeiten. Fang oben an: Änderst du eine Zeit, rücken die danach mit.": "This IServ timetable doesn't list lesson times. Start at the top: when you change a time, the later ones move along.",
   "Benutzername oder Passwort stimmt nicht. Der Benutzername ist meistens vorname.nachname, wie auf der IServ-Seite deiner Schule.": "Wrong username or password. The username is usually firstname.lastname, as on your school's IServ page.",
@@ -71,6 +71,11 @@ const EN = {
   "IServ hat anders geantwortet als erwartet ({w}).": "IServ responded differently than expected ({w}).", "IServ hat dein Konto nach zu vielen Versuchen kurz gesperrt. Warte ein paar Minuten.": "IServ briefly locked your account after too many attempts. Wait a few minutes.",
   "Du hast in IServ noch das Startpasswort. Ändere es zuerst auf der Seite deiner Schule.": "You still have the initial IServ password. Change it on your school's page first.",
   "In IServ ist kein Stundenplan freigeschaltet, den Gong lesen kann.": "IServ has no timetable enabled that Gong can read.", "IServ hat keinen Stundenplan geschickt": "IServ didn't send a timetable", "Vertretung": "Substitution",
+  // DieSchulApp
+  "DieSchulApp hat anders geantwortet als erwartet ({w}).": "DieSchulApp responded differently than expected ({w}).", "DieSchulApp bekommt gerade zu viele Anfragen. Versuch es in ein paar Minuten noch mal.": "DieSchulApp is getting too many requests right now. Try again in a few minutes.",
+  "Dein Konto bei DieSchulApp verlangt einen zweiten Faktor. Das kann Gong noch nicht.": "Your DieSchulApp account requires a second factor. Gong can't do that yet.",
+  "Deine Schule hat den Stundenplan in DieSchulApp nicht freigegeben.": "Your school hasn't enabled the timetable in DieSchulApp.", "In DieSchulApp ist dir noch kein Kurs zugeordnet.": "You haven't been assigned to a course in DieSchulApp yet.",
+  "DieSchulApp hat keinen Stundenplan geschickt": "DieSchulApp didn't send a timetable",
   // EduPage
   "Diese EduPage-Adresse gibt es nicht. Prüf sie noch mal oder gib nur „edupage“ ein.": "This EduPage address doesn't exist. Check it again or just type “edupage”.",
   "EduPage hat die Anmeldung abgelehnt ({w}). Prüfe Benutzername, Passwort und Schule.": "EduPage rejected the sign-in ({w}). Check your username, password and school.",

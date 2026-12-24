@@ -170,6 +170,7 @@ async function fetchWeek(session, mon) {
   if (session.lanis) return await lanisWeek(session, mon);
   if (session.iserv) return await iservWeek(session, mon);
   if (session.edupage) return await eduWeek(session, mon);
+  if (session.schulapp) return await appWeek(session, mon);
   const j = await get(`${base()}/api/public/timetable/weekly/data?elementType=${session.type}&elementId=${session.id}&date=${iso(mon)}&formatId=1`, { Cookie: cookie(session.sid) });
   const data = j && j.data && j.data.result && j.data.result.data;
   if (!data || !data.elementPeriods) {
@@ -235,11 +236,11 @@ function parseWeek(data, id) {
 // quick: für Siri nur diese und nächste Woche, damit die Antwort in wenigen Sekunden kommt. quick.extras nennt, was zusätzlich geladen wird
 async function update(today, all, ready, quick = null) {
   const cur = monday(today), stamp = Date.now();
-  const session = S.demo ? null : ready || await (isSM() ? smOpen() : isSdui() ? sduiOpen() : isLanis() ? lanisOpen() : isIserv() ? iservOpen() : isEdu() ? eduOpen() : login(Keychain.get(KEY_USER), Keychain.get(KEY_PASS)));
+  const session = S.demo ? null : ready || await (isSM() ? smOpen() : isSdui() ? sduiOpen() : isLanis() ? lanisOpen() : isIserv() ? iservOpen() : isEdu() ? eduOpen() : isApp() ? appOpen() : login(Keychain.get(KEY_USER), Keychain.get(KEY_PASS)));
   if (session) session.all = !!all;
   if (session && session.sdui) sduiReady(session);
   // Im Schulportal kommen alle Wochen aus einer Abfrage, deshalb jedes Mal alle
-  const lanis = !!session && !!session.lanis, untis = !!session && !session.sm && !session.sdui && !session.iserv && !session.edupage && !lanis;
+  const lanis = !!session && !!session.lanis, untis = !!session && !session.sm && !session.sdui && !session.iserv && !session.edupage && !session.schulapp && !lanis;
   const load = async mon => { store.weeks[mon] = { t: stamp, p: S.demo ? parseWeek(demoWeek(mon, cur), 1) : await fetchWeek(session, mon) }; };
   // Manche Schulen geben nur eine der beiden Wochen frei, dann reicht die
   const both = async () => {
@@ -269,13 +270,13 @@ async function update(today, all, ready, quick = null) {
 
   if (!quick && stamp - store.holidaysAt > 864e5) {
     try {
-      const list = S.demo ? demoHolidays(cur) : lanis ? lanisFree(today).map(h => ({ startDate: h.a, endDate: h.b, name: h.name })) : session.sm || session.sdui || session.iserv || session.edupage ? [] : (await rpc("getHolidays", {}, session.sid)).result || [];
+      const list = S.demo ? demoHolidays(cur) : lanis ? lanisFree(today).map(h => ({ startDate: h.a, endDate: h.b, name: h.name })) : session.sm || session.sdui || session.iserv || session.edupage || session.schulapp ? [] : (await rpc("getHolidays", {}, session.sid)).result || [];
       store.holidays = list.map(h => ({ a: h.startDate, b: h.endDate, name: h.longName || h.name })).filter(h => h.b >= today).sort((x, y) => x.a - y.a).slice(0, 12);
     } catch (e) {}
     store.holidaysAt = stamp;
   }
-  // Bei Sdui, IServ und EduPage kommen Ferien mit dem Stundenplan, schon bekannte aus nicht neu geladenen Wochen bleiben
-  if (session && (session.sdui || session.iserv || session.edupage)) store.holidays = sduiHolidays([...store.holidays, ...(session.free || [])], today);
+  // Bei Sdui, IServ, EduPage und DieSchulApp kommen Ferien mit dem Stundenplan, schon bekannte aus nicht neu geladenen Wochen bleiben
+  if (session && (session.sdui || session.iserv || session.edupage || session.schulapp)) store.holidays = sduiHolidays([...store.holidays, ...(session.free || [])], today);
   if (session && session.sm) await smExtras(session, all, quick && (quick.extras || []));
   else if (untis && !session.guest) await fetchExtras(session, today, all, quick && (quick.extras || []));
   else if (S.demo && all) extra = { ...demoExtras(today), seen: extra.seen };

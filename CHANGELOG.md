@@ -1,5 +1,10 @@
 # Änderungen
 
+## 1.11.1
+
+- Neu in der Beta: DieSchulApp. Such bei der Schulsuche nach „DieSchulApp“ und melde dich mit deinem Login an.
+- IServ mit buntem Stundenplan: Ausfälle, Vertretungen und Raumwechsel erkennt Gong jetzt genauer.
+
 ## 1.11.0
 
 - Neu: Gong zeigt jetzt auch deinen Plan aus EduPage. Tippe bei der Schulsuche auf „EduPage oder Adresse eingeben“.

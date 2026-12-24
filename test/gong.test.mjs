@@ -1487,3 +1487,81 @@ test("Schulsuche: Abkürzungen führen zum Ort", async () => {
   await go("Städtisches Gymnasium");
   assert.deepEqual(asked, ["Xyz", "Städtisches Gymnasium", "Städtisches"], "allgemeine Wörter sucht Gong nicht einzeln");
 });
+
+// ---------- DieSchulApp ----------
+const APP = { type: "schulapp", server: "www.dieschulapp.de", login: "schulapp", name: "DieSchulApp" };
+function appServer(o = {}) {
+  const log = [], fail = (r, n) => { r.response = { statusCode: n }; return "<h1>nein</h1>"; };
+  let sid = 0;
+  return Object.assign(r => {
+    const u = new URL(r.url), path = u.pathname.replace("/api/1.0/", ""), q = Object.fromEntries(u.searchParams), cookie = (r.headers || {}).Cookie || "";
+    log.push({ host: u.hostname, path, q, method: r.method, body: r.body || "" });
+    if (u.hostname !== "www.dieschulapp.de") return null;
+    if (path === "admin/login/") {
+      const b = JSON.parse(r.body);
+      if (r.method !== "PUT" || b.user !== "vor.nach" || b.password !== "geheim") return fail(r, 403);
+      o.dead = false;
+      r.response = { statusCode: o.two ? 202 : 200, cookies: [{ name: "SESSION", value: "s" + ++sid }] };
+      return "";
+    }
+    if (!sid || cookie !== "SESSION=s" + sid || o.dead) return fail(r, 403);
+    if (path === "users/me") return o.me || { id: 5, courses: [{ id: 7 }, { id: 3 }], children: [] };
+    if (path === "school-settings/") return [{ timetable_availableForGuardiansAndStudents: true, substitutions_availableForGuardiansAndStudents: true, ...o.rights }];
+    if (path === "current-timetable/") return o.locked ? fail(r, 403) : { ...(o.students ? { students: o.students } : { entries: (o.plan(q.date) || []) }), vacations: [{ id: 1, name: "Winterferien", startDate: "2026-12-23", endDate: "2027-01-06" }] };
+    return fail(r, 404);
+  }, { log });
+}
+const appGo = (more = {}, pass = "geheim") => `return await ACTIONS.login(${JSON.stringify({ school: { ...APP, ...more }, user: "vor.nach", pass })});`;
+const appChange = (type, now, was, more = {}) => { const e = appEntry(now), old = was && appEntry(was); return { ...e, ...(type === "canceled" || type === "school-event" ? { courseSubject: { id: 1, teachers: [], subject: null }, room: null } : {}), substitutionType: type, ...(old ? { originalTimeTableEntry: old } : {}), ...more }; };
+
+test("DieSchulApp: anmelden, Ausfall, Vertretung, Raumwechsel, Zusatzstunde und Ferien", async () => {
+  const bw = [3, 1, "BW", "Neu", "R1", 1], ma = [3, 2, "M", "Ri", "R1", 2], en = [3, 3, "E", "Smi", "R1", 3], de = [4, 1, "D", "Hof", "R2", 4], ge = [4, 2, "Ge", "Ke", "R2", 5];
+  const plan = date => date !== "2026-12-14" ? [bw, ma, en, de, ge].map(appEntry) : [
+    appChange("canceled", bw, bw, { message: "Lehrkraft krank" }), appChange("substituted", [3, 2, "M", "Mü", "R4", 2], ma, { changedParts: { teachers: true, room: true } }), appChange("substituted", [3, 3, "Sp", "Smi", "R1", 3], en, { changedParts: { subject: true } }),
+    appChange("substituted", [4, 1, "D", "Hof", "R9", 4], de, { changedParts: { room: true } }), appChange("school-event", ge, ge, { displayText: "Wandertag" }), appChange("created", [4, 3, "KL", "Ri", "R2", 9])];
+  const server = appServer({ plan }), d = device({ now: THURSDAY, server }), r = await d.run({ extra: appGo() });
+  assert.equal(r.error, undefined);
+  assert.equal(r.portal, "DieSchulApp");
+  assert.ok(server.log.every(x => x.host === "www.dieschulapp.de"));
+  assert.equal(server.log.filter(x => x.path === "admin/login/").length, 1);
+  assert.deepEqual(server.log.find(x => x.path === "current-timetable/").q, { date: "2026-12-14", week: "true", substitutions: "true", filterBy: "courseSubject.course:in(3|7)" });
+  const [thu, fri, next, hols] = await d.run({ extra: `${dayRows} return [show(20261217), show(20261218), show(20261224), store.holidays];` });
+  assert.deepEqual(thu, ["800|cancel|BW|Neu|R1|Lehrkraft krank", "845|subst|M|Mü|R4|", "950|subst|Sp|Smi|R1|statt E"]);
+  assert.deepEqual(fri, ["800|room|D|Hof|R9|", "845|cancel|Ge|Ke|R2|Wandertag", "950|add|KL|Ri|R2|"]);
+  assert.deepEqual([next, hols], [[], [{ a: 20261223, b: 20270106, name: "Winterferien" }]]);
+  await d.run({ extra: "await ACTIONS.finish(); await ACTIONS.diagnose();" });
+  const text = d.log.copied.at(-1);
+  assert.match(text, /substitutionType/);
+  assert.match(text, /school-event/);
+  assert.ok(!/Neu|Smi|Geheim|R1|lang|geheim|vor\.nach|Wandertag|krank/.test(text), text);
+});
+
+test("DieSchulApp: Sitzung erneuern, Eltern, Fehler und fremde Server", async () => {
+  const plan = () => [[3, 1, "BW", "Neu", "R1", 1]].map(appEntry), o = { plan }, server = appServer(o), d = device({ now: THURSDAY, server }), logins = () => server.log.filter(x => x.path === "admin/login/").length;
+  await d.run({ extra: appGo() });
+  await d.run({ extra: "await ACTIONS.finish();" });
+  assert.equal(await d.run({ extra: "return await refresh(true);" }), "");
+  assert.equal(logins(), 1, "die Sitzung wird weiterverwendet");
+  o.dead = true;
+  assert.equal(await d.run({ extra: "return await refresh(true);" }), "");
+  assert.equal(logins(), 2, "nur eine neue Anmeldung für alle Wochen");
+  const go = async (x, more, pass) => (await device({ now: THURSDAY, server: appServer({ plan, ...x }) }).run({ extra: appGo(more, pass) }));
+  assert.match((await go({}, {}, "falsch")).error, /Benutzername oder Passwort/);
+  assert.match((await go({ two: true })).error, /zweiten Faktor/);
+  assert.match((await go({ locked: true })).error, /keinen Stundenplan geschickt \(403\)/);
+  assert.match((await go({ rights: { timetable_availableForGuardiansAndStudents: false } })).error, /nicht freigegeben/);
+  assert.match((await go({ me: { id: 1 } })).error, /kein Kurs/);
+  assert.equal((await go({}, { server: "boese.example" })).error, "Unbekannter Server.");
+  // Geschwister im selben Kurs: Nur die Stunden des gewählten Kindes
+  const kid = (id, name) => ({ id, forename: name, surname: "Muster", courses: [{ id: 7 }] }), me = { id: 1, courses: [], children: [kid(11, "Mia"), kid(12, "Ole")] };
+  const students = [{ student: { id: 11 }, entries: [appEntry([3, 1, "F", "A", "R1", 1])] }, { student: { id: 12 }, entries: [appEntry([3, 1, "L", "B", "R2", 2])] }];
+  assert.equal((await go({ me, students })).choose, "child");
+  const e = device({ now: THURSDAY, server: appServer({ me, students }) });
+  assert.equal((await e.run({ extra: appGo({ child: "12" }) })).error, undefined);
+  assert.deepEqual(await e.run({ extra: `${dayRows} return show(20261217);` }), ["800|std|L|B|R2|"]);
+});
+
+test("DieSchulApp: über den Namen finden, nur in der Beta", async () => {
+  const [beta, ...r] = await device({ now: THURSDAY, server: () => ({ result: { schools: [] } }) }).run({ extra: `return [BETA, (await ACTIONS.search({ q: "DieSchulApp" })).list.length, ...["die schulapp", "https://www.dieschulapp.de/app/login", "Schulappel", "Schule"].map(x => !!appFromText(x))];` });
+  assert.deepEqual(r, [beta ? 1 : 0, true, true, false, false]);
+});
