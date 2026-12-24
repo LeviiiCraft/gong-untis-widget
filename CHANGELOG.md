@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.10.6
+
+- Die Schulsuche ist schneller und wartet nicht mehr auf Portale, die gerade hängen.
+- Auch Abkürzungen wie „GHS Zülpich“ führen jetzt zu deiner Schule.
+- Bricht die Verbindung kurz ab, versucht Gong es von selbst noch mal.
+
 ## 1.10.5
 
 - Klappt die Anmeldung nicht und deine Schule gibt es auch bei einem anderen Portal, führt dich Gong direkt dorthin.

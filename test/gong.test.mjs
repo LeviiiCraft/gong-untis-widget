@@ -532,7 +532,7 @@ test("Schulsuche bei Schulmanager fragt ohne Bindestriche", async () => {
     return { results: [{ status: 200, data: [] }] };
   } });
   await d.run({ extra: `return await searchSchools("Goethe-Gymnasium  Bad-Tölz");` });
-  assert.deepEqual(asked, ["Goethe Gymnasium Bad Tölz"]);
+  assert.deepEqual(asked, ["Goethe Gymnasium Bad Tölz", "Bad Tölz"], "erst alles, dann nur der Ort");
 });
 
 test("Schulsuche findet beide Portale, auch wenn eins ausfällt", async () => {
@@ -1457,4 +1457,32 @@ test("Falsches Passwort: Gong nennt dieselbe Schule bei einem anderen Portal", a
   const d = device({ now: THURSDAY, server: r => r.url.includes("jsonrpc") ? { error: { code: -8504 } } : null });
   const r = await d.run({ extra: `return await ACTIONS.login({ school: { server: "abc.webuntis.com", login: "abc", name: "A" }, user: "a", pass: "b" });` });
   assert.equal(r.wrong, true);
+});
+
+test("Schulsuche: ein hängendes Portal hält die Treffer der anderen nicht auf", async () => {
+  const hit = { result: { schools: [{ server: "a.webuntis.com", loginName: "a", displayName: "Gem. Hauptschule Zülpich", address: "Zülpich" }] } };
+  const d = device({ now: THURSDAY, server: r => r.url.includes("schoolquery2") ? hit : new Promise(() => {}) }), t = Date.now();
+  const r = await d.run({ extra: `return await searchSchools("Zülpich");` });
+  assert.deepEqual([r.list.length, r.missing], [1, ["Schulmanager", "Sdui", "Schulportal Hessen"]]);
+  assert.ok(Date.now() - t < 5000);
+});
+
+test("Schulsuche: Verbindungsfehler wird einmal wiederholt und dann genannt", async () => {
+  let n = 0;
+  const lost = () => { throw new Error("The network connection was lost."); };
+  const once = device({ now: THURSDAY, server: r => r.url.includes("schoolquery2") ? (n++ ? { result: { schools: [{ server: "a.webuntis.com", loginName: "a", displayName: "A", address: "" }] } } : lost()) : lost() });
+  assert.equal((await once.run({ extra: `return await searchSchools("Test");` })).list.length, 1);
+  const never = await device({ now: THURSDAY, server: lost }).run({ extra: `return await ACTIONS.search({ q: "Test" });` });
+  assert.match(never.error, /kein Portal \(The network connection was lost/);
+});
+
+test("Schulsuche: Abkürzungen führen zum Ort", async () => {
+  const asked = [], server = r => { if (!r.url.includes("schoolquery2")) return null; const q = JSON.parse(r.body).params[0].search; asked.push(q); return { result: { schools: q === "Zülpich" ? [{ server: "a.webuntis.com", loginName: "a", displayName: "Gem. Hauptschule Zülpich", address: "" }] : [] } }; };
+  const go = q => device({ now: THURSDAY, server }).run({ extra: `return await searchSchools(${JSON.stringify(q)});` });
+  const r = await go("GHS Zülpich");
+  assert.deepEqual([r.word, r.list.length], ["Zülpich", 1]);
+  asked.length = 0;
+  assert.equal((await go("Xyz")).list.length, 0);
+  await go("Städtisches Gymnasium");
+  assert.deepEqual(asked, ["Xyz", "Städtisches Gymnasium", "Städtisches"], "allgemeine Wörter sucht Gong nicht einzeln");
 });

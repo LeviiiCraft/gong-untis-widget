@@ -153,10 +153,17 @@ function school(){
   $(".foot").remove();
   const show=list=>{$("#res").innerHTML=list.map((s,i)=>`<button class="item tap in" data-i="${i}" style="animation-delay:${i*25}ms"><span class="tile" style="${grad(...A.palette[6])}">${ico("building.2.fill")}</span><span class="grow"><span class="b" style="display:block">${esc(s.name)}</span><span class="small">${[PORTAL[s.type]||"WebUntis",esc(s.address)].filter(Boolean).join(" · ")}</span></span>${ico("chevron.right")}</button>`).join("");on("#res .item",e=>{pick.school=list[e.dataset.i];pick.found=list;go("login")})};
   const note=s=>$("#res").innerHTML=`<p style="padding:8px 4px">${s}</p>`;
-  let last=0;
-  on("#q",e=>{clearTimeout(timer);const q=e.value.trim();if(q.length<3)return note(q?t("Noch etwas genauer, mindestens 3 Buchstaben."):"");
-    timer=setTimeout(async()=>{const n=++last;note(t("Suche …"));const r=await call("search",{q});if(n!==last||step!=="school")return;
-      r.error?note(esc(r.error)+" "+t("Du kannst auch die Adresse eingeben.")):r.many?note(t("Zu viele Treffer. Gib noch den Ort dazu ein.")):r.list.length?(show(r.list),r.more&&$("#res").insertAdjacentHTML("afterbegin",`<p style="padding:0 4px 10px">${t("Bei WebUntis gibt es zu viele Treffer. Fehlt deine Schule, gib noch den Ort dazu ein.")}</p>`)):note(t("Nichts gefunden. Versuch es nur mit dem Ort oder gib die Adresse ein."))},450)},"input");
+  // Immer nur eine Suche auf einmal, danach gleich die neueste Eingabe. Sonst warten alle Zwischenstände hintereinander
+  let want="",busy=false;
+  const hint=s=>$("#res").insertAdjacentHTML("afterbegin",`<p style="padding:0 4px 10px">${s}</p>`);
+  const find=async()=>{if(busy)return;busy=true;let q,r;do{q=want;r=await call("search",{q})}while(want&&want!==q&&step==="school");busy=false;if(!want||step!=="school"||!$("#q"))return;
+    const slow=(r.missing||[]).length?t("Gerade keine Antwort von {p}. Fehlt deine Schule, such gleich noch mal.",{p:r.missing.join(", ")}):"";
+    if(r.error)return note(esc(r.error)+" "+t("Du kannst auch die Adresse eingeben."));
+    if(r.many)return note(t("Zu viele Treffer. Gib noch den Ort dazu ein."));
+    if(!r.list.length)return note(slow||t("Nichts gefunden. Versuch es nur mit dem Ort oder gib die Adresse ein."));
+    show(r.list);if(r.more)hint(t("Bei WebUntis gibt es zu viele Treffer. Fehlt deine Schule, gib noch den Ort dazu ein."));if(slow)hint(slow);if(r.word)hint(t("Nichts Genaues gefunden. Das gibt es zu „{w}“:",{w:esc(r.word)}))};
+  on("#q",e=>{clearTimeout(timer);const q=e.value.trim();want="";if(q.length<3)return note(q?t("Noch etwas genauer, mindestens 3 Buchstaben."):"");
+    timer=setTimeout(()=>{want=q;note(t("Suche …"));find()},450)},"input");
   on("#url",()=>sheet(`<h1 style="font-size:26px">${t("Adresse eingeben")}</h1><p>${A.beta?t("Öffne WebUntis, IServ oder EduPage im Browser und kopier die Adresse hierher. Bei IServ geht auch deine IServ-Mailadresse, bei EduPage einfach das Wort „edupage“."):t("Öffne WebUntis im Browser und kopier die Adresse hierher.")}</p><label class="field">${ico("link")}<input id="u" placeholder="${A.beta?"schule.de":"schule.webuntis.com"}" autocapitalize="off" autocorrect="off" inputmode="url" aria-label="${t("Adresse")}"></label><div id="ue"></div><button class="cta" id="ok" style="margin-top:16px">${t("Weiter")}</button>`,()=>{
     on("#ok",async e=>{if(e.disabled)return;e.disabled=true;$("#ue").innerHTML=`<p>${t("Suche …")}</p>`;const r=await call("url",{q:$("#u").value});if(!$("#ue"))return;e.disabled=false;if(r.error)return $("#ue").innerHTML=`<div class="err">${esc(r.error)}</div>`;pick.school=r;pick.found=[];closeSheet();go("login")})}));
 }

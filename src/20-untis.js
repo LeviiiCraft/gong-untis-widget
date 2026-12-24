@@ -19,13 +19,42 @@ async function get(url, headers) {
 const rpc = async (method, params, sid) =>
   (await post(`${base()}/jsonrpc.do?school=${encodeURIComponent(S.school.login)}`, { id: "gong", jsonrpc: "2.0", method, params }, sid ? { Cookie: cookie(sid) } : {})).json;
 
-// Sucht gleichzeitig in allen Portalen. Fällt eins aus, bleiben die Treffer der anderen
-async function searchSchools(query) {
-  const [a, ...rest] = await Promise.all([untisSchools(query), smSchools(query), sduiSchools(query), lanisSchools(query)].map(p => p.catch(error => ({ error }))));
-  if (a.error && rest.every(r => r.error)) throw a.error;
-  const found = [a.list || [], ...rest.map(r => Array.isArray(r) ? r : [])], list = [];
+// Sucht gleichzeitig in allen Portalen. Fällt eins aus oder braucht es zu lange, reichen die Treffer der anderen
+const SEARCH_WAIT = 3000, SEARCH_PORTALS = ["WebUntis", "Schulmanager", "Sdui", "Schulportal Hessen"];
+async function askPortals(query) {
+  const got = [], started = Date.now();
+  const ask = async f => {
+    try { return await f(query); } catch (e) {
+      // iOS verliert manchmal die Verbindung, wenn Scriptable gerade erst nach vorn kommt. Dann klappt es beim zweiten Mal
+      if (Date.now() - started > SEARCH_WAIT) throw e;
+      return await f(query);
+    }
+  };
+  await new Promise(done => {
+    let late = false;
+    const all = [untisSchools, smSchools, sduiSchools, lanisSchools], hits = r => !!r && ((r.list || r).length > 0 || !!r.many);
+    const check = () => { if (got.filter(Boolean).length === all.length || (late && got.some(hits))) done(); };
+    all.forEach((f, i) => ask(f).catch(error => ({ error })).then(r => { got[i] = r; check(); }));
+    Timer.schedule(SEARCH_WAIT, false, () => { late = true; check(); });
+  });
+  const a = got[0] || {}, found = SEARCH_PORTALS.map((p, i) => { const r = got[i], l = i ? r : r && r.list; return Array.isArray(l) ? l : []; }), list = [];
   for (let i = 0; i < Math.max(...found.map(l => l.length)); i++) list.push(...found.map(l => l[i]).filter(Boolean));
-  return { list, many: !!a.many && !list.length, more: !!a.many };
+  const missing = SEARCH_PORTALS.filter((p, i) => !got[i] || got[i].error);
+  return { list, many: !!a.many && !list.length, more: !!a.many, missing, error: missing.length === SEARCH_PORTALS.length ? a.error : null };
+}
+// Abkürzungen wie GHS kennt kein Portal. Gibt es zur ganzen Eingabe nichts, hilft oft das letzte eigene Wort, meistens der Ort
+const SCHOOL_WORD = /schulen?$|gymnasium$|kolleg$|^(gym|am|an|der|die|das|dem|den|im|in|bei|und|für|von|zu|zum|zur|str|straße|sankt|bad)$/i;
+async function searchSchools(query) {
+  const first = await askPortals(query);
+  if (first.error) return { error: tr("Gerade antwortet kein Portal ({w}). Versuch es gleich noch mal.", { w: clip(String(first.error.message || first.error), 90) }) };
+  if (first.list.length || first.many) return first;
+  const words = query.split(/[\s,]+/).filter(Boolean), own = words.filter(w => w.length > 3 && !/\d/.test(w) && !SCHOOL_WORD.test(w)).reverse();
+  if (words.length < 2) return first;
+  for (const word of own.slice(0, 2)) {
+    const r = await askPortals(word);
+    if (r.list.length) return { ...r, word };
+  }
+  return first;
 }
 // dieselbe Suche wie in der Untis-App
 async function untisSchools(query) {
