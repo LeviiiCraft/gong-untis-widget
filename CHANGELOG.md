@@ -1,5 +1,12 @@
 # Änderungen
 
+## 1.11.0
+
+- Neu: Gong zeigt jetzt auch deinen Plan aus EduPage. Tippe bei der Schulsuche auf „EduPage oder Adresse eingeben“.
+- Die Schulsuche ist schneller und wartet nicht mehr auf Portale, die gerade hängen.
+- Auch Abkürzungen wie „GHS Zülpich“ führen jetzt zu deiner Schule.
+- Bricht die Verbindung kurz ab, versucht Gong es von selbst noch mal.
+
 ## 1.10.7
 
 - EduPage ist bereit für das normale Gong. In der Beta ändert sich dabei nichts für dich.
