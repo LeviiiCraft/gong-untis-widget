@@ -194,7 +194,7 @@ const EN = {
   "Sprich die Frage ein, zum Beispiel „Was ist meine nächste Stunde?“": "Record the question, for example “What's my next lesson?”",
   "So kannst du die Antwort auch in eigenen Kurzbefehlen weiterverwenden.": "This way you can also use the answer in your own shortcuts.", "„{c}“ kopiert": "“{c}” copied",
   "Kurzbefehl laden": "Get shortcut", "Frag Gong": "Ask Gong", "Ein Kurzbefehl für alle Fragen": "One shortcut for every question",
-  "Sag „Hey Siri, Frag Gong“ und dann deine Frage, zum Beispiel „Wann ist heute Schule aus?“": "Say “Hey Siri, Ask Gong” and then your question, for example “When does school end today?”",
+  "Sag nur „Hey Siri, Frag Gong“ und warte, bis Siri nachfragt. Erst dann kommt deine Frage, zum Beispiel „Wann ist heute Schule aus?“": "Just say “Hey Siri, Ask Gong” and wait until Siri asks back. Then ask your question, for example “When does school end today?”",
   "Tippe auf „Kurzbefehl laden“ und dann in der Kurzbefehle-App auf „Kurzbefehl hinzufügen“. Mehr ist nicht zu tun.": "Tap “Get shortcut”, then “Add Shortcut” in the Shortcuts app. That's all.",
   "Einzelne Fragen": "Single questions", "Oder selbst bauen": "Or build it yourself", "Füge „Ergebnis anzeigen“ hinzu, dann liest Siri die Antwort vor.": "Add “Show Result” so Siri reads the answer out loud.",
   "Mehrere auf einmal": "Several at once", "Ausgewählte hinzufügen ({n})": "Add selected ({n})", "{i} von {n}": "{i} of {n}", "Nächster": "Next",

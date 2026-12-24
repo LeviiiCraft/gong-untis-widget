@@ -337,6 +337,14 @@ test("Siri-Kurzbefehle aus Scriptable: Argument frage und Knopf in der App", asy
   assert.deepEqual(d.log.opened, ["scriptable:///open/Gong?openSettings=true", "scriptable:///open/Gong?openSettings=true"]);
 });
 
+test("Siri wartet höchstens drei Sekunden auf ein langsames Portal", async () => {
+  const d = device({ now: THURSDAY, server: () => new Promise(() => {}), keys: { "gong-user": "a", "gong-pass": "b" }, files: { "docs/gong-settings.json": JSON.stringify({ ready: true, school: { server: "abc.webuntis.com", login: "abc", name: "ABC" } }) } });
+  const start = Date.now();
+  await d.run({ shortcut: "heute", siri: true });
+  const ms = Date.now() - start;
+  assert.ok(ms > 2500 && ms < 4500, `${ms} ms`);
+});
+
 test("frei gesprochene Fragen für „Frag Gong“", async () => {
   const d = await demo();
   const r = await d.run({ extra: `return ["Wann hab ich heute Schluss", "was habe ich morgen auf", "Fällt morgen was aus?", "Wann schreiben wir die nächste Arbeit",

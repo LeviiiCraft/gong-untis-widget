@@ -1,5 +1,10 @@
 # Änderungen
 
+## 1.11.2
+
+- Siri antwortet schneller: Gong wartet höchstens drei Sekunden auf den Plan und nimmt sonst den letzten Stand.
+- „Frag Gong“ ist besser erklärt: Erst den Namen sagen, dann auf die Nachfrage warten, dann die Frage stellen.
+
 ## 1.11.1
 
 - Neu in der Beta: DieSchulApp. Such bei der Schulsuche nach „DieSchulApp“ und melde dich mit deinem Login an.
