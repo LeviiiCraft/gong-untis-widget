@@ -50,7 +50,7 @@ async function appFind(session) {
   if (me.status !== 200 || !me.data || typeof me.data !== "object") throw appOdd("Konto", me.status);
   const rights = (Array.isArray(set.data) ? set.data[0] : set.data) || {}, kids = iservList(me.data.children), { child } = S.school;
   const people = kids.map(k => ({ id: String(k.id), name: [k.forename, k.surname].filter(Boolean).join(" ") || String(k.displayname || k.id) }));
-  if (people.length > 1 && !people.some(p => p.id === child)) throw smAsk(people, "child");
+  if (people.length > 1) askChild(people);
   const who = kids.length ? kids.find(k => String(k.id) === child) || kids[0] : me.data;
   const list = iservList(who.courses).length ? who.courses : [who.mainCourse], courses = [...new Set(iservList(list).map(c => Number(c.id)).filter(n => n > 0))].sort((a, b) => a - b);
   // Für die Diagnose: nur Aufbau und Anzahl, keine Namen, Fächer oder Räume

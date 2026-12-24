@@ -126,9 +126,11 @@ async function login(user, pass) {
     if (json.state !== "SUCCESS" || !c) throw new Error("LOGIN");
     sid = c.value;
   }
+  // Hat jemand ein Kind gewählt, gilt das und nicht, was Untis bei der Anmeldung nennt
+  if (S.school.child) person = S.person;
   // Hat schon einmal nur der Klassenplan funktioniert, gleich wieder den nehmen
   if (S.person && S.person.type === 1 && !(person && person.type === 2)) person = S.person;
-  if (!person || ![1, 2, 5].includes(person.type) || !(person.id > 0)) person = S.person || await whoAmI(sid).catch(e => findClass(sid, user, klasse, e));
+  if (!person || ![1, 2, 5].includes(person.type) || !(person.id > 0)) person = S.person || await whoAmI(sid).catch(e => { if (e.message === "WAHL") throw e; return findClass(sid, user, klasse, e); });
   return { sid, user, klasse, ...person };
 }
 // Gemeinsamer Login einer ganzen Klasse: Er hat keinen eigenen Plan, also gilt der Plan der Klasse.
@@ -148,7 +150,7 @@ async function findClass(sid, user, klasse, error) {
   if (!list.length) error.message += ` ${tr("Eine Klasse zu diesem Konto war auch nicht zu finden.")}`;
   throw error;
 }
-// Für Eltern und Schulen ohne JSON-RPC: eigene oder erste Kinder-ID aus den App-Daten lesen
+// Für Eltern und Schulen ohne JSON-RPC: eigene Nummer oder die des Kindes aus den App-Daten lesen
 // Manche Schnittstellen wollen zusätzlich einen Token, den es für die laufende Sitzung gibt
 async function bearer(sid) {
   const r = new Request(`${base()}/api/token/new`);
@@ -158,8 +160,9 @@ async function bearer(sid) {
 }
 async function whoAmI(sid) {
   const d = await get(`${base()}/api/rest/view/v1/app/data`, { Cookie: cookie(sid), Authorization: `Bearer ${await bearer(sid)}` });
-  const u = d.user || {}, child = (u.students || [])[0];
-  if (child && child.id) return { id: child.id, type: 5 };
+  const u = d.user || {}, kids = (Array.isArray(u.students) ? u.students : []).filter(s => s && s.id).map((s, i) => ({ id: s.id, name: String(s.displayName || s.name || "").trim() || tr("Kind {n}", { n: i + 1 }) }));
+  if (kids.length > 1) askChild(kids);
+  if (kids.length) return { id: (kids.find(k => k.id === S.school.child) || kids[0]).id, type: 5 };
   if (u.person && u.person.id) return { id: u.person.id, type: (u.roles || []).includes("TEACHER") ? 2 : 5 };
   throw new Error(tr("Kein persönlicher Stundenplan gefunden"));
 }
@@ -251,13 +254,15 @@ async function update(today, all, ready, quick = null) {
   try { await both(); } catch (e) {
     // Ein eigener Plan, der schon einmal ging, wird nie durch den der Klasse ersetzt. S.person allein beweist das nicht,
     // denn bis 1.4.1 stand es schon vor dem ersten geladenen Plan fest
-    if (!e.noPlan || session.type === 2 || (store.ok && S.person && S.person.type !== 1)) throw e;
+    if (!e.noPlan || KID || session.type === 2 || (store.ok && S.person && S.person.type !== 1)) throw e;
     const found = await findClass(session.sid, session.user, session.klasse, e);
     if (session.type === 1 && session.id === found.id) throw e;
     Object.assign(session, found);
     await both();
   }
   if (session) S.person = { id: session.id, type: session.type };
+  if (session && KIDS) S.kids = KIDS;
+  KIDS = null;
 
   const todo = [];
   if (!quick) for (const n of [2, 3, 4, 5, 6, 7, 8, -1, -2, -3, -4, -5, -6]) {
@@ -291,11 +296,13 @@ const strip = html => String(html || "").replace(/<br\s*\/?>|<\/p>|<\/li>/gi, "\
   .replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&")
   .replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
 const EXTRA_EVERY = { homework: 30 * 60e3, news: 30 * 60e3, inbox: 30 * 60e3, absences: 12 * 36e5 };
-function parseHomework(d) {
+function parseHomework(d, kid = 0) {
   if (!d || !Array.isArray(d.homeworks)) return [];
+  // Eltern bekommen die Hausaufgaben aller Kinder, records nennt zu jeder die Nummern der Kinder
+  const other = new Set(!kid ? [] : (Array.isArray(d.records) ? d.records : []).filter(r => r && Array.isArray(r.elementIds) && r.elementIds.length && !r.elementIds.includes(kid)).map(r => r.homeworkId));
   const lessons = {};
   for (const l of d.lessons || []) lessons[l.id] = l;
-  return d.homeworks.filter(h => h && h.dueDate).map(h => ({
+  return d.homeworks.filter(h => h && h.dueDate && !other.has(h.id)).map(h => ({
     id: h.id, date: h.date || 0, due: h.dueDate, subj: String((lessons[h.lessonId] || {}).subject || ""),
     text: clip(strip(h.text), 400), remark: clip(strip(h.remark), 200), done: !!h.completed,
   })).sort((a, b) => a.due - b.due).slice(0, 40);
@@ -311,7 +318,7 @@ const parseAbsences = d => ((d && d.absences) || []).map(a => ({
 async function fetchExtras(session, today, all, only = null) {
   const h = { Cookie: cookie(session.sid) }, now = Date.now();
   const jobs = {
-    homework: async () => { extra.homework = parseHomework((await get(`${base()}/api/homeworks/lessons?startDate=${addDays(today, -7)}&endDate=${addDays(today, 28)}`, h)).data); },
+    homework: async () => { extra.homework = parseHomework((await get(`${base()}/api/homeworks/lessons?startDate=${addDays(today, -7)}&endDate=${addDays(today, 28)}`, h)).data, S.kids.length > 1 ? session.id : 0); },
     news: async () => { extra.news = parseNews((await get(`${base()}/api/public/news/newsWidgetData?date=${today}`, h)).data); },
     inbox: async () => { extra.inbox = parseInbox(await get(`${base()}/api/rest/view/v1/messages`, { ...h, Authorization: `Bearer ${await bearer(session.sid)}` })); },
     absences: async () => {

@@ -45,7 +45,7 @@ function appState(open = null) {
     update: pendingUpdate(), updates: S.updates !== false,
     lang: S.lang || "auto", t: DICT, glass: GLASS_FROM, ios: Device.systemVersion ? Device.systemVersion() : "",
     questions: QUESTIONS.map(([code, q, name]) => ({ code, q: tr(q), name: tr(name), a: siriAnswer(code, view), link: !!shortcutLink(code) })), ask: !!shortcutLink("frag"),
-    info: schoolInfo(today), open,
+    info: schoolInfo(today), open, kids: S.demo || S.kids.length < 2 ? [] : S.kids.map(k => ({ id: k.id, label: kidLabel(k), param: kidParam(k), on: k === shownKid() })),
   };
 }
 const ACCENTS = ["#FFC93C", "#FF9550", "#FF6A63", "#FF7AB2", "#A77BFF", "#4F86FF", "#22BFA9", "#7CCB4B"];
@@ -67,7 +67,7 @@ function schoolInfo(today) {
 // Fragt höchstens zweimal am Tag bei GitHub, ob es eine neue Version gibt. Installiert wird nur auf Knopfdruck
 // Was es nur in der Beta gibt. Wer davon nichts benutzt, kommt mit dem nächsten Update zurück zur normalen Version.
 // Ist etwas für alle fertig, hier streichen: Dann wechseln auch diese Tester. Die neue Version in main muss höher sein als die Beta
-const BETA_ONLY = [() => isIserv(), () => isApp(), () => S.school.auth === "key"];
+const BETA_ONLY = [() => isIserv(), () => isApp(), () => S.school.auth === "key", () => S.kids.length > 1];
 const channel = () => BETA && (!S.ready || S.demo || !S.school || BETA_ONLY.some(uses => uses())) ? "beta" : "main";
 const rawURL = (file, branch) => `https://raw.githubusercontent.com/${REPO}/${branch}/${file}`;
 function newer(a, b) {
@@ -138,14 +138,17 @@ const ACTIONS = {
   async url({ q }) { return schoolFromURL(q) || (BETA && appFromText(q)) || await eduFromURL(q) || (BETA && await iservFromURL(q)) || { error: BETA ? tr("Unter dieser Adresse findet Gong weder WebUntis noch IServ oder EduPage. Sie sieht etwa so aus: schule.webuntis.com, schule.de oder schule.edupage.org") : tr("Unter dieser Adresse findet Gong weder WebUntis noch EduPage. Sie sieht etwa so aus: schule.webuntis.com oder schule.edupage.org") }; },
   // Antwortet mit { code } oder { choose, list }, wenn Schulmanager noch einen Code oder eine Auswahl braucht
   async login({ school, user, pass, code }) {
+    useMain();
     const link = school.auth === "key" ? keyFromLink(pass) : null;
     if (link) { school = { ...school, server: link.server, login: link.login }; user = link.user; pass = link.key; }
     if (school.type === "sm" ? school.server !== SM_HOST : school.type === "sdui" ? school.server !== SDUI_HOST : school.type === "lanis" ? school.server !== LANIS_HOST || !/^\d+$/.test(school.login) : school.type === "iserv" ? !ISERV_HOST.test(school.server) : school.type === "edupage" ? !EDU_HOST.test(school.server) : school.type === "schulapp" ? school.server !== APP_HOST : !/^[a-z0-9-]+\.webuntis\.com$/i.test(school.server)) return { error: tr("Unbekannter Server.") };
-    const old = { school: S.school, person: S.person, demo: S.demo }, before = S.school;
+    const old = { school: S.school, person: S.person, demo: S.demo, kids: S.kids }, before = S.school;
     const other = !before || ["server", "login", "id", "userId", "child", "klasse"].some(k => (before[k] || "") !== (school[k] || "")) || ["plan", "zeiten", "weg"].some(k => JSON.stringify(before[k] || "") !== JSON.stringify(school[k] || "")) || (Keychain.contains(KEY_USER) && Keychain.get(KEY_USER) !== user);
     let saved = false;
     S.school = school;
     S.demo = false;
+    S.kids = [];
+    KIDS = null;
     // Beim Anmelden neu herausfinden, wessen Plan das Konto sehen darf. Das kann sich geändert haben
     S.person = school.klasse ? { id: school.klasse, type: 1 } : null;
     try {
@@ -154,6 +157,7 @@ const ACTIONS = {
       Keychain.set(KEY_USER, user);
       Keychain.set(KEY_PASS, pass);
       saved = true;
+      await forgetKids(old.kids);
       S.blocked = false;
       if (other || old.demo) { store = emptyCache(); extra = emptyExtra(); }
       await update(toInt(new Date()), true, session);
@@ -170,6 +174,7 @@ const ACTIONS = {
     return appState();
   },
   async demo() {
+    useMain();
     Object.assign(S, { demo: true, blocked: false });
     store = emptyCache();
     extra = emptyExtra();
@@ -184,13 +189,20 @@ const ACTIONS = {
     const error = await refresh(true);
     return { ...appState(), error: error ? explain(error) : "" };
   },
+  // Zwischen Kindern wechseln, nur bis die App geschlossen wird. Welches sie beim Öffnen zeigt, legt die Anmeldung fest
+  async kid({ id }) {
+    useKid(id);
+    const error = Date.now() - store.ok > FRESH ? await refresh(false) : "";
+    return { ...appState(), error: error ? explain(error) : "" };
+  },
   async gallery({ family, theme, dark }) {
     const view = buildView(new Date());
     return Object.keys(VIEWS).map(v => ({ view: v, ...previewHTML(view, family, { view: v, theme }, dark) }));
   },
   // Nur Parameter aus Ansicht und Design, die Seite kann nichts anderes in die Zwischenablage legen
   async copy({ text }) {
-    const [v, th, more] = String(text || "").split(" ");
+    const kid = S.kids.length > 1 && S.kids.find(k => String(text).endsWith(" " + kidParam(k)));
+    const [v, th, more] = String(text || "").slice(0, kid ? -kidParam(kid).length - 1 : undefined).split(" ");
     if (VIEWS[v] && (!th || THEMES[th]) && !more) Pasteboard.copyString(text);
     return {};
   },
@@ -255,6 +267,8 @@ const ACTIONS = {
   async diagnose() { Pasteboard.copyString(`Gong ${VERSION}${BETA ? " Beta" : ""}, ${toInt(new Date())}\n${JSON.stringify(isLanis() ? store.lanisLog || {} : isIserv() ? store.iservLog || {} : isEdu() ? store.eduLog || {} : isApp() ? store.appLog || {} : { ...store.sduiLog, plan: store.sdui || {} })}`); return {}; },
   async finish() { S.ready = true; saveSettings(); return appState(); },
   async logout() {
+    useMain();
+    await forgetKids(S.kids);
     for (const k of [KEY_USER, KEY_PASS, KEY_TOKEN, KEY_DEVICE]) if (Keychain.contains(k)) Keychain.remove(k);
     for (const f of Object.values(FILES)) if (fm.fileExists(f)) fm.remove(f);
     await unplan(["gong-abend", "gong-morgen", ...(store.planned || [])]);
@@ -275,6 +289,7 @@ const inline = value => JSON.stringify(value).replace(/</g, "\\u003c").replace(/
 // Deshalb steckt der Anfangszustand schon im HTML, und Antworten warten, bis die Seite sicher steht.
 const SETTLE = 1200;
 async function runApp(query = {}) {
+  if (query.kind) useKid(query.kind);
   const web = new WebView(), closed = { closed: true };
   const open = query.day || query.tab ? { day: Number(query.day) || 0, tab: String(query.tab || "") } : null;
   const html = APP_HTML.replace("/*ICONS*/", () => iconCSS()).replace("/*START*/null", () => inline(appState(open)));

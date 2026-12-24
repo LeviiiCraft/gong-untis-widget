@@ -29,9 +29,9 @@ function nowBlock(parent, view, width, badge, big = false) {
   parent.addSpacer();
   const wait = view.day === view.today && !view.running ? mins(p.s) - mins(view.t) : 0;
   txt(parent, view.running ? tr("Jetzt") : wait && wait <= 60 ? tr("Gleich, in {m} Min.", { m: wait }) : dayLabel(view.day, view.today), F.semi(12), ink(0.8));
-  txt(parent, s.name, F.heavy(big ? 36 : 23), ink(), 0.5);
+  txt(parent, s.name, F.heavy(big ? 36 : NAME ? 20 : 23), ink(), 0.5);
   txt(parent, details(roomOf(p), teacherOf(p)) || p.text || " ", F.med(13), ink(0.9), 0.7);
-  parent.addSpacer(8);
+  parent.addSpacer(NAME && !big ? 5 : 8);
   if (view.running) {
     bar(parent, width, (mins(view.t) - mins(p.s)) / (mins(p.e) - mins(p.s)), ink(0.95), ink(0.25));
     parent.addSpacer(5);
@@ -471,7 +471,7 @@ function viewList(w, view, family, exams) {
     top.addSpacer();
     tile(top, first, 28);
     w.addSpacer();
-    txt(w, exams && n < 2 ? (n ? tr("Morgen") : tr("Heute")) : count, F.heavy(exams && n < 2 ? 30 : 42), T.text, 0.6);
+    txt(w, exams && n < 2 ? (n ? tr("Morgen") : tr("Heute")) : count, F.heavy(NAME ? 28 : exams && n < 2 ? 30 : 42), T.text, 0.6);
     if (exams && n > 1) txt(w, tr("Tage"), F.semi(12), T.dim);
     w.addSpacer(3);
     txt(w, subject(first).name, F.bold(15), T.text);
@@ -597,7 +597,14 @@ function drawWidget(w, view, family, choice) {
     x.font = F.semi(lock ? 12 : 14);
     if (!lock) x.textColor = T.text;
   } else if (lock) lockWidget(w, view, family, choice.view);
-  else ({ jetzt: viewNow, tag: viewDay, woche: viewWeek, countdown: viewCountdown, ausfall: (a, b, c) => viewList(a, b, c, false), klausur: (a, b, c) => viewList(a, b, c, true) })[choice.view](w, view, family);
+  else {
+    if (NAME) {
+      const row = stack(w, { h: NAME_H }), fresh = choice.view === "jetzt" && !T.glass;
+      txt(row, NAME, F.heavy(12), fresh ? inkOf(view.next)(0.85) : T.gold, 0.7);
+      row.addSpacer();
+    }
+    ({ jetzt: viewNow, tag: viewDay, woche: viewWeek, countdown: viewCountdown, ausfall: (a, b, c) => viewList(a, b, c, false), klausur: (a, b, c) => viewList(a, b, c, true) })[choice.view](w, view, family);
+  }
 }
 function createWidget(view, family, choice) {
   const w = new ListWidget();
@@ -612,7 +619,7 @@ function createWidget(view, family, choice) {
   return w;
 }
 function previewHTML(view, family, choice, dark) {
-  const [w, h] = sizes(family), b = new Box(true);
+  const [w, h] = fullSize(family), b = new Box(true);
   HTML = { dark };
   try {
     drawWidget(b, view, family, choice);

@@ -1,5 +1,12 @@
 # Änderungen
 
+## 1.11.6
+
+- Neu für Eltern mit mehreren Kindern: Oben im Plan wechselst du mit einem Tipp zwischen den Kindern.
+- Jedes Widget kann ein anderes Kind zeigen: Schreib den Vornamen ins Feld „Parameter“, zum Beispiel „tag tom“.
+- WebUntis: Mit einem Elternkonto fragt Gong jetzt, welches Kind du sehen willst. Melde dich dafür einmal neu an.
+- Mitteilungen nennen den Namen des Kindes, und Siri versteht Fragen wie „Was hat Tom morgen?“.
+
 ## 1.11.5
 
 - Sdui: Zeigt Gong nach der Anmeldung nur deine Eltern an, kannst du jetzt auch „Mein eigener Plan“ wählen.

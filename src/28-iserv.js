@@ -205,7 +205,7 @@ async function iservFind(session) {
   const log = session.log = { app: `${me.status}, Rechte ${set.status} ${rights.timetable_availableForGuardiansAndStudents}/${rights.substitutions_availableForGuardiansAndStudents}, Kurse ${ids(self).length}, Kinder ${kids.length}, Zeiten ${slotList.status} ${Object.keys(slots).length}`,
     alt: `${alt.status}, ${altOK ? "erkannt" : "nicht erkannt"}, Kinder ${options.length}`, versuche: [] };
   const people = appOK && kids.length ? kids.map(k => ({ id: String(k.id), name: [k.forename, k.surname].filter(Boolean).join(" ") || String(k.displayname || k.id) })) : altOK ? options : [];
-  if (people.length > 1 && !people.some(p => p.id === child)) throw smAsk(people, "child");
+  if (people.length > 1) askChild(people);
   const who = people.length ? people.find(p => p.id === child) || people[0] : null, tries = [];
   const user = appOK && kids.length ? kids.find(k => String(k.id) === who.id) : self;
   if (appOK && ids(user).length) tries.push({ kind: "app", courses: ids(user), subs: rights.substitutions_availableForGuardiansAndStudents === true });

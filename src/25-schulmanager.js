@@ -62,7 +62,7 @@ function smSession(json) {
   const students = (parents.some(Boolean) ? parents : [u.associatedStudent, ...(u.associatedStudents || [])]).filter(s => s && s.id);
   if (!students.length) throw new Error(tr("Kein persönlicher Stundenplan gefunden"));
   const name = s => [s.firstname, s.lastname].filter(Boolean).join(" ") || String(s.id);
-  if (students.length > 1 && !S.school.child) throw smAsk(students.map(s => ({ id: s.id, name: name(s) })), "child");
+  if (students.length > 1) askChild(students.map(s => ({ id: s.id, name: name(s) })));
   const s = students.length > 1 ? students.find(x => x.id === S.school.child) : students[0];
   if (!s) throw new Error(tr("Kein persönlicher Stundenplan gefunden"));
   const session = { sm: true, jwt: json.jwt, id: s.id, type: 5, student: { id: s.id, firstname: s.firstname, lastname: s.lastname, sex: s.sex, classId: s.classId } };

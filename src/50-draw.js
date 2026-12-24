@@ -183,7 +183,14 @@ function pill(parent, str, fg, bg, size = 11) {
 const tone = kind => kind === "cancel" ? [T.red, T.redSoft] : kind === "exam" ? [T.gold, T.goldSoft] : kind === "event" ? [T.violet, T.violetSoft] : [T.green, T.greenSoft];
 
 // Widget-Maße je iPhone, eher knapp gerechnet
+// Zeigt ein Widget ein bestimmtes Kind, steht der Name oben. Die Ansicht darunter bekommt entsprechend weniger Höhe
+let NAME = "";
+const NAME_H = 17;
 function sizes(family) {
+  const [w, h] = fullSize(family);
+  return [w, h - (NAME ? NAME_H : 0)];
+}
+function fullSize(family) {
   const s = Device.screenSize(), w = Math.min(s.width, s.height);
   const [a, b, c] = w >= 428 ? [168, 360, 378] : w >= 414 ? [165, 352, 370] : w >= 390 ? [158, 338, 354] : w >= 375 ? [152, 324, 338] : [141, 292, 311];
   return family === "small" ? [a, a] : family === "medium" ? [b, a] : [b, c];
