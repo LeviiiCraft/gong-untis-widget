@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.10.7
+
+- EduPage ist bereit für das normale Gong. In der Beta ändert sich dabei nichts für dich.
+
 ## 1.10.6
 
 - Die Schulsuche ist schneller und wartet nicht mehr auf Portale, die gerade hängen.

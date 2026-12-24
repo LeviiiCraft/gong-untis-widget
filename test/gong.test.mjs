@@ -127,6 +127,7 @@ test("Updates: Die Beta bleibt nur in der Beta, solange man etwas daraus benutzt
   assert.deepEqual(moved.urls, fresh.beta ? ["main/version.json"] : []);
   assert.equal(moved.v, "9.0.0");
   from(await look(`S.school = { server: "abc.webuntis.com", login: "abc", name: "A" }`), "main", "9.0.0");
+  from(await look(`S.school = { type: "edupage", server: "schule.edupage.org", login: "schule", name: "A" }`), "main", "9.0.0");
   from(await look(`S.demo = true`), b, bv);
 });
 
@@ -1366,11 +1367,11 @@ test("EduPage: falsches Passwort, Captcha, zweiter Faktor, fremde Seite und gesp
   assert.equal((await d.run({ extra: eduGoCode("geheim", { server: "edupage.org.fremd.example" }) })).error, "Unbekannter Server.");
 });
 
-test("EduPage: Adresse finden, nur in der Beta angeboten", async () => {
+test("EduPage: Adresse finden, für alle angeboten", async () => {
   const d = device({ now: THURSDAY, server: eduServer() });
-  const [beta, ...r] = await d.run({ extra: `return [BETA, ...await Promise.all(["https://schule.edupage.org/timetable/", "edupage", "schule.webuntis.com"].map(eduFromURL)), await ACTIONS.url({ q: "Schule.edupage.org" })];` });
+  const r = await d.run({ extra: `return [...await Promise.all(["https://schule.edupage.org/timetable/", "edupage", "schule.webuntis.com"].map(eduFromURL)), await ACTIONS.url({ q: "Schule.edupage.org" })];` });
   assert.deepEqual(r.slice(0, 3).map(x => x && x.server), ["schule.edupage.org", "login1.edupage.org", null]);
-  assert.equal(r[3].type, beta ? "edupage" : undefined);
+  assert.equal(r[3].type, "edupage");
 });
 
 test("Parameter: englische Namen der Designs", async () => {

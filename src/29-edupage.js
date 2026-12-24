@@ -1,7 +1,7 @@
 // ---------- EduPage ----------
 // Inoffiziell: Gong fragt dasselbe ab wie die Webseite der Schule auf edupage.org. Eine Schule mit type "edupage" läuft hierüber.
 // Selbst geschrieben. Die freien EduPage-Projekte stehen unter der GPL, aus ihnen darf hier kein Code stehen.
-// Noch mit keinem echten Konto bestätigt, deshalb nimmt Gong EduPage-Adressen nur in der Beta.
+// Bisher mit einem echten Konto bestätigt. Ein Verzeichnis der Schulen gibt es nicht, deshalb geht es nur über die Adresse.
 const isEdu = () => !!S.school && S.school.type === "edupage";
 const EDU_HOST = /^[a-z0-9][a-z0-9-]*\.edupage\.org$/;
 // Hier kann man sich anmelden, ohne die Adresse der Schule zu kennen. EduPage leitet dann zur Schule weiter

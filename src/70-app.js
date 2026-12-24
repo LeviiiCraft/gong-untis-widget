@@ -67,7 +67,7 @@ function schoolInfo(today) {
 // Fragt höchstens zweimal am Tag bei GitHub, ob es eine neue Version gibt. Installiert wird nur auf Knopfdruck
 // Was es nur in der Beta gibt. Wer davon nichts benutzt, kommt mit dem nächsten Update zurück zur normalen Version.
 // Ist etwas für alle fertig, hier streichen: Dann wechseln auch diese Tester. Die neue Version in main muss höher sein als die Beta
-const BETA_ONLY = [() => isIserv(), () => isEdu(), () => S.school.auth === "key"];
+const BETA_ONLY = [() => isIserv(), () => S.school.auth === "key"];
 const channel = () => BETA && (!S.ready || S.demo || !S.school || BETA_ONLY.some(uses => uses())) ? "beta" : "main";
 const rawURL = (file, branch) => `https://raw.githubusercontent.com/${REPO}/${branch}/${file}`;
 function newer(a, b) {
@@ -135,7 +135,7 @@ const explain = e => {
 const ACTIONS = {
   async state() { return appState(); },
   async search({ q }) { return await searchSchools(q); },
-  async url({ q }) { return schoolFromURL(q) || (BETA && (await eduFromURL(q) || await iservFromURL(q))) || { error: BETA ? tr("Unter dieser Adresse findet Gong weder WebUntis noch IServ oder EduPage. Sie sieht etwa so aus: schule.webuntis.com, schule.de oder schule.edupage.org") : tr("Das ist keine WebUntis-Adresse. Sie sieht etwa so aus: schule.webuntis.com") }; },
+  async url({ q }) { return schoolFromURL(q) || await eduFromURL(q) || (BETA && await iservFromURL(q)) || { error: BETA ? tr("Unter dieser Adresse findet Gong weder WebUntis noch IServ oder EduPage. Sie sieht etwa so aus: schule.webuntis.com, schule.de oder schule.edupage.org") : tr("Unter dieser Adresse findet Gong weder WebUntis noch EduPage. Sie sieht etwa so aus: schule.webuntis.com oder schule.edupage.org") }; },
   // Antwortet mit { code } oder { choose, list }, wenn Schulmanager noch einen Code oder eine Auswahl braucht
   async login({ school, user, pass, code }) {
     const link = school.auth === "key" ? keyFromLink(pass) : null;
