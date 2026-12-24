@@ -124,6 +124,12 @@ const clock=x=>`${String(x/100|0).padStart(2,"0")}:${String(x%100).padStart(2,"0
 const addMin=(x,d)=>{const m=((x/100|0)*60+x%100+d+1440)%1440;return (m/60|0)*100+m%60};
 
 /* ---------- Assistent ---------- */
+// Dieselbe Schule bei einem anderen Portal, aus den Treffern der letzten Suche. Der Ort muss passen, wenn beide einen nennen
+function twins(s,list){
+  const words=x=>String(x||"").toLowerCase().replace(/ß/g,"ss").replace(/ä/g,"ae").replace(/ö/g,"oe").replace(/ü/g,"ue").split(/[^a-z0-9]+/).filter(w=>w.length>2&&!/strasse$|^(str|der|die|das|und|fuer|von|schule|grundschule|mittelschule|realschule|gesamtschule|gymnasium|oberschule|berufskolleg|berufsschule|germany|deutschland)$/.test(w));
+  const name=x=>words(x.name),town=x=>words(x.address).filter(w=>!/^\d+$/.test(w)),a=name(s);
+  return (list||[]).filter(x=>{const b=name(x),[k,g]=a.length<=b.length?[a,[...b,...town(x)]]:[b,[...a,...town(s)]],p=town(s),q=town(x);
+    return (x.type||"")!==(s.type||"")&&k.length&&k.every(w=>g.includes(w))&&(!p.length||!q.length||q.some(w=>p.includes(w)||a.includes(w))||p.some(w=>b.includes(w)))}).slice(0,2)}
 const STEPS=["school","login","subjects","push","siri","widget","done"];
 const bar=()=>`<div class="steps"><button id="back" aria-label="${t("Zurück")}">${ico("chevron.left")}</button>${STEPS.map(s=>`<span class="${STEPS.indexOf(s)<=STEPS.indexOf(step)?"on":""}"></span>`).join("")}</div>`;
 function go(s){step=s;paint();({welcome,school,login,subjects:wizSubjects,push:wizPush,siri:wizSiri,widget:wizWidget,done})[s]();const m=$("main");if(m)m.scrollTop=0}
@@ -145,26 +151,28 @@ function school(){
   <label class="field">${ico("magnifyingglass")}<input id="q" type="search" placeholder="${t("z. B. Goethe-Gymnasium")}" autocomplete="off" autocorrect="off" aria-label="${t("Schule suchen")}"></label>
   <div id="res" class="list" aria-live="polite"></div><button class="cta ghost" id="url" style="margin-top:8px">${ico("link")} ${A.beta?t("IServ, EduPage oder Adresse eingeben"):t("Adresse stattdessen eingeben")}</button>`,"","welcome");
   $(".foot").remove();
-  const show=list=>{$("#res").innerHTML=list.map((s,i)=>`<button class="item tap in" data-i="${i}" style="animation-delay:${i*25}ms"><span class="tile" style="${grad(...A.palette[6])}">${ico("building.2.fill")}</span><span class="grow"><span class="b" style="display:block">${esc(s.name)}</span><span class="small">${[PORTAL[s.type]||"WebUntis",esc(s.address)].filter(Boolean).join(" · ")}</span></span>${ico("chevron.right")}</button>`).join("");on("#res .item",e=>{pick.school=list[e.dataset.i];go("login")})};
+  const show=list=>{$("#res").innerHTML=list.map((s,i)=>`<button class="item tap in" data-i="${i}" style="animation-delay:${i*25}ms"><span class="tile" style="${grad(...A.palette[6])}">${ico("building.2.fill")}</span><span class="grow"><span class="b" style="display:block">${esc(s.name)}</span><span class="small">${[PORTAL[s.type]||"WebUntis",esc(s.address)].filter(Boolean).join(" · ")}</span></span>${ico("chevron.right")}</button>`).join("");on("#res .item",e=>{pick.school=list[e.dataset.i];pick.found=list;go("login")})};
   const note=s=>$("#res").innerHTML=`<p style="padding:8px 4px">${s}</p>`;
   let last=0;
   on("#q",e=>{clearTimeout(timer);const q=e.value.trim();if(q.length<3)return note(q?t("Noch etwas genauer, mindestens 3 Buchstaben."):"");
     timer=setTimeout(async()=>{const n=++last;note(t("Suche …"));const r=await call("search",{q});if(n!==last||step!=="school")return;
       r.error?note(esc(r.error)+" "+t("Du kannst auch die Adresse eingeben.")):r.many?note(t("Zu viele Treffer. Gib noch den Ort dazu ein.")):r.list.length?(show(r.list),r.more&&$("#res").insertAdjacentHTML("afterbegin",`<p style="padding:0 4px 10px">${t("Bei WebUntis gibt es zu viele Treffer. Fehlt deine Schule, gib noch den Ort dazu ein.")}</p>`)):note(t("Nichts gefunden. Versuch es nur mit dem Ort oder gib die Adresse ein."))},450)},"input");
   on("#url",()=>sheet(`<h1 style="font-size:26px">${t("Adresse eingeben")}</h1><p>${A.beta?t("Öffne WebUntis, IServ oder EduPage im Browser und kopier die Adresse hierher. Bei IServ geht auch deine IServ-Mailadresse, bei EduPage einfach das Wort „edupage“."):t("Öffne WebUntis im Browser und kopier die Adresse hierher.")}</p><label class="field">${ico("link")}<input id="u" placeholder="${A.beta?"schule.de":"schule.webuntis.com"}" autocapitalize="off" autocorrect="off" inputmode="url" aria-label="${t("Adresse")}"></label><div id="ue"></div><button class="cta" id="ok" style="margin-top:16px">${t("Weiter")}</button>`,()=>{
-    on("#ok",async e=>{if(e.disabled)return;e.disabled=true;$("#ue").innerHTML=`<p>${t("Suche …")}</p>`;const r=await call("url",{q:$("#u").value});if(!$("#ue"))return;e.disabled=false;if(r.error)return $("#ue").innerHTML=`<div class="err">${esc(r.error)}</div>`;pick.school=r;closeSheet();go("login")})}));
+    on("#ok",async e=>{if(e.disabled)return;e.disabled=true;$("#ue").innerHTML=`<p>${t("Suche …")}</p>`;const r=await call("url",{q:$("#u").value});if(!$("#ue"))return;e.disabled=false;if(r.error)return $("#ue").innerHTML=`<div class="err">${esc(r.error)}</div>`;pick.school=r;pick.found=[];closeSheet();go("login")})}));
 }
 
-function login(error){
+function login(error,wrong){
   if(pick.school.auth==="guest")pick.school={...pick.school,auth:"",klasse:undefined};
-  const s=pick.school,sm=!!PORTAL[s.type],key=s.auth==="key";
+  const s=pick.school,sm=!!PORTAL[s.type],key=s.auth==="key",also=wrong===true?twins(s,pick.found):[];
   wizard(`<h1>${t("Melde dich an")}</h1>${key?`<p>${t("Mit dem Schlüssel für die Untis-App. Das klappt auch, wenn du dich sonst über Microsoft, IServ oder mit Zwei-Faktor anmeldest.")}</p><div class="card" style="margin-top:14px"><ol><li><span>${t("Öffne WebUntis im Browser und melde dich wie gewohnt an.")}</span></li><li><span>${t("Tippe auf deinen Namen, dann auf „Freigaben“ und bei „Zugriff über Untis Mobile“ auf „Anzeigen“.")}</span></li><li><span>${t("Übertrag Benutzername und Schlüssel hierher.")}</span></li></ol></div>`:`<p>${t("Mit den gleichen Daten wie bei {p}.",{p:PORTAL[s.type]||"WebUntis"})}</p>`}
   <div class="item" style="margin-top:16px"><span class="tile" style="${grad(...A.palette[6])}">${ico("building.2.fill")}</span><span class="grow"><span class="b">${esc(s.name)}</span><br><span class="small">${esc(s.server)}</span></span></div>
   <form id="f"><label class="field">${ico("person.crop.circle.fill")}<input id="user" placeholder="${sm&&!USERNAME.includes(s.type)?t("E-Mail oder Benutzername"):t("Benutzername")}" autocapitalize="off" autocorrect="off" autocomplete="username" value="${esc(pick.user)}" aria-label="${sm&&!USERNAME.includes(s.type)?t("E-Mail oder Benutzername"):t("Benutzername")}"></label>
   <label class="field">${ico("lock.fill")}<input id="pass" type="${key?"text":"password"}" placeholder="${key?t("Schlüssel"):t("Passwort")}" autocapitalize="off" autocorrect="off" autocomplete="${key?"off":"current-password"}" aria-label="${key?t("Schlüssel"):t("Passwort")}">${key?"":`<button type="button" id="eye" aria-label="${t("Passwort anzeigen")}">${ico("eye.fill")}</button>`}</label><button hidden></button></form>
   ${typeof error==="string"?`<div class="err" role="alert">${esc(error)}</div>`:""}
+  ${also.map((x,i)=>`<div class="card" style="margin-top:12px"><p>${t("Deine Schule gibt es auch bei {p}. Meldest du dich sonst dort an?",{p:PORTAL[x.type]||"WebUntis"})}</p><p class="small" style="margin-top:4px">${[x.name,x.address].filter(Boolean).map(esc).join(" · ")}</p><button class="cta ghost" data-also="${i}" style="margin-top:10px">${t("Mit {p} anmelden",{p:PORTAL[x.type]||"WebUntis"})}</button></div>`).join("")}
   ${s.type==="iserv"?"":s.type==="edupage"?`<p class="small" style="margin-top:16px">${t("Anmelden mit Google, Microsoft oder zweitem Faktor geht bei EduPage noch nicht.")}</p>`:sm?`<p class="small" style="margin-top:16px">${t("Anmelden über Microsoft oder IServ geht bei {p} noch nicht.",{p:PORTAL[s.type]})}</p>`:`${A.beta||key?`<button class="cta ghost" id="how" style="margin-top:12px">${key?t("Mit Passwort anmelden"):t("Microsoft, IServ oder Zwei-Faktor?")}</button>`:""}${key?"":`<button class="cta ghost" id="guest"${A.beta?"":' style="margin-top:12px"'}>${t("Ohne Konto")}</button>`}`}
   <p class="small" style="margin-top:16px">${key?t("Der Schlüssel ist so geheim wie ein Passwort. Er bleibt im Schlüsselbund dieses iPhones, Gong schickt nur Einmalcodes daraus an {s}.",{s:esc(s.server)}):t("Dein Passwort bleibt im Schlüsselbund dieses iPhones. Gong schickt es nur an {s}.",{s:esc(s.server)})}</p>`,`<button class="cta" id="ok">${t("Anmelden")}</button>`,"school");
+  on("[data-also]",e=>{pick.user=$("#user").value.trim();pick.school=also[e.dataset.also];login()});
   on("#eye",e=>{const p=$("#pass"),h=p.type==="password";p.type=h?"text":"password";e.innerHTML=ico(h?"eye.slash.fill":"eye.fill")});
   on("#guest",()=>{pick.school={...s,auth:"guest"};signIn("#anonymous#","")});
   on("#how",()=>{pick.user=$("#user").value.trim();pick.school={...s,auth:key?"":"key"};login()});
@@ -176,7 +184,7 @@ async function signIn(user,pass,code=""){
   const r=await call("login",{school:pick.school,user,pass,code});
   if(r.choose)return chooseAccount(r,x=>{pick.school={...pick.school,[r.choose]:x};signIn(user,pass,code)});
   if(r.code)return askCode(r.error,c=>signIn(user,pass,c));
-  if(r.error){delete pick.school.klasse;return login(r.error)}
+  if(r.error){delete pick.school.klasse;return login(r.error,r.wrong)}
   A=r;if(A.ready){home();toast(t("Angemeldet"))}else go("subjects");
 }
 function chooseAccount(r,next){

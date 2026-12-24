@@ -9,7 +9,7 @@
 
 const VERSION = "1.10.4";
 // Zeigt, was noch niemand mit echtem Konto bestätigt hat. Nur im Branch beta an
-const BETA = false;
+const BETA = true;
 const REPO = "LeviiiCraft/gong-untis-widget";
 
 // Farben für Fächer: [hell, dunkel, dunkle Schrift]

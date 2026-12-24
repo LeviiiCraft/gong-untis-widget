@@ -1444,3 +1444,17 @@ test("Updates: Eine neue Version meldet sich genau einmal, auch aus dem Widget",
   for (let i = 0; i < 3; i++) assert.ok((await off.run({ widget: "medium" })).texts.length);
   assert.equal(off.asked() - before, 1, "höchstens ein Versuch pro Stunde");
 });
+
+test("Falsches Passwort: Gong nennt dieselbe Schule bei einem anderen Portal", async () => {
+  const { readFileSync } = await import("node:fs");
+  const html = readFileSync(new URL("../src/app.html", import.meta.url), "utf8"), twins = new Function(html.match(/function twins[\s\S]*?slice\(0,2\)\}/)[0] + ";return twins")();
+  const u = { name: "Goethe-Gymnasium", address: "Hauptstraße 1, 60311 Frankfurt" };
+  const list = [u, { type: "sdui", name: "Goethe Gymnasium Frankfurt", address: "" }, { type: "sdui", name: "Goethe-Gymnasium", address: "Kassel" }, { type: "sm", name: "Schiller-Gymnasium", address: "Frankfurt" }, { type: "lanis", name: "Goethe-Gymnasium", address: "Frankfurt" }, { name: "Goethe-Gymnasium 2", address: "Frankfurt" }];
+  assert.deepEqual(twins(u, list), [list[1], list[4]]);
+  assert.deepEqual(twins(list[1], list).map(x => x.type), [undefined, "lanis"]);
+  assert.deepEqual(twins({ name: "Gymnasium", address: "Bonn" }, [{ type: "sdui", name: "Realschule", address: "Bonn" }]), [], "allgemeine Wörter reichen nicht");
+  assert.deepEqual([twins(u, undefined), twins(u, [])], [[], []]);
+  const d = device({ now: THURSDAY, server: r => r.url.includes("jsonrpc") ? { error: { code: -8504 } } : null });
+  const r = await d.run({ extra: `return await ACTIONS.login({ school: { server: "abc.webuntis.com", login: "abc", name: "A" }, user: "a", pass: "b" });` });
+  assert.equal(r.wrong, true);
+});
