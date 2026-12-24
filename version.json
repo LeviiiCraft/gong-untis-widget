@@ -1,6 +1,6 @@
 {
-  "version": "1.11.3",
+  "version": "1.11.4",
   "notes": [
-    "Die Siri-Änderung aus 1.11.2 ist wieder raus. Siri funktioniert wie vorher."
+    "Sdui: Zeigt Gong nach der Anmeldung nur deine Eltern an, kannst du jetzt auch „Mein eigener Plan“ wählen."
   ]
 }

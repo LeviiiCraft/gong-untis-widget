@@ -70,10 +70,12 @@ async function sduiLogin(user, pass, known = null) {
   const [family, own] = await Promise.all(["users/self/family", "users/self"].map(p => sduiCall(p, { token }).catch(() => ({}))));
   const people = (family.ok && Array.isArray(family.data) ? family.data : []).filter(p => p && Number(p.id) > 0)
     .map(p => ({ id: Number(p.id), name: [p.firstname, p.lastname].filter(Boolean).join(" ") || String(p.id) }));
-  const { child } = S.school;
-  if (people.length > 1 && !child) throw smAsk(people, "child");
-  if (child && !people.some(p => p.id === child)) throw new Error(tr("Kein persönlicher Stundenplan gefunden"));
-  const me = (own.ok && own.data) || {}, plan = await sduiPlan(token, me, people, sduiSelf(token), child);
+  const me = (own.ok && own.data) || {}, self = sduiSelf(token), mine = [me.id, me.user_id, self].map(Number), others = people.filter(p => !mine.includes(p.id));
+  // Zur Familie zählt Sdui auch Eltern. Wer sich selbst anmeldet, muss deshalb auch den eigenen Plan wählen können
+  const { child } = S.school, isMe = child === "selbst" || mine.includes(child);
+  if (others.length > 1 && !child) throw smAsk([{ id: "selbst", name: tr("Mein eigener Plan") }, ...others], "child");
+  if (child && !isMe && !people.some(p => p.id === child)) throw new Error(tr("Kein persönlicher Stundenplan gefunden"));
+  const plan = await sduiPlan(token, me, isMe ? [] : others, self, isMe ? null : child);
   // Für die Diagnose: welche Wege es gab und welche Felder Sdui nennt, ohne deren Inhalt
   sduiLog = { versuche: plan.log, familie: people.length, felder: Object.keys(me).slice(0, 60).join(" ") };
   return keep({ sdui: true, token, id: plan.id, path: plan.path, found: plan.found, type: 5, until });

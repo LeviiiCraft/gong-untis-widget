@@ -832,7 +832,7 @@ test("Sdui: anmelden, wenige Abfragen, Widget nutzt die Sitzung und erneuert sie
 
 test("Sdui: mehrere Kinder, abgelehnte Anmeldung, fremder Server", async () => {
   const family = [{ id: 5, firstname: "Ida" }, { id: 6, firstname: "Max" }], server = sduiServer({ family }), d = device({ now: THURSDAY, server });
-  assert.deepEqual(await d.run({ extra: sduiLoginCode() }), { choose: "child", list: [{ id: 5, name: "Ida" }, { id: 6, name: "Max" }] });
+  assert.deepEqual(await d.run({ extra: sduiLoginCode() }), { choose: "child", list: [{ id: "selbst", name: "Mein eigener Plan" }, { id: 5, name: "Ida" }, { id: 6, name: "Max" }] });
   assert.equal((await d.run({ extra: sduiLoginCode({ child: 6 }) })).error, undefined);
   assert.ok(server.log.at(-1).path.startsWith("timetables/users/6/"));
   for (const [deny, text] of [[401, /abgelehnt \(Falsche Daten\)/], [503, /nicht richtig/]]) {
@@ -841,6 +841,17 @@ test("Sdui: mehrere Kinder, abgelehnte Anmeldung, fremder Server", async () => {
     assert.equal(x.keys["gong-pass"], undefined);
   }
   assert.match((await d.run({ extra: sduiLoginCode({ server: "boese.example" }) })).error, /Unbekannter Server/);
+});
+
+test("Sdui: Schüler mit zwei Eltern in der Familie bekommt den eigenen Plan", async () => {
+  // Einmal hängt der Plan an der eigenen Nummer, einmal an der Klasse. Sdui nennt einen selbst mal mit, mal nicht
+  const parents = [{ id: 5, firstname: "Mama" }, { id: 6, firstname: "Papa" }];
+  for (const [only, family] of [["timetables/users/77/timetable", parents], ["timetables/grades/8/timetable", [...parents, { id: 77, firstname: "Ida" }]]]) {
+    const server = sduiServer({ only, family, me: { id: 77, grade: { id: 8 } } }), d = device({ now: THURSDAY, server });
+    assert.deepEqual((await d.run({ extra: sduiLoginCode() })).list.map(x => x.id), ["selbst", 5, 6]);
+    assert.equal((await d.run({ extra: sduiLoginCode({ child: "selbst" }) })).days.find(x => x.d === 20261217).list.length, 1, only);
+    assert.ok(!server.log.some(x => /users\/[56]\//.test(x.path)));
+  }
 });
 
 test("Sdui steht in der Schulsuche", async () => {
