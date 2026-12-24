@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.10.5
+
+- Klappt die Anmeldung nicht und deine Schule gibt es auch bei einem anderen Portal, führt dich Gong direkt dorthin.
+
 ## 1.10.4
 
 - Ist ein Update ganz neu und noch nicht überall da, sagt Gong dir das jetzt, statt einen falschen Fehler zu zeigen.
