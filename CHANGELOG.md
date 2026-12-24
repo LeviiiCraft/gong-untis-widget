@@ -1,9 +1,12 @@
 # Änderungen
 
+## 1.11.3
+
+- Die Siri-Änderung aus 1.11.2 ist wieder raus. Siri funktioniert wie vorher.
+
 ## 1.11.2
 
-- Siri antwortet schneller: Gong wartet höchstens drei Sekunden auf den Plan und nimmt sonst den letzten Stand.
-- „Frag Gong“ ist besser erklärt: Erst den Namen sagen, dann auf die Nachfrage warten, dann die Frage stellen.
+- Siri wartet kürzer auf den Plan (in 1.11.3 zurückgenommen).
 
 ## 1.11.1
 
