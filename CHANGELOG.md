@@ -1,5 +1,12 @@
 # Änderungen
 
+## 1.16.0
+
+- Neu: Gong zeigt deine Noten, sortiert nach Fach. Du findest sie im Tab „Schule“ unter „Noten“.
+- Das geht mit WebUntis und Schulmanager, wenn deine Schule die Noten dort für dich freigibt.
+- Einen Schnitt rechnet Gong nicht aus, denn wie stark eine Note zählt, legt deine Schule fest.
+- In Widgets und Mitteilungen stehen keine Noten.
+
 ## 1.15.0
 
 - Neu: WebUntis geht jetzt auch, wenn du dich sonst über Microsoft, IServ oder mit Zwei-Faktor anmeldest.

@@ -61,7 +61,7 @@ function schoolInfo(today) {
   const hours = abs.reduce((n, a) => n + (a.a === a.b ? Math.max(0, mins(a.e) - mins(a.s)) / 45 : 0), 0);
   return {
     homework: extra.homework.filter(h => h.due >= addDays(today, -7)).map(h => homeworkItem(h, today)),
-    news: extra.news, inbox: extra.inbox.map(m => ({ ...m, when: m.at ? dayLabel(toInt(new Date(m.at)), today) : "" })),
+    grades: gradeGroups(), news: extra.news, inbox: extra.inbox.map(m => ({ ...m, when: m.at ? dayLabel(toInt(new Date(m.at)), today) : "" })),
     absences: abs.map(a => ({ ...a, when: a.a === a.b ? `${dayName(a.a)}, ${hm(a.s)} ${tr("bis")} ${hm(a.e)}` : `${dayName(a.a)} ${tr("bis")} ${dayName(a.b)}` })),
     stats: { count: abs.length, open: open.length, hours: Math.round(hours) }, student: !S.person || S.person.type === 5 || S.demo,
     loaded: Object.keys(extra.at).length > 0 || S.demo,
