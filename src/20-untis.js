@@ -385,7 +385,7 @@ function demoExtras(today) {
       { a: addDays(today, -23), b: addDays(today, -23), s: 800, e: 1305, reason: tr("Krankheit"), text: "", ok: true, status: tr("entschuldigt") },
       { a: addDays(today, -9), b: addDays(today, -9), s: 950, e: 1120, reason: tr("Arzttermin"), text: "", ok: false, status: tr("offen") },
     ],
-    grades: !BETA ? [] : [["M", 8, "2+", "Klausur", tr("Funktionen")], ["M", 30, "3", "Test", ""], ["D", 12, "2", "Klausur", tr("Erörterung")], ["E", 5, "1-", "Mündlich", ""], ["E", 26, "2", "Vokabeltest", ""]]
+    grades: [["M", 8, "2+", "Klausur", tr("Funktionen")], ["M", 30, "3", "Test", ""], ["D", 12, "2", "Klausur", tr("Erörterung")], ["E", 5, "1-", "Mündlich", ""], ["E", 26, "2", "Vokabeltest", ""]]
       .map(([subj, ago, value, name, text]) => ({ subj, d: addDays(today, -ago), value, name: tr(name), text, src: "liste" })).sort((a, b) => b.d - a.d),
     at: {},
   };

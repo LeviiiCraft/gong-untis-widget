@@ -28,7 +28,7 @@ Mit Ausfällen, Klausuren und Countdown bis Schluss.
 
 - **Sechs Ansichten** in Klein, Mittel und Groß: Jetzt, Tag, Woche, Countdown, Ausfälle und Klausuren. Dazu Widgets für den Sperrbildschirm.
 - **Zehn Designs**, von hell und dunkel bis Abendrot, dazu **Glas** für Liquid Glass und **Eigenes** mit deinen Farben. „Automatisch“ folgt dem Dunkelmodus deines iPhones.
-- **Mehr aus Untis**: Hausaufgaben zum Abhaken, Nachrichten des Tages, dein Posteingang und deine Abwesenheiten mit Statistik.
+- **Mehr aus Untis**: Hausaufgaben zum Abhaken, deine Noten je Fach, Nachrichten des Tages, dein Posteingang und deine Abwesenheiten mit Statistik.
 - **Siri und Kurzbefehle**: „Hey Siri, was ist meine nächste Stunde?“ und sieben weitere Fragen, auch auf der Apple Watch und im Auto.
 - **Deutsch und Englisch**, automatisch nach der Sprache deines iPhones.
 - **Ausfälle erkennen**, auch wenn deine Schule entfallene Stunden einfach aus dem Plan löscht. Gong vergleicht dafür mit den Wochen davor und danach.
@@ -149,6 +149,7 @@ Such deine Schule und nimm den Eintrag, unter dem „Schulportal Hessen“ steht
 
 Such deine Schule wie gewohnt, unter dem Namen steht das Portal. Danach meldest du dich mit den Daten von Schulmanager an. Dabei ist zu beachten:
 
+- Noten aus Schulmanager hat noch niemand mit echtem Konto bestätigt.
 - Schulmanager nennt nur, wann eine Hausaufgabe aufgegeben wurde. Gong nimmt als Termin die nächste Stunde des Fachs an.
 - Lehrkräfte sehen ihren eigenen Plan mit der Klasse zu jeder Stunde. Klausuren und Hausaufgaben lädt Gong für sie noch nicht.
 - Nachrichten, Elternbriefe, Abwesenheiten und Ferientermine liest Gong bei Schulmanager noch nicht.
@@ -226,7 +227,7 @@ Eigene Kurzbefehle: Aktion **Run Script** von Scriptable, Script Gong, als Param
 
 - Gong hat keinen Server und keine Statistik.
 - Dein Login liegt im Schlüsselbund deines iPhones, der Plan in einer Datei auf dem Gerät.
-- Login und Plan gehen nur an das Portal deiner Schule, WebUntis, Schulmanager, Sdui, IServ, EduPage, DieSchulApp oder das Schulportal Hessen. Was du in die Schulsuche tippst, geht an WebUntis, Schulmanager und Sdui. Die Schulliste vom Schulportal lädt Gong ganz, dein Suchwort geht nicht dorthin. Hausaufgaben, Nachrichten und Abwesenheiten holt Gong von denselben Schnittstellen, die auch die WebUntis-Webseite nutzt.
+- Login und Plan gehen nur an das Portal deiner Schule, WebUntis, Schulmanager, Sdui, IServ, EduPage, DieSchulApp oder das Schulportal Hessen. Was du in die Schulsuche tippst, geht an WebUntis, Schulmanager und Sdui. Die Schulliste vom Schulportal lädt Gong ganz, dein Suchwort geht nicht dorthin. Hausaufgaben, Noten, Nachrichten und Abwesenheiten holt Gong von denselben Schnittstellen, die auch die WebUntis-Webseite nutzt.
 - Für Updates lädt die App höchstens zweimal am Tag [`version.json`](version.json) von GitHub, ohne Daten von dir mitzuschicken. Abschaltbar unter Mehr → Updates.
 - Nach einem abgelehnten Login versucht Gong es nicht weiter, damit dein Konto nicht gesperrt wird.
 - Laden mehrere Widgets kurz nacheinander, meldet sich nur eins bei WebUntis an.
@@ -237,7 +238,7 @@ Eigene Kurzbefehle: Aktion **Run Script** von Scriptable, Script Gong, als Param
 - Die Ausfall-Erkennung braucht Wochen zum Vergleichen. Kurz nach Schuljahresbeginn oder einem neuen Plan fehlen Ausfälle eventuell.
 - Meldet sich eine ganze Klasse mit demselben Login an, zeigt Gong den Plan der Klasse, auch mit Kursen, die du nicht hast.
 - Gong nutzt inoffizielle Schnittstellen von WebUntis, Schulmanager, Sdui, IServ, EduPage, DieSchulApp und dem Schulportal Hessen. Ändern sie sich, muss Gong angepasst werden.
-- Hausaufgaben, Nachrichten und Abwesenheiten schaltet nicht jede Schule frei. Dann bleiben diese Bereiche leer, der Stundenplan läuft normal weiter.
+- Hausaufgaben, Noten, Nachrichten und Abwesenheiten schaltet nicht jede Schule frei. Dann bleiben diese Bereiche leer, der Stundenplan läuft normal weiter.
 - Gong läuft nur auf iPhone und iPad, weil Scriptable nur dort existiert. Auf Android hat die Untis-App eigene Widgets.
 
 ## Mitmachen
@@ -259,7 +260,7 @@ npm run preview   # rendert alle Widgets und die App als HTML in preview/
 | `src/05-i18n.js` / `06-en.js` | Sprache wählen, englische Texte |
 | `src/20-untis.js` | Login und Abruf bei WebUntis, Hausaufgaben, Nachrichten, Abwesenheiten, Beispieldaten |
 | `src/30-plan.js` | Ausfall-Erkennung, Tagesplan, Zeitraster |
-| `src/35-noten.js` | Noten aus WebUntis und Schulmanager, nur in der Beta |
+| `src/35-noten.js` | Noten aus WebUntis und Schulmanager |
 | `src/40-notify.js` / `45-siri.js` | Mitteilungen und Antworten für Siri |
 | `src/50-draw.js` / `60-views.js` | Zeichnen der Widgets |
 | `src/70-app.js` / `app.html` | App mit Einrichtung, Plan und Einstellungen |

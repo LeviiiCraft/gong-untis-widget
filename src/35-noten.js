@@ -1,14 +1,12 @@
 // ---------- Noten ----------
-// Eigene Noten aus WebUntis und Schulmanager, nur zum Ansehen in der App. Noch mit keinem echten Konto bestätigt, deshalb nur in der Beta.
+// Eigene Noten aus WebUntis und Schulmanager, nur zum Ansehen in der App. WebUntis ist mit echtem Konto bestätigt, Schulmanager noch nicht.
 // Einen Schnitt rechnet Gong nicht aus: Wie stark eine Note zählt, legt die Schule fest, und ein falscher Schnitt wäre schlimmer als keiner.
 // Eine Note: { subj, d, value, name, text, src }. final heißt, es ist eine Zeugnisnote. src ist die Abfrage, aus der sie kommt
 const GRADE_SOURCES = ["liste", "klausuren"];
-const canGrades = () => BETA && (S.demo || (!!S.school && !!S.person && S.person.type === 5 && (isSM() || (!S.school.type && S.school.auth !== "guest" && !S.school.nopass))));
+const canGrades = () => S.demo || (!!S.school && !!S.person && S.person.type === 5 && (isSM() || (!S.school.type && S.school.auth !== "guest" && !S.school.nopass)));
 const isObj = x => !!x && typeof x === "object" && !Array.isArray(x);
 const gradeWord = x => typeof x === "string" || typeof x === "number" ? clip(strip(x), 60) : isObj(x) ? gradeWord(x.longName || x.longname || x.name || "") : "";
 const sortGrades = list => list.sort((a, b) => b.d - a.d).slice(0, 300);
-// Für die Diagnose: nur die Namen der Felder, nie ihr Inhalt
-const gradeFields = x => isObj(x) ? Object.keys(x).filter(k => /^[\w-]{1,30}$/.test(k)).slice(0, 30).map(k => isObj(x[k]) ? `${k}(${Object.keys(x[k]).filter(n => /^[\w-]{1,30}$/.test(n)).slice(0, 15).join(" ")})` : k).join(" ") : "";
 // Auf dem iPhone heißen Fächer nach ihrem Kürzel. Nennt das Portal den langen Namen, das passende Kürzel suchen
 const gradeSubject = label => store.names[label] ? label : Object.keys(store.names).find(k => store.names[k] === label) || label;
 
@@ -40,7 +38,7 @@ function untisExamGrades(raw, id) {
 }
 async function untisLoadGrades(session, today) {
   const year = (await rpc("getCurrentSchoolyear", {}, session.sid).catch(() => ({}))).result || {};
-  const from = Number(year.startDate) || addDays(today, -300), to = Number(year.endDate) || today, log = {}, found = {};
+  const from = Number(year.startDate) || addDays(today, -300), to = Number(year.endDate) || today, found = {};
   const ask = async (src, path, pick, parse) => {
     const r = new Request(`${base()}/api/${path}`);
     r.timeoutInterval = 15;
@@ -51,15 +49,14 @@ async function untisLoadGrades(session, today) {
       try { j = JSON.parse(text); } catch (e) {}
       const raw = status < 400 ? pick(j) : null;
       if (Array.isArray(raw)) found[src] = parse(raw);
-      log[src] = Array.isArray(raw) ? `${status}, ${raw.length} da, ${found[src].length} mit Note: ${gradeFields(raw[0])}` : `${status}, ${j ? gradeFields(j) || "leer" : "kein JSON"}`;
-    } catch (e) { log[src] = clip(String((e && e.message) || e), 60); }
+      else console.warn(`grades ${src}: ${status}`);
+    } catch (e) { console.warn(`grades ${src}: ${e}`); }
   };
   const data = j => isObj(j) ? j.data : null;
   await Promise.all([
     ask("liste", `classreg/grade/gradeList?personId=${session.id}&startDate=${from}&endDate=${to}`, j => { const d = data(j); return isObj(d) ? d.grades : d; }, untisGrades),
     ask("klausuren", `exams?studentId=${session.id}&klasseId=-1&startDate=${from}&endDate=${to}&withGrades=true`, j => (data(j) || {}).exams, l => untisExamGrades(l, session.id)),
   ]);
-  store.gradesLog = log;
   // Antwortet eine der beiden Abfragen gerade nicht, bleiben ihre letzten Noten stehen
   const [all, exams] = GRADE_SOURCES.map(src => found[src] || extra.grades.filter(g => g.src === src));
   extra.grades = sortGrades([...all, ...exams.filter(e => !all.some(g => g.subj === e.subj && g.d === e.d && g.value === e.value))]);
@@ -89,14 +86,11 @@ async function smLoadGrades(session) {
   // Was die Schule Schülern auf der Webseite nicht zeigt, zeigt Gong auch nicht
   const rule = k => [(settings || {}).grades, (settings || {})[""]].map(s => isObj(s) ? s[k] : undefined).find(v => v !== undefined) !== false;
   const show = { single: rule("gradesAreVisibleForParents"), final: rule("finalGradesAreVisibleForParents") };
-  const seen = `Schuljahr ${term && term.id ? "ja" : "nein"}, Fächer ${Array.isArray(subjects) ? subjects.length : "nein"}, frei ${show.single}/${show.final}`;
-  store.gradesLog = { schulmanager: seen };
   if (!show.single && !show.final) { extra.grades = []; return; }
   if (!term || !term.id) throw new Error("Schuljahr");
   const [data] = await smCalls(session, [["grades", "get-grading-information-for-student", { studentId: session.id, termId: term.id, start: term.start, end: term.end, gradingPeriodType: "entireYear" }]]);
-  if (!isObj(data)) { store.gradesLog.schulmanager += ", Noten nein"; throw new Error("Noten"); }
+  if (!isObj(data)) throw new Error("Noten");
   extra.grades = smGrades(data, isObj(subjects) ? subjects.data : subjects, session.id, show);
-  store.gradesLog.schulmanager += `, ${extra.grades.length} Noten: ${gradeFields(data)}`;
 }
 
 // Für die App: je Fach eine Karte, das Fach mit der neuesten Note zuerst
