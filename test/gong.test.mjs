@@ -518,7 +518,7 @@ test("Schulmanager: Lehrerkonto zeigt den eigenen Plan mit Klassen", async () =>
   assert.deepEqual(r.days.find(x => x.d === 20261217).list.map(p => [p.kind, p.teacher]), [["std", "7a, 7b"], ["cancel", "9c"]]);
   assert.deepEqual(r.teachers, []);
   assert.match((await d.run({ widget: "medium", param: "tag" })).texts.join(" "), /Mathe/);
-  assert.equal(await d.run({ extra: "return channel();" }), "beta");
+  assert.equal(await d.run({ extra: "return channel();" }), "main");
   // Lehrkraft mit Kind an der Schule: fragen, danach beide Pläne
   user.associatedParents = [{ student: { id: 1, firstname: "Ada", lastname: "B", classId: 5 } }];
   assert.deepEqual((await d.run({ extra: smLoginCode() })).list.map(x => x.id), ["selbst", 1]);

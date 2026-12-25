@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.11.9
+
+- Lehrkräfte bei Schulmanager und mehrere Kinder gibt es jetzt im normalen Gong. Gong wechselt beim nächsten Update.
+
 ## 1.11.8
 
 - Mittleres Jetzt-Widget: Die erste Stunde rechts ist nicht mehr abgeschnitten.

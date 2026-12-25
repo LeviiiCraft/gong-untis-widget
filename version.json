@@ -1,7 +1,6 @@
 {
-  "version": "1.11.8",
+  "version": "1.11.9",
   "notes": [
-    "Mittleres Jetzt-Widget: Die erste Stunde rechts ist nicht mehr abgeschnitten.",
-    "Auf kleineren iPhones passen Klausur, Countdown und Jetzt jetzt besser ins Widget."
+    "Lehrkräfte bei Schulmanager und mehrere Kinder gibt es jetzt im normalen Gong. Gong wechselt beim nächsten Update."
   ]
 }

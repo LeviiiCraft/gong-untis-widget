@@ -7,7 +7,7 @@
 // Copyright (C) 2026 LeviiiCraft. Alle Rechte vorbehalten. Private Nutzung erlaubt, Weitergabe nur mit Erlaubnis:
 // https://github.com/LeviiiCraft/gong-untis-widget/blob/main/LICENSE
 
-const VERSION = "1.11.8";
+const VERSION = "1.11.9";
 // Zeigt, was noch niemand mit echtem Konto bestätigt hat. Nur im Branch beta an
 const BETA = true;
 const REPO = "LeviiiCraft/gong-untis-widget";
@@ -3709,7 +3709,7 @@ function schoolInfo(today) {
 // Fragt höchstens zweimal am Tag bei GitHub, ob es eine neue Version gibt. Installiert wird nur auf Knopfdruck
 // Was es nur in der Beta gibt. Wer davon nichts benutzt, kommt mit dem nächsten Update zurück zur normalen Version.
 // Ist etwas für alle fertig, hier streichen: Dann wechseln auch diese Tester. Die neue Version in main muss höher sein als die Beta
-const BETA_ONLY = [() => isIserv(), () => isApp(), () => S.school.auth === "key", () => S.kids.length > 1, () => smTeaches()];
+const BETA_ONLY = [() => isIserv(), () => isApp(), () => S.school.auth === "key"];
 const channel = () => BETA && (!S.ready || S.demo || !S.school || BETA_ONLY.some(uses => uses())) ? "beta" : "main";
 const rawURL = (file, branch) => `https://raw.githubusercontent.com/${REPO}/${branch}/${file}`;
 function newer(a, b) {

@@ -1,6 +1,6 @@
 {
   "name": "gong-untis-widget",
-  "version": "1.11.8",
+  "version": "1.11.9",
   "private": true,
   "type": "module",
   "description": "Stundenplan-Widgets für WebUntis in Scriptable",
