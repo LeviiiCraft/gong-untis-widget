@@ -17,7 +17,7 @@ export class StrictWebView {
 
 // So meldet sich Scriptable, wenn Mitteilungen aus sind
 const DENIED = "Access to contacts is not granted. Grant access from the system Settings.";
-export function device({ now, files = {}, keys = {}, server = null, width = 393, webView = null, icon = () => "", lang = "de", ios = "18.2", muted = false } = {}) {
+export function device({ now, files = {}, keys = {}, server = null, width = 393, webView = null, icon = () => "", lang = "de", ios = "18.2", muted = false, beta = null } = {}) {
   const log = { notes: [], requests: [], errors: [], opened: [], removed: [], spoken: [], output: [], copied: [], alerts: [] };
   class Plain { constructor(...a) { this.args = a; } }
   class Size { constructor(w, h) { this.width = w; this.height = h; } }
@@ -68,6 +68,8 @@ export function device({ now, files = {}, keys = {}, server = null, width = 393,
       config: { runsInWidget: !!widget, widgetFamily: widget, runsWithSiri: siri, runsInNotification: !!notification }, args: { widgetParameter: param, shortcutParameter: shortcut, siriShortcutArguments: siriArgs, notification, queryParameters: query },
     };
     let code = readFileSync(new URL("../" + file, import.meta.url), "utf8");
+    // Dieselbe Datei als Beta oder als normale Version
+    if (beta !== null) code = code.replace(/^const BETA = \w+;$/m, `const BETA = ${beta};`);
     if (extra) code = code.slice(0, code.indexOf("if (config.runsInWidget) {")) + extra;
     const result = await new AsyncFunction(...Object.keys(env), code)(...Object.values(env));
     return extra ? result : shown;

@@ -1,8 +1,8 @@
 {
-  "version": "1.12.2",
+  "version": "1.12.4",
   "notes": [
-    "Neu in der Beta: Kinder an verschiedenen Schulen. Unter Mehr fügst du ein weiteres Kind mit eigenem Login hinzu.",
-    "Oben im Plan wechselst du zwischen den Kindern. Jedes hat eigene Fächer, Widgets und Mitteilungen.",
-    "Behoben: Das Wechseln zwischen Kindern in der App und das Abhaken von Hausaufgaben haben nicht funktioniert."
+    "Wer mehrere Kinder nutzt, bleibt jetzt in der Beta. Im normalen Gong gibt es das vorerst nicht mehr.",
+    "Kinder an verschiedenen Schulen: Unter Mehr fügst du ein weiteres Kind mit eigenem Login hinzu.",
+    "Hausaufgaben abhaken und zwischen Kindern wechseln funktioniert jetzt."
   ]
 }

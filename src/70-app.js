@@ -37,7 +37,7 @@ function appState(open = null) {
   const names = map => Object.fromEntries(Object.entries(map).map(([k, v]) => [k, Array.isArray(v) ? [tr(v[0]), ...v.slice(1)] : tr(v)]));
   return {
     version: VERSION, label: VERSION + (BETA ? " Beta" : ""), beta: BETA, ready: S.ready, demo: S.demo, blocked: S.blocked, loggedIn: hasLogin(), school: S.school, portal: portal(), guest: !!S.school && S.school.auth === "guest", user: S.demo ? "Demo" : loginName(S.school, KEY_USER), account: KID && ACC ? KID : "",
-    accounts: S.demo || !S.accounts.length ? [] : family().filter((k, i) => !i || S.accounts.includes(k)).map((k, i) => { const school = i ? k === ACC ? S.school : k.school : ACC ? MAIN.school : S.school; return { id: i ? k.id : "", name: !i && S.kids.length > 1 ? S.kids.map(kidLabel).join(", ") : kidLabel(k), school, guest: !!school && school.auth === "guest", user: loginName(school, i ? accountKeys(k.id).user : MAIN_KEYS.user) }; }),
+    accounts: !MULTI || S.demo || !S.accounts.length ? [] : family().filter((k, i) => !i || S.accounts.includes(k)).map((k, i) => { const school = i ? k === ACC ? S.school : k.school : ACC ? MAIN.school : S.school; return { id: i ? k.id : "", name: !i && S.kids.length > 1 ? S.kids.map(kidLabel).join(", ") : kidLabel(k), school, guest: !!school && school.auth === "guest", user: loginName(school, i ? accountKeys(k.id).user : MAIN_KEYS.user) }; }),
     nick: S.nick, oneKid: S.kids.length < 2,
     today, day: view.day || today, facts, stand: store.ok ? stand(view) : "", days, exam: view.exam ? tr("Klausur {n} {w}", { n: subject(view.exam).name, w: inDays(dayDiff(today, view.exam.d)) }) : "",
     subjects: codes.map(code => ({ code, long: store.names[code] || code, own: !!S.subjects[code], ...subject({ subj: code }) })),
@@ -48,7 +48,7 @@ function appState(open = null) {
     update: pendingUpdate(), updates: S.updates !== false,
     lang: S.lang || "auto", t: DICT, glass: GLASS_FROM, ios: Device.systemVersion ? Device.systemVersion() : "",
     questions: QUESTIONS.map(([code, q, name]) => ({ code, q: tr(q), name: tr(name), a: siriAnswer(code, view), link: !!shortcutLink(code) })), ask: !!shortcutLink("frag"),
-    info: schoolInfo(today), open, kids: S.demo || family().length < 2 ? [] : family().map(k => ({ id: k.id, label: kidLabel(k), param: kidParam(k), on: k.id === (shownKid() || {}).id })),
+    info: schoolInfo(today), open, notice: "", kids: !MULTI || S.demo || family().length < 2 ? [] : family().map(k => ({ id: k.id, label: kidLabel(k), param: kidParam(k), on: k.id === (shownKid() || {}).id })),
   };
 }
 const ACCENTS = ["#FFC93C", "#FF9550", "#FF6A63", "#FF7AB2", "#A77BFF", "#4F86FF", "#22BFA9", "#7CCB4B"];
@@ -70,7 +70,7 @@ function schoolInfo(today) {
 // Fragt höchstens zweimal am Tag bei GitHub, ob es eine neue Version gibt. Installiert wird nur auf Knopfdruck
 // Was es nur in der Beta gibt. Wer davon nichts benutzt, kommt mit dem nächsten Update zurück zur normalen Version.
 // Ist etwas für alle fertig, hier streichen: Dann wechseln auch diese Tester. Die neue Version in main muss höher sein als die Beta
-const BETA_ONLY = [() => isIserv(), () => isApp(), () => smWebUser(), () => S.school.auth === "key", () => S.accounts.length > 0];
+const BETA_ONLY = [() => isIserv(), () => isApp(), () => smWebUser(), () => S.school.auth === "key", () => S.accounts.length > 0, () => S.kids.length > 1];
 const channel = () => BETA && (!S.ready || S.demo || !S.school || BETA_ONLY.some(uses => uses())) ? "beta" : "main";
 const rawURL = (file, branch) => `https://raw.githubusercontent.com/${REPO}/${branch}/${file}`;
 function newer(a, b) {
@@ -221,7 +221,7 @@ const ACTIONS = {
   },
   // Nur Parameter aus Ansicht und Design, die Seite kann nichts anderes in die Zwischenablage legen
   async copy({ text }) {
-    const kid = family().length > 1 && family().find(k => String(text).endsWith(" " + kidParam(k)));
+    const kid = MULTI && family().length > 1 && family().find(k => String(text).endsWith(" " + kidParam(k)));
     const [v, th, more] = String(text || "").slice(0, kid ? -kidParam(kid).length - 1 : undefined).split(" ");
     if (VIEWS[v] && (!th || THEMES[th]) && !more) Pasteboard.copyString(text);
     return {};
@@ -312,7 +312,7 @@ async function runApp(query = {}) {
   if (query.kind) useKid(query.kind);
   const web = new WebView(), closed = { closed: true };
   const open = query.day || query.tab ? { day: Number(query.day) || 0, tab: String(query.tab || "") } : null;
-  const html = APP_HTML.replace("/*ICONS*/", () => iconCSS()).replace("/*START*/null", () => inline(appState(open)));
+  const html = APP_HTML.replace("/*ICONS*/", () => iconCSS()).replace("/*START*/null", () => inline({ ...appState(open), notice: query.kind && !MULTI ? tr(KIDS_BETA) : "" }));
   const listen = () => web.evaluateJavaScript("Gong.next(completion)", true);
   // Hat beim letzten Start niemand die Seite berührt, war sie wohl leer: dann die andere Reihenfolge versuchen
   const start = S.start || { ok: false, tries: 0 }, presentFirst = !start.ok && start.tries % 2 === 1;

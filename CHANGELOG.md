@@ -1,5 +1,16 @@
 # Änderungen
 
+## 1.12.4
+
+- Wer mehrere Kinder nutzt, bleibt jetzt in der Beta. Im normalen Gong gibt es das vorerst nicht mehr.
+- Kinder an verschiedenen Schulen: Unter Mehr fügst du ein weiteres Kind mit eigenem Login hinzu.
+- Hausaufgaben abhaken und zwischen Kindern wechseln funktioniert jetzt.
+
+## 1.12.3
+
+- Hausaufgaben abhaken funktioniert jetzt.
+- Mehrere Kinder gibt es vorerst nur in der Beta: gong-widget.github.io/beta. Gong zeigt das Kind von der Anmeldung.
+
 ## 1.12.2
 
 - Neu in der Beta: Kinder an verschiedenen Schulen. Unter Mehr fügst du ein weiteres Kind mit eigenem Login hinzu.

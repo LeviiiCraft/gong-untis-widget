@@ -142,7 +142,7 @@ Welche Ansicht pro Größe erscheint, wählst du in der App unter **Widgets**. S
 **Ansichten:** `jetzt`, `tag`, `woche`, `countdown`, `ausfall`, `klausur`
 **Designs:** `auto`, `hell`, `dunkel`, `schwarz`, `mitternacht`, `ozean`, `wald`, `abendrot`, `glas`, `eigen`
 
-**Mehrere Kinder:** Gehören zu deinem Elternkonto mehrere Kinder, häng den Vornamen an, zum Beispiel `tag tom` oder `woche ozean lena`. Den fertigen Text gibt es unter **Widgets → Ein Widget für jedes Kind**. In der App wechselst du oben im Plan. Bei EduPage und dem Schulportal Hessen geht das noch nicht.
+**Mehrere Kinder:** Zwischen Kindern wechseln und ein eigenes Widget pro Kind gibt es bisher nur in der [Beta](https://gong-widget.github.io/beta).
 
 Auf dem Sperrbildschirm gehen dieselben Ansichten: Sperrbildschirm gedrückt halten, **Anpassen**, das Widget antippen und bei **Parameter** zum Beispiel `ausfall` eintragen. Ohne Parameter steht dort die nächste Stunde. Designs gibt es dort nicht, die Farbe bestimmt iOS.
 
