@@ -259,6 +259,7 @@ npm run preview   # rendert alle Widgets und die App als HTML in preview/
 | `src/05-i18n.js` / `06-en.js` | Sprache wählen, englische Texte |
 | `src/20-untis.js` | Login und Abruf bei WebUntis, Hausaufgaben, Nachrichten, Abwesenheiten, Beispieldaten |
 | `src/30-plan.js` | Ausfall-Erkennung, Tagesplan, Zeitraster |
+| `src/35-noten.js` | Noten aus WebUntis und Schulmanager, nur in der Beta |
 | `src/40-notify.js` / `45-siri.js` | Mitteilungen und Antworten für Siri |
 | `src/50-draw.js` / `60-views.js` | Zeichnen der Widgets |
 | `src/70-app.js` / `app.html` | App mit Einrichtung, Plan und Einstellungen |

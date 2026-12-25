@@ -1,6 +1,6 @@
 # Gong-Beta testen
 
-Danke fürs Testen! Neu ist die Anmeldung bei **WebUntis** ohne Passwort und bei **Schulmanager** mit IServ oder Schul-Login. Außerdem kannst du zwischen mehreren Kindern in einem Elternkonto wechseln. Das alles ist noch nicht mit echten Konten erprobt, es kann also haken. Alles andere hier gibt es auch im normalen Gong. Du brauchst ein iPhone oder iPad, es dauert etwa fünf Minuten.
+Danke fürs Testen! Neu ist die Anmeldung bei **WebUntis** ohne Passwort und bei **Schulmanager** mit IServ oder Schul-Login. Außerdem kannst du zwischen mehreren Kindern in einem Elternkonto wechseln. Und Gong zeigt deine **Noten** aus WebUntis und Schulmanager. Das alles ist noch nicht mit echten Konten erprobt, es kann also haken. Alles andere hier gibt es auch im normalen Gong. Du brauchst ein iPhone oder iPad, es dauert etwa fünf Minuten.
 
 ## Installieren
 
@@ -28,7 +28,7 @@ await ok.present();
 Safari.open("scriptable:///run/Gong");
 ```
 
-Hast du Gong schon, wird es durch die Beta ersetzt. Deine Einstellungen bleiben. Ab Version 1.9.4 bietet dir Gong Updates selbst an: Nutzt du etwas, das es nur in der Beta gibt (WebUntis ohne Passwort, Schulmanager mit IServ oder Schul-Login oder mehrere Kinder in einem Elternkonto), bekommst du die nächste Beta. Sonst bekommst du neue Betas, bis das normale Gong dieselben Neuerungen hat, und kommst dann von selbst dorthin zurück. Unter **Mehr** steht hinter der Version „Beta“, solange du sie hast. Hast du eine ältere Beta, installiere sie einmal mit dem Code oben neu und nicht über das Update in der App.
+Hast du Gong schon, wird es durch die Beta ersetzt. Deine Einstellungen bleiben. Ab Version 1.9.4 bietet dir Gong Updates selbst an: Nutzt du etwas, das es nur in der Beta gibt (WebUntis ohne Passwort, Schulmanager mit IServ oder Schul-Login, Noten oder mehrere Kinder in einem Elternkonto), bekommst du die nächste Beta. Sonst bekommst du neue Betas, bis das normale Gong dieselben Neuerungen hat, und kommst dann von selbst dorthin zurück. Unter **Mehr** steht hinter der Version „Beta“, solange du sie hast. Hast du eine ältere Beta, installiere sie einmal mit dem Code oben neu und nicht über das Update in der App.
 
 Willst du zurück zum normalen Gong, installiere es neu von [gong-widget.github.io](https://gong-widget.github.io). Deine Einstellungen bleiben auch dann.
 
@@ -53,6 +53,12 @@ Willst du zurück zum normalen Gong, installiere es neu von [gong-widget.github.
 **WebUntis mit einem gemeinsamen Login für die ganze Klasse:** Melde dich ganz normal an. Gong zeigt dann den Plan der Klasse, auch mit Kursen, die du nicht hast. Kommt eine Fehlermeldung, schick uns den Text in den Klammern mit.
 
 **WebUntis mit gemeinsamem Benutzernamen und ohne Passwort:** Gib den Benutzernamen ein, lass das Passwort leer und tippe auf **Anmelden**, dann auf **Ohne Passwort anmelden**. Danach wählst du deine Klasse. Gong zeigt den Plan der ganzen Klasse, auch mit Kursen, die du nicht hast.
+
+## Noten
+
+Im Tab **Schule** gibt es den Bereich **Noten**, für WebUntis und Schulmanager. Du siehst dort nur, was deine Schule dir auch auf der Webseite zeigt, sortiert nach Fach. Einen Schnitt rechnet Gong nicht aus, denn wie stark eine Note zählt, legt die Schule fest. In Widgets und Mitteilungen stehen keine Noten.
+
+Das ist noch mit keinem echten Konto geprüft. Fehlen Noten, die du auf der Webseite siehst, tippe dort auf **Noten-Diagnose kopieren** und schick uns den Text. Er enthält keine Noten, keine Fächer und keine Namen. Schick uns keine Screenshots von deinen Noten.
 
 ## Stundenplan selbst eintragen
 

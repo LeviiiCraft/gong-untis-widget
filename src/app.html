@@ -56,6 +56,7 @@ p{color:var(--dim);text-wrap:pretty}h1+p{margin-top:8px}
 .group{background:var(--card);border-radius:22px;overflow:hidden}.group>.row{padding:14px 16px;min-height:62px}.group>.row+.row{border-top:1px solid var(--line)}
 /* Segmente und Auswahl */
 .seg{display:flex;background:var(--soft);border-radius:15px;padding:4px;margin:16px 0}.seg button{flex:1;min-height:38px;border-radius:11px;font-weight:700;font-size:15px;color:var(--dim)}.seg button[aria-pressed=true]{background:var(--card);color:var(--text);box-shadow:0 2px 8px var(--shade)}
+.seg.four{padding:3px}.seg.four button{flex:1 1 auto;font-size:12.5px;padding:0 2px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{padding:9px 14px;border-radius:14px;background:var(--soft);font-weight:700;font-size:14.5px}.chips button[aria-pressed=true]{background:var(--text);color:var(--bg)}
 .dots{display:flex;flex-wrap:wrap;gap:10px}.dots button{width:38px;height:38px;border-radius:19px}.dots button[aria-pressed=true]{outline:3px solid var(--text);outline-offset:2px}
 /* Plan */
@@ -75,6 +76,7 @@ p{color:var(--dim);text-wrap:pretty}h1+p{margin-top:8px}
 .hw{display:flex;gap:12px;align-items:flex-start;background:var(--card);border-radius:19px;padding:12px 14px}.hw+.hw{margin-top:8px}.hw .tile{width:36px;height:36px;border-radius:11px}.hw .tile .sf{width:18px;height:18px}
 .hw.done{opacity:.55}.hw.done .b{text-decoration:line-through}.check{width:30px;height:30px;border-radius:15px;display:grid;place-items:center;color:var(--dim);flex-shrink:0;margin-top:3px}.check[aria-checked=true]{color:#2FBF71}.check .sf{width:26px;height:26px}
 .msg{background:var(--card);border-radius:19px;padding:14px 16px}.msg+.msg{margin-top:8px}.msg p{margin-top:6px;white-space:pre-line;font-size:14.5px}.unread{width:9px;height:9px;border-radius:5px;background:var(--accent);flex-shrink:0}
+.gr{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.gr strong{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
 .stat{flex:1;background:var(--card);border-radius:19px;padding:14px}.stat strong{display:block;font-size:28px;font-weight:800}.stat small{color:var(--dim);font-size:13px;font-weight:600}
 /* Widget-Vorschau */
 .car{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -20px;padding:6px 20px 10px;scrollbar-width:none}.car figure{scroll-snap-align:center;flex-shrink:0}.car figcaption{text-align:center;font-weight:700;margin-top:10px;color:var(--dim)}.car figure[aria-current=true] figcaption{color:var(--text)}
@@ -553,7 +555,7 @@ function plan(){
 
 /* ---------- Schule: Hausaufgaben, Nachrichten, Abwesenheiten ---------- */
 function schoolTab(){
-  const I=A.info,segs={homework:"Hausaufgaben",...(SM()?{}:{news:"Nachrichten",...(I.student?{absences:"Abwesenheiten"}:{})})};if(!segs[seg])seg="homework";
+  const I=A.info,segs={homework:"Hausaufgaben",...(SM()?{}:{news:"Nachrichten",...(I.student?{absences:"Abwesenheiten"}:{})}),...(I.grades?{grades:"Noten"}:{})};if(!segs[seg])seg="homework";
   const empty=(icon,title,sub)=>`<div class="empty in">${ico(icon)}<h1 style="font-size:24px">${title}</h1><p>${sub}</p></div>`;
   let body="";
   if(A.own.on)body=empty("pencil.and.list.clipboard",t("Selbst eingetragen"),t("Hausaufgaben kennt Gong bei einem eigenen Plan nicht."));
@@ -563,10 +565,14 @@ function schoolTab(){
   else if(seg==="news"){const n=I.news.map(m=>`<div class="msg"><div class="row" style="gap:10px"><span style="color:var(--violet)">${ico("megaphone.fill")}</span><span class="b grow">${esc(m.subject||t("Nachricht der Schule"))}</span></div>${m.text?`<p>${esc(m.text)}</p>`:""}</div>`).join("");
     const i=I.inbox.map(m=>`<div class="msg"><div class="row" style="gap:10px">${m.read?"":`<span class="unread" aria-label="${t("Ungelesen")}"></span>`}<span class="b grow cut">${esc(m.subject)}</span><span class="small">${esc(m.when)}</span></div><div class="small" style="margin-top:2px">${esc(m.from)}</div>${m.preview?`<p>${esc(m.preview)}</p>`:""}</div>`).join("");
     body=n||i?`${n?`<h2 style="margin-top:6px">${t("Nachrichten des Tages")}</h2>${n}`:""}${i?`<h2>${t("Posteingang")}</h2>${i}<p class="small" style="margin-top:10px">${t("Ganze Nachrichten und Antworten gibt es in der Untis-App.")}</p>`:""}`:empty("envelope.fill",t("Keine Nachrichten"),t("Heute gibt es nichts Neues von der Schule."));}
+  else if(seg==="grades")body=`${I.grades.length?I.grades.map(g=>`<div class="card"><div class="row"><span class="tile" style="${grad(g.c1,g.c2)};${g.dark?"color:#2B1D00":""}">${ico(g.icon)}</span><span class="grow b cut">${esc(g.name)}</span></div>${g.list.map(n=>`<div class="row gr"><span class="grow"><span class="${n.final?"b":""}" style="display:block">${esc(n.name)}</span>${n.text?`<span class="small">${esc(n.text)}</span>`:""}</span><strong>${esc(n.value)}</strong></div>`).join("")}</div>`).join(""):empty("graduationcap.fill",t("Keine Noten"),t("Entweder ist nichts eingetragen, oder deine Schule zeigt Noten in {p} nicht an.",{p:A.portal}))}
+    <p class="small" style="margin-top:16px">${t("Noten sind neu und noch nicht mit echten Konten geprüft. Verlass dich im Zweifel auf {p}.",{p:A.portal})}</p>${A.demo?"":`<button class="cta ghost" id="gdiag">${t("Noten-Diagnose kopieren")}</button><p class="small">${t("Enthält keine Noten, keine Fächer, keine Namen und kein Login.")}</p>`}`;
   else{const s=I.stats;body=`<div class="row" style="gap:8px;align-items:stretch"><div class="stat"><strong>${s.count}</strong><small>${t("Abwesenheiten")}</small></div><div class="stat"><strong style="color:${s.open?"var(--red)":"inherit"}">${s.open}</strong><small>${t("nicht entschuldigt")}</small></div><div class="stat"><strong>${s.hours}</strong><small>${t("Stunden, ungefähr")}</small></div></div>
     ${I.absences.length?`<div class="list">${I.absences.map(a=>`<div class="item"><span class="grow"><span class="b" style="display:block">${esc(a.reason||t("Abwesend"))}</span><span class="small">${esc(a.when)}${a.text?" · "+esc(a.text):""}</span></span><span class="tag ${a.ok?"k-ok":"k-open"}">${esc(a.status||(a.ok?t("entschuldigt"):t("offen")))}</span></div>`).join("")}</div>`:empty("checkmark.circle.fill",t("Keine Abwesenheiten"),t("In diesem Schuljahr ist nichts eingetragen."))}`}
-  $("main").innerHTML=`<h1>${t("Schule")}</h1><div class="seg" ${SM()?'style="display:none"':""} role="group" aria-label="${t("Bereich")}">${Object.entries(segs).map(([k,v])=>`<button data-seg="${k}" aria-pressed="${k===seg}">${t(v)}</button>`).join("")}</div>${body}`;
+  $("main").innerHTML=`<h1>${t("Schule")}</h1><div class="seg${Object.keys(segs).length>3?" four":""}"${Object.keys(segs).length<2?' style="display:none"':""} role="group" aria-label="${t("Bereich")}">${Object.entries(segs).map(([k,v])=>`<button data-seg="${k}" aria-pressed="${k===seg}">${t(v)}</button>`).join("")}</div>${body}`;
   on("[data-seg]",e=>{seg=e.dataset.seg;schoolTab()});
+  if(seg==="grades"&&I.grades.length&&!A.demo)call("usesGrades");
+  on("#gdiag",async()=>{await call("gradesDiagnose");toast(t("Kopiert"))});
   bindHomework(()=>{const y=$("main").scrollTop;schoolTab();$("main").scrollTop=y});
 }
 

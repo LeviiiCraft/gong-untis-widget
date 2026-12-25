@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.15.1
+
+- Neu in der Beta: Deine Noten je Fach, im Tab Schule. Geht mit WebUntis und Schulmanager.
+- Du siehst nur, was deine Schule dir dort freigibt. Einen Schnitt rechnet Gong nicht aus.
+- Noten sind noch mit keinem echten Konto geprüft. Fehlt etwas, tippe dort auf „Noten-Diagnose kopieren“.
+
 ## 1.14.2
 
 - WebUntis mit Microsoft, IServ oder Zwei-Faktor gibt es bald im normalen Gong. Gong wechselt beim nächsten Update.

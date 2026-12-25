@@ -223,10 +223,14 @@ function smHomework(data) {
   }).filter(Boolean).sort((a, b) => a.due - b.due).slice(-40);
 }
 async function smExtras(session, all, only) {
-  if (session.teacher || (only && !only.includes("homework")) || !(all || Date.now() - (extra.at.homework || 0) > EXTRA_EVERY.homework)) return;
-  try {
-    const [data] = await smCalls(session, [["classbook", "get-homework", { student: { id: session.id } }]]);
-    if (data) extra.homework = smHomework(data);
-    extra.at.homework = Date.now();
-  } catch (e) { console.warn(`homework: ${e}`); }
+  const due = k => (!only || only.includes(k)) && (all || Date.now() - (extra.at[k] || 0) > EXTRA_EVERY[k]);
+  if (session.teacher) return;
+  await Promise.all([
+    due("homework") && smCalls(session, [["classbook", "get-homework", { student: { id: session.id } }]]).then(([data]) => {
+      if (data) extra.homework = smHomework(data);
+      extra.at.homework = Date.now();
+    }).catch(e => console.warn(`homework: ${e}`)),
+    // Widgets zeigen keine Noten und sollen nicht darauf warten
+    due("grades") && canGrades() && !config.runsInWidget && smLoadGrades(session).then(() => { extra.at.grades = Date.now(); }).catch(e => console.warn(`grades: ${e}`)),
+  ]);
 }

@@ -302,7 +302,7 @@ async function update(today, all, ready, quick = null) {
 const strip = html => String(html || "").replace(/<br\s*\/?>|<\/p>|<\/li>/gi, "\n").replace(/<[^>]+>/g, "")
   .replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&")
   .replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
-const EXTRA_EVERY = { homework: 30 * 60e3, news: 30 * 60e3, inbox: 30 * 60e3, absences: 12 * 36e5 };
+const EXTRA_EVERY = { homework: 30 * 60e3, news: 30 * 60e3, inbox: 30 * 60e3, absences: 12 * 36e5, grades: 6 * 36e5 };
 function parseHomework(d, kid = 0) {
   if (!d || !Array.isArray(d.homeworks)) return [];
   // Eltern bekommen die Hausaufgaben aller Kinder, records nennt zu jeder die Nummern der Kinder
@@ -332,6 +332,8 @@ async function fetchExtras(session, today, all, only = null) {
       if (session.type !== 5) return;
       extra.absences = parseAbsences((await get(`${base()}/api/classreg/absences/students?startDate=${addDays(today, -300)}&endDate=${today}&studentId=${session.id}&excuseStatusId=-1`, h)).data);
     },
+    // Widgets zeigen keine Noten und sollen nicht darauf warten
+    ...(canGrades() && !config.runsInWidget ? { grades: () => untisLoadGrades(session, today) } : {}),
   };
   await Promise.all(Object.entries(jobs).filter(([k]) => (!only || only.includes(k)) && (all || now - (extra.at[k] || 0) > EXTRA_EVERY[k]))
     .map(([k, run]) => run().then(() => { extra.at[k] = now; }, e => console.warn(`${k}: ${e}`))));
@@ -383,6 +385,8 @@ function demoExtras(today) {
       { a: addDays(today, -23), b: addDays(today, -23), s: 800, e: 1305, reason: tr("Krankheit"), text: "", ok: true, status: tr("entschuldigt") },
       { a: addDays(today, -9), b: addDays(today, -9), s: 950, e: 1120, reason: tr("Arzttermin"), text: "", ok: false, status: tr("offen") },
     ],
+    grades: !BETA ? [] : [["M", 8, "2+", "Klausur", tr("Funktionen")], ["M", 30, "3", "Test", ""], ["D", 12, "2", "Klausur", tr("Erörterung")], ["E", 5, "1-", "Mündlich", ""], ["E", 26, "2", "Vokabeltest", ""]]
+      .map(([subj, ago, value, name, text]) => ({ subj, d: addDays(today, -ago), value, name: tr(name), text, src: "liste" })).sort((a, b) => b.d - a.d),
     at: {},
   };
 }

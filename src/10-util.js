@@ -49,7 +49,7 @@ function readJSON(path, fallback) {
 }
 const emptyCache = () => ({ weeks: {}, names: {}, holidays: [], seen: null, full: {}, ok: 0, holidaysAt: 0 });
 // Hausaufgaben, Nachrichten und Abwesenheiten liegen getrennt, damit der Plan-Cache klein bleibt
-const emptyExtra = () => ({ homework: [], news: [], inbox: [], absences: [], at: {}, seen: null });
+const emptyExtra = () => ({ homework: [], news: [], inbox: [], absences: [], grades: [], at: {}, seen: null });
 const defaults = () => JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
 function loadSettings() {
   const s = readJSON(FILES.settings, defaults()), d = defaults();

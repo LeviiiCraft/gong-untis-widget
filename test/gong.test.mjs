@@ -2222,3 +2222,87 @@ test("Eigener Plan: als zweites Kind, und beim Wechsel zu einem Portal bleibt er
   const draft = await d.run({ extra: `await ACTIONS.ownDraft({ acc: "", eigen: ${JSON.stringify(OWN({ days: [] }))} }); return appState().own.draft;` });
   assert.deepEqual([draft.acc, draft.eigen.days[0].length], ["", 6]);
 });
+
+// ---------- Noten ----------
+// Antworten sind erfunden. Bei WebUntis ist nur die Abfrage der Prüfungen öffentlich beschrieben, die Notenliste ist noch ungeprüft
+const gradeServer = o => r => {
+  if (r.url.includes("jsonrpc.do")) { const m = JSON.parse(r.body).method; return m === "authenticate" ? { result: { sessionId: "s1", personId: 9, personType: 5 } } : m === "getCurrentSchoolyear" ? { result: { startDate: 20260901, endDate: 20270731 } } : { result: [] }; }
+  if (r.url.includes("weekly/data")) return { data: { result: { data: { elements: [{ type: 3, id: 9, name: "M", longName: "Mathematik" }], elementPeriods: { 9: [{ date: 20261217, startTime: 800, endTime: 845, cellState: "STANDARD", is: {}, elements: [{ type: 3, id: 9 }] }] } } } } };
+  if (r.url.includes("/grade/gradeList")) return o.list(r);
+  if (r.url.includes("/api/exams?")) return o.exams(r);
+  return {};
+};
+const UNTIS_LOGIN = `ACTIONS.login({ school: { server: "abc.webuntis.com", login: "abc", name: "ABC" }, user: "max", pass: "geheim" })`;
+
+test("Noten: WebUntis zeigt sie je Fach, ohne Doppelte und ohne die von Geschwistern", async () => {
+  const o = {
+    list: () => ({ data: [{ grade: { date: 20261210, text: "", mark: { name: "2+", markValue: 175 }, examType: { longname: "Klausur" }, exam: { name: "Funktionen" } }, subject: "Mathematik", personId: 9 }, { grade: { date: 20261001, mark: null }, subject: "D" }] }),
+    exams: () => ({ data: { exams: [
+      { examDate: 20261210, examType: "Klausur", name: "Funktionen", subject: "M", grade: "2+", assignedStudents: [{ id: 9 }] },
+      { examDate: 20261120, examType: "Test", name: "", subject: "D", grade: "3", assignedStudents: [{ id: 9 }] },
+      { examDate: 20261121, examType: "Test", subject: "D", grade: "5", assignedStudents: [{ id: 10 }] },
+      { examDate: 20270121, examType: "Test", subject: "D", grade: "" }] } }),
+  };
+  const d = device({ now: THURSDAY, server: r => gradeServer(o)(r), beta: true });
+  const a = await d.run({ extra: `return await ${UNTIS_LOGIN};` });
+  assert.equal(a.error, undefined);
+  assert.deepEqual(a.info.grades.map(g => [g.name, g.list.map(n => `${n.value} ${n.name}`)]), [["Mathe", ["2+ Funktionen"]], ["Deutsch", ["3 Test"]]]);
+  const asked = d.log.requests.map(r => r.url).filter(u => /gradeList|exams\?/.test(u));
+  assert.equal(asked.length, 2);
+  assert.ok(asked.every(u => u.startsWith("https://abc.webuntis.com/") && u.includes("startDate=20260901")));
+  // Die Diagnose enthält keine Noten, Fächer oder Themen
+  await d.run({ extra: `await ACTIONS.gradesDiagnose();` });
+  assert.match(d.log.copied.at(-1), /200, 2 da, 1 mit Note/);
+  assert.ok(!/2\+|Funktionen|Mathe|max/.test(d.log.copied.at(-1)));
+  // Fällt eine Abfrage aus, bleiben ihre Noten. Widgets fragen gar nicht erst
+  o.list = r => { r.response = { statusCode: 403 }; return "{}"; };
+  const again = await d.run({ extra: `return await ACTIONS.refresh();` });
+  assert.equal(again.info.grades.length, 2);
+  const n = d.log.requests.length;
+  d.clock.now = "2026-12-18T07:00";
+  await d.run({ widget: "medium" });
+  assert.ok(d.log.requests.length > n && !d.log.requests.slice(n).some(r => /gradeList|exams\?/.test(r.url)));
+});
+
+test("Noten: nur in der Beta, und wer sie ansieht, bleibt dort", async () => {
+  const o = { list: () => ({ data: [{ grade: { date: 20261210, mark: { name: "2" } }, subject: "M" }] }), exams: () => ({}) };
+  const beta = device({ now: THURSDAY, server: gradeServer(o), beta: true }), main = device({ now: THURSDAY, server: gradeServer(o), beta: false });
+  const go = `await ${UNTIS_LOGIN}; S.ready = true; const a = channel(); await ACTIONS.usesGrades(); return [a, channel(), appState().info.grades];`;
+  const [before, after, list] = await beta.run({ extra: go });
+  assert.deepEqual([before, after, list.length], ["main", "beta", 1]);
+  assert.deepEqual(await main.run({ extra: go }), ["main", "main", null]);
+  assert.ok(!main.log.requests.some(r => /gradeList|exams\?/.test(r.url)));
+  // Ohne eigenes Konto gibt es keine Noten
+  assert.deepEqual(await beta.run({ extra: `const out = []; for (const x of [{ auth: "guest" }, { nopass: true }, { type: "sdui" }]) { S.school = { server: "abc.webuntis.com", ...x }; out.push(canGrades()); } return out;` }), [false, false, false]);
+});
+
+test("Noten: Schulmanager mit Einzelnoten, Zeugnisnoten und den Regeln der Schule", async () => {
+  const info = {
+    courses: [{ id: 50, subjectId: 1, name: "5a M" }, { id: 51, subjectId: 2 }], typePresets: [{ gradeType: { id: 3, name: "Schulaufgabe" } }],
+    indiviualGrades: [{ courseId: 51, studentId: 1, date: "2026-12-01", value: "0~2-", gradeTypeId: 3 }, { courseId: 51, studentId: 2, date: "2026-12-01", value: "0~6" }],
+    gradingEvents: [{ courseId: 50, date: "2026-12-10", topic: "Brüche", gradeTypeId: 3, grades: [{ studentId: 1, value: "0~1.5" }, { studentId: 2, value: "0~5" }] }],
+    finalGrades: [{ subjectId: 1, studentId: 1, gradingPeriodType: "halfYear", value: "0~2" }],
+  };
+  const load = async rules => {
+    const base = smServer(), asked = [];
+    const server = r => {
+      const j = base(r);
+      if (j && j.results) JSON.parse(r.body).requests.forEach((q, i) => {
+        asked.push(q);
+        const data = { "get-current-term": { id: 4, start: "2026-08-01", end: "2027-07-31" }, "get-settings": rules, poqa: [{ id: 1, abbreviation: "M", name: "Mathematik" }, { id: 2, abbreviation: "D", name: "Deutsch" }], "get-grading-information-for-student": info }[q.endpointName];
+        if (data) j.results[i] = { status: 200, data };
+      });
+      return j;
+    };
+    const a = await device({ now: THURSDAY, server, beta: true }).run({ extra: smLoginCode() });
+    assert.equal(a.error, undefined);
+    return { got: a.info.grades.map(g => [g.name, g.list.map(n => `${n.value} ${n.name}`)]), asked };
+  };
+  const all = await load({ grades: { gradesAreVisibleForParents: true, finalGradesAreVisibleForParents: true } });
+  assert.deepEqual(all.got, [["Mathe", ["1,5 Brüche", "2 Halbjahr"]], ["Deutsch", ["2- Schulaufgabe"]]]);
+  assert.deepEqual(all.asked.find(q => /grading-information/.test(q.endpointName)), { moduleName: "grades", endpointName: "get-grading-information-for-student", parameters: { studentId: 1, termId: 4, start: "2026-08-01", end: "2027-07-31", gradingPeriodType: "entireYear" } });
+  assert.deepEqual((await load({ grades: { gradesAreVisibleForParents: false, finalGradesAreVisibleForParents: true } })).got, [["Mathe", ["2 Halbjahr"]]]);
+  const none = await load({ grades: { gradesAreVisibleForParents: false, finalGradesAreVisibleForParents: false } });
+  assert.deepEqual(none.got, []);
+  assert.ok(!none.asked.some(q => /grading-information/.test(q.endpointName)), "gesperrte Noten werden gar nicht abgefragt");
+});

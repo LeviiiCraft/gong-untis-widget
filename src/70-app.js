@@ -61,7 +61,7 @@ function schoolInfo(today) {
   const hours = abs.reduce((n, a) => n + (a.a === a.b ? Math.max(0, mins(a.e) - mins(a.s)) / 45 : 0), 0);
   return {
     homework: extra.homework.filter(h => h.due >= addDays(today, -7)).map(h => homeworkItem(h, today)),
-    news: extra.news, inbox: extra.inbox.map(m => ({ ...m, when: m.at ? dayLabel(toInt(new Date(m.at)), today) : "" })),
+    grades: gradeGroups(), news: extra.news, inbox: extra.inbox.map(m => ({ ...m, when: m.at ? dayLabel(toInt(new Date(m.at)), today) : "" })),
     absences: abs.map(a => ({ ...a, when: a.a === a.b ? `${dayName(a.a)}, ${hm(a.s)} ${tr("bis")} ${hm(a.e)}` : `${dayName(a.a)} ${tr("bis")} ${dayName(a.b)}` })),
     stats: { count: abs.length, open: open.length, hours: Math.round(hours) }, student: !S.person || S.person.type === 5 || S.demo,
     loaded: Object.keys(extra.at).length > 0 || S.demo,
@@ -71,7 +71,7 @@ function schoolInfo(today) {
 // Fragt höchstens zweimal am Tag bei GitHub, ob es eine neue Version gibt. Installiert wird nur auf Knopfdruck
 // Was es nur in der Beta gibt. Wer davon nichts benutzt, kommt mit dem nächsten Update zurück zur normalen Version.
 // Ist etwas für alle fertig, hier streichen: Dann wechseln auch diese Tester. Die neue Version in main muss höher sein als die Beta
-const BETA_ONLY = [s => s.type === "sm" && s.web && s.sso !== SM_OPEN, s => s.nopass];
+const BETA_ONLY = [s => s.type === "sm" && s.web && s.sso !== SM_OPEN, s => s.nopass, s => s.noten];
 // Zählt für alle Anmeldungen, egal welches Kind Gong gerade zeigt
 const allSchools = () => [(MAIN || S).school, ...S.accounts.map(a => a === ACC ? S.school : a.school)].filter(Boolean);
 const channel = () => BETA && (!S.ready || S.demo || !S.school || S.kids.length > 1 || allSchools().some(s => BETA_ONLY.some(uses => uses(s)))) ? "beta" : "main";
@@ -331,6 +331,10 @@ const ACTIONS = {
   },
   // Für Tester: was Sdui geschickt hat, nur Anzahl und Art der Stunden je Tag, ohne Namen, Fächer oder Login
   async diagnose() { Pasteboard.copyString(`Gong ${VERSION}${BETA ? " Beta" : ""}, ${toInt(new Date())}\n${JSON.stringify(isLanis() ? store.lanisLog || {} : isIserv() ? store.iservLog || {} : isEdu() ? store.eduLog || {} : isApp() ? store.appLog || {} : { ...store.sduiLog, plan: store.sdui || {} })}`); return {}; },
+  // Wer Noten ansieht, bleibt in der Beta, solange es sie nur dort gibt
+  async usesGrades() { if (canGrades() && !S.demo && extra.grades.length && !S.school.noten) { S.school.noten = true; saveSettings(); } return {}; },
+  // Nur Status, Anzahl und Namen der Felder, nie Noten oder Fächer
+  async gradesDiagnose() { Pasteboard.copyString(`Gong ${VERSION}${BETA ? " Beta" : ""}, ${portal()}, ${tr("Noten")}\n${JSON.stringify(store.gradesLog || {})}`); return {}; },
   async finish() { S.ready = true; saveSettings(); return appState(); },
   async logout() {
     useMain();
