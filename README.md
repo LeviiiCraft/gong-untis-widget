@@ -125,6 +125,7 @@ Such deine Schule und nimm den Eintrag, unter dem „Schulportal Hessen“ steht
 Such deine Schule wie gewohnt, unter dem Namen steht das Portal. Danach meldest du dich mit den Daten von Schulmanager an. Dabei ist zu beachten:
 
 - Schulmanager nennt nur, wann eine Hausaufgabe aufgegeben wurde. Gong nimmt als Termin die nächste Stunde des Fachs an.
+- Lehrkräfte sehen ihren eigenen Plan mit der Klasse zu jeder Stunde. Klausuren und Hausaufgaben lädt Gong für sie noch nicht.
 - Nachrichten, Elternbriefe, Abwesenheiten und Ferientermine liest Gong bei Schulmanager noch nicht.
 - Anmelden über Microsoft oder IServ geht bei Schulmanager noch nicht.
 
@@ -140,6 +141,8 @@ Welche Ansicht pro Größe erscheint, wählst du in der App unter **Widgets**. S
 
 **Ansichten:** `jetzt`, `tag`, `woche`, `countdown`, `ausfall`, `klausur`
 **Designs:** `auto`, `hell`, `dunkel`, `schwarz`, `mitternacht`, `ozean`, `wald`, `abendrot`, `glas`, `eigen`
+
+**Mehrere Kinder:** Gehören zu deinem Elternkonto mehrere Kinder, häng den Vornamen an, zum Beispiel `tag tom` oder `woche ozean lena`. Den fertigen Text gibt es unter **Widgets → Ein Widget für jedes Kind**. In der App wechselst du oben im Plan. Bei EduPage und dem Schulportal Hessen geht das noch nicht.
 
 Auf dem Sperrbildschirm gehen dieselben Ansichten: Sperrbildschirm gedrückt halten, **Anpassen**, das Widget antippen und bei **Parameter** zum Beispiel `ausfall` eintragen. Ohne Parameter steht dort die nächste Stunde. Designs gibt es dort nicht, die Farbe bestimmt iOS.
 
