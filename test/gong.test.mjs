@@ -136,7 +136,7 @@ test("Updates: Die Beta bleibt nur in der Beta, solange man etwas daraus benutzt
   const fresh = await look(`S.ready = false; S.school = null`), b = fresh.beta ? "beta" : "main", bv = fresh.beta ? "9.5.0" : "9.0.0";
   const from = (x, branch, v) => { assert.deepEqual(x.urls, [branch + "/version.json", `${branch}/Gong.js?v=${v}`]); assert.equal(x.v, v); };
   from(fresh, b, bv);
-  from(await look(`S.school = { server: "abc.webuntis.com", login: "abc", name: "A", auth: "key" }`), b, bv);
+  from(await look(`S.school = { server: "abc.webuntis.com", login: "abc", name: "A", nopass: true }`), b, bv);
   // Wechselt jemand das Portal, zählt der alte Fund nicht mehr, und Gong fragt trotz der Pause gleich noch mal
   const moved = await look(`S.school = { type: "sm", id: 1, name: "A" }`, false);
   assert.equal(moved.before, fresh.beta ? null : "9.0.0");
@@ -151,8 +151,10 @@ test("Updates: Die Beta bleibt nur in der Beta, solange man etwas daraus benutzt
   for (const x of [`S.kids = []; S.school = { type: "iserv", server: "schule.example", name: "A" }`, `S.school = { type: "schulapp", server: "x", name: "A" }`, `S.school = { type: "sm", id: 1, web: "oidc", sso: "o365", name: "A" }`, second(`{ server: "xyz.webuntis.com", login: "xyz" }`)]) from(await look(x), "main", "9.0.0");
   // Seit 1.14.0 für alle: der eigene Plan, auch für ein zweites Kind
   for (const x of [`${UNTIS}; S.school = { type: "eigen", name: "A", eigen: ${JSON.stringify(OWN())} }`, second(`{ type: "eigen", eigen: ${JSON.stringify(OWN())} }`)]) from(await look(x), "main", "9.0.0");
+  // Seit 1.15.0 für alle: WebUntis mit Schlüssel, auch für ein zweites Kind
+  for (const x of [second(`{ server: "xyz.webuntis.com", auth: "key" }`), `${UNTIS}; S.school.auth = "key"; S.accounts = [{ id: "konto2", name: "B", subjects: {}, teachers: {}, done: [], school: { server: "xyz.webuntis.com" } }]; useKid("konto2")`]) from(await look(x), "main", "9.0.0");
   // Was unbestätigt ist, hält auch dann in der Beta, wenn es nur das zweite Kind benutzt oder Gong es gerade zeigt
-  for (const x of [`S.accounts = []; S.school = { type: "sm", id: 1, web: "oidc", sso: "iserv", name: "A" }`, second(`{ server: "xyz.webuntis.com", auth: "key" }`), `${UNTIS}; S.school.nopass = true`, second(`{ server: "xyz.webuntis.com", nopass: true }`), `${UNTIS}; S.school.auth = "key"; S.accounts = [{ id: "konto2", name: "B", subjects: {}, teachers: {}, done: [], school: { server: "xyz.webuntis.com" } }]; useKid("konto2")`]) from(await look(x), b, bv);
+  for (const x of [`S.accounts = []; S.school = { type: "sm", id: 1, web: "oidc", sso: "iserv", name: "A" }`, `${UNTIS}; S.school.nopass = true`, second(`{ server: "xyz.webuntis.com", nopass: true }`), `${UNTIS}; S.school.nopass = true; S.accounts = [{ id: "konto2", name: "B", subjects: {}, teachers: {}, done: [], school: { server: "xyz.webuntis.com" } }]; useKid("konto2")`]) from(await look(x), b, bv);
 });
 
 test("Updates: Wer sich in 1.12.6 bei Schulmanager über Microsoft angemeldet hat, kommt von selbst zur normalen Version", async () => {
@@ -1148,11 +1150,14 @@ test("Beim Aktualisieren sagt Gong, wo man die Klasse auswählt", async () => {
   assert.match((await d.run({ extra: `return await ACTIONS.refresh();` })).error, /ERR_TTVIEW_NOTALLOWED, 5.*Mehr → Ändern/);
 });
 
-test("Ungetestete Anmeldung steht nur in der Beta, Hinweise passen in die App", async () => {
+test("Schlüssel für alle, Ungetestetes nur in der Beta, Hinweise passen in die App", async () => {
   const { readFileSync } = await import("node:fs");
   const [beta, state] = await (await demo()).run({ extra: `return [BETA, appState().beta];` });
   assert.equal(state, beta);
-  assert.match(readFileSync(new URL("../src/app.html", import.meta.url), "utf8"), /A\.beta\|\|key\?`<button class="cta ghost" id="how"/);
+  // Seit 1.15.0 sehen alle den Knopf für den Schlüssel
+  const html = readFileSync(new URL("../src/app.html", import.meta.url), "utf8");
+  assert.match(html, /:`<button class="cta ghost" id="how"/);
+  assert.match(html, /user&&!pass&&A\.beta&&/, "ohne Passwort geht es nur in der Beta");
   const { notes } = JSON.parse(readFileSync(new URL("../version.json", import.meta.url), "utf8"));
   assert.ok(notes.length <= 6 && notes.every(n => n.length <= 120), "die App kürzt Hinweise auf 120 Zeichen");
 });

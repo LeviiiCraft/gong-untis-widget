@@ -7,7 +7,7 @@
 // Copyright (C) 2026 LeviiiCraft. Alle Rechte vorbehalten. Private Nutzung erlaubt, Weitergabe nur mit Erlaubnis:
 // https://github.com/LeviiiCraft/gong-untis-widget/blob/main/LICENSE
 
-const VERSION = "1.14.1";
+const VERSION = "1.14.2";
 // Zeigt, was noch niemand mit echtem Konto bestätigt hat. Nur im Branch beta an
 const BETA = true;
 // Mehrere Kinder in einem Elternkonto sind noch mit keinem echten Konto bestätigt, deshalb nur in der Beta. Kinder mit eigenem Login (S.accounts) gehen überall

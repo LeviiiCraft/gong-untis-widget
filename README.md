@@ -89,7 +89,13 @@ Gibt es eine neue Version, zeigt Gong das in der App an. Installieren geht mit e
 
 ### Anmelden mit Microsoft, IServ oder Zwei-Faktor
 
-Dafür gibt es bei WebUntis eine Beta. Wir suchen noch Leute, die sie ausprobieren: [gong-widget.github.io/beta](https://gong-widget.github.io/beta)
+Meldest du dich bei WebUntis sonst über Microsoft, IServ oder mit Zwei-Faktor an, nimmst du in Gong den Schlüssel für die Untis-App:
+
+1. Öffne WebUntis im Browser und melde dich wie gewohnt an.
+2. Tippe auf deinen Namen, dann auf **Freigaben** und bei **Zugriff über Untis Mobile** auf **Anzeigen**.
+3. Such in Gong deine Schule, tippe auf **Microsoft, IServ oder Zwei-Faktor?** und trag Benutzername und Schlüssel ein.
+
+Das ist neu in Gong und erst mit einem Microsoft-Konto erprobt, mit IServ und Zwei-Faktor noch nicht. Der Schlüssel ist so geheim wie ein Passwort, schick ihn niemandem.
 
 ### WebUntis ohne Konto
 
@@ -227,7 +233,7 @@ Eigene Kurzbefehle: Aktion **Run Script** von Scriptable, Script Gong, als Param
 
 ## Grenzen
 
-- WebUntis mit Microsoft, IServ oder Zwei-Faktor geht bisher nur in der [Beta](https://gong-widget.github.io/beta). Bei Schulmanager gehen Passwort, auf Wunsch mit Zwei-Faktor, und Microsoft, bei Sdui, EduPage, DieSchulApp und dem Schulportal Hessen nur das Passwort.
+- Bei Schulmanager gehen Passwort, auf Wunsch mit Zwei-Faktor, und Microsoft, bei Sdui, EduPage, DieSchulApp und dem Schulportal Hessen nur das Passwort.
 - Die Ausfall-Erkennung braucht Wochen zum Vergleichen. Kurz nach Schuljahresbeginn oder einem neuen Plan fehlen Ausfälle eventuell.
 - Meldet sich eine ganze Klasse mit demselben Login an, zeigt Gong den Plan der Klasse, auch mit Kursen, die du nicht hast.
 - Gong nutzt inoffizielle Schnittstellen von WebUntis, Schulmanager, Sdui, IServ, EduPage, DieSchulApp und dem Schulportal Hessen. Ändern sie sich, muss Gong angepasst werden.

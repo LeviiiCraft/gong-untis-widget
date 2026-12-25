@@ -126,7 +126,6 @@ const EN = {
   // App
   "Weiter geht es {d} um {t}": "Back {d} at {t}", "Beginn in {d}": "Starts in {d}", "Schluss in {d}": "Done in {d}",
   "Deine Schule bietet auch die Anmeldung mit {n} an. Nutzt du die, tippe unten auf „Microsoft, IServ oder Zwei-Faktor?“.": "Your school also offers signing in with {n}. If you use that, tap “Microsoft, IServ or two-factor?” below.",
-  "Deine Schule bietet auch die Anmeldung mit {n} an. Die geht bisher nur in der Beta: gong-widget.github.io/beta": "Your school also offers signing in with {n}. That only works in the beta so far: gong-widget.github.io/beta",
   "Benutzername oder Passwort stimmt nicht.": "Wrong username or password.", "Diese Schule kennt der Untis-Server nicht. Prüfe die Adresse.": "The Untis server doesn't know this school. Check the address.",
   "Keine Verbindung zu {p}. Prüfe dein Internet und versuch es noch mal.": "Can't reach {p}. Check your connection and try again.",
   "Unbekannter Server.": "Unknown server.", "Unbekannte Aktion": "Unknown action", "Gong wurde unterbrochen": "Gong was interrupted",

@@ -1,5 +1,10 @@
 # Änderungen
 
+## 1.14.2
+
+- WebUntis mit Microsoft, IServ oder Zwei-Faktor gibt es bald im normalen Gong. Gong wechselt beim nächsten Update.
+- WebUntis ohne Passwort bleibt in der Beta.
+
 ## 1.14.1
 
 - WebUntis ohne Passwort: Hat deine Schule nur einen gemeinsamen Benutzernamen, lass das Passwort in Gong einfach leer.
