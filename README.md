@@ -149,6 +149,15 @@ Such deine Schule wie gewohnt, unter dem Namen steht das Portal. Danach meldest 
 - Bietet deine Schule dort Microsoft an, tippe unter dem Passwort auf **Mit Microsoft anmelden**. Melde dich im neuen Fenster an und tippe auf **Close**, sobald dort „Geschafft“ steht.
 - Anmelden über IServ oder ein eigenes Schul-Login geht bei Schulmanager bisher nur in der [Beta](https://gong-widget.github.io/beta).
 
+### Ohne Online-Stundenplan
+
+Hat deine Schule keinen Online-Stundenplan oder steht dein Plan in einem Portal, das Gong nicht kennt, tippe bei der Schulsuche auf **Kein Online-Plan? Selbst eintragen**. Du legst einmal die Uhrzeiten fest und tippst dann pro Tag deine Fächer an. Räume sind freiwillig, A- und B-Woche gehen auch. Dabei ist zu beachten:
+
+- Ausfälle, Vertretungen und Raumwechsel kann Gong nicht von selbst melden. Fällt etwas aus, tippe im Plan auf die Stunde.
+- Ferien und freie Tage trägst du unter dem Plan ein.
+- Klausuren und Hausaufgaben gibt es beim eigenen Plan noch nicht.
+- Der Plan bleibt auf deinem iPhone. Löschst du in Gong alles, ist auch er weg.
+
 ## Ansichten und Designs
 
 Welche Ansicht pro Größe erscheint, wählst du in der App unter **Widgets**. Soll ein einzelnes Widget etwas anderes zeigen, trag bei „Widget bearbeiten“ im Feld **Parameter** Ansicht und Design ein:

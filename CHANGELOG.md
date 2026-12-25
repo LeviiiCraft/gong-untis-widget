@@ -1,5 +1,13 @@
 # Änderungen
 
+## 1.14.0
+
+- Neu: Hat deine Schule keinen Online-Stundenplan, trägst du deinen Plan jetzt selbst ein.
+- Tippe bei der Schulsuche auf „Kein Online-Plan? Selbst eintragen“, leg die Uhrzeiten fest und tippe deine Fächer an.
+- A- und B-Woche gehen auch, Räume sind freiwillig. Widgets, Countdown und Siri laufen damit wie gewohnt.
+- Ausfälle kann Gong dabei nicht von selbst melden. Fällt etwas aus, tippst du im Plan auf die Stunde.
+- Ferien und freie Tage trägst du unter dem Plan ein.
+
 ## 1.13.0
 
 - Neu: Gong zeigt deinen Plan aus IServ. Tippe bei der Schulsuche auf „IServ, EduPage oder Adresse eingeben“.

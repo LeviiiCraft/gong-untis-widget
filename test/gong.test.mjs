@@ -149,8 +149,10 @@ test("Updates: Die Beta bleibt nur in der Beta, solange man etwas daraus benutzt
   // Seit 1.13.0 für alle: IServ, DieSchulApp, Schulmanager mit Microsoft und Kinder mit eigenem Login
   const UNTIS = `S.kids = []; S.accounts = []; S.school = { server: "abc.webuntis.com", login: "abc", name: "A" }`, second = school => `${UNTIS}; S.accounts = [{ id: "konto2", name: "B", subjects: {}, teachers: {}, done: [], school: ${school} }]`;
   for (const x of [`S.kids = []; S.school = { type: "iserv", server: "schule.example", name: "A" }`, `S.school = { type: "schulapp", server: "x", name: "A" }`, `S.school = { type: "sm", id: 1, web: "oidc", sso: "o365", name: "A" }`, second(`{ server: "xyz.webuntis.com", login: "xyz" }`)]) from(await look(x), "main", "9.0.0");
+  // Seit 1.14.0 für alle: der eigene Plan, auch für ein zweites Kind
+  for (const x of [`${UNTIS}; S.school = { type: "eigen", name: "A", eigen: ${JSON.stringify(OWN())} }`, second(`{ type: "eigen", eigen: ${JSON.stringify(OWN())} }`)]) from(await look(x), "main", "9.0.0");
   // Was unbestätigt ist, hält auch dann in der Beta, wenn es nur das zweite Kind benutzt oder Gong es gerade zeigt
-  for (const x of [`S.accounts = []; S.school = { type: "sm", id: 1, web: "oidc", sso: "iserv", name: "A" }`, `S.school = { type: "eigen", name: "A", eigen: ${JSON.stringify(OWN())} }`, second(`{ server: "xyz.webuntis.com", auth: "key" }`), `${second(`{ type: "eigen", eigen: ${JSON.stringify(OWN())} }`)}`, `${UNTIS}; S.school.auth = "key"; S.accounts = [{ id: "konto2", name: "B", subjects: {}, teachers: {}, done: [], school: { server: "xyz.webuntis.com" } }]; useKid("konto2")`]) from(await look(x), b, bv);
+  for (const x of [`S.accounts = []; S.school = { type: "sm", id: 1, web: "oidc", sso: "iserv", name: "A" }`, second(`{ server: "xyz.webuntis.com", auth: "key" }`), `${UNTIS}; S.school.auth = "key"; S.accounts = [{ id: "konto2", name: "B", subjects: {}, teachers: {}, done: [], school: { server: "xyz.webuntis.com" } }]; useKid("konto2")`]) from(await look(x), b, bv);
 });
 
 test("Updates: Wer sich in 1.12.6 bei Schulmanager über Microsoft angemeldet hat, kommt von selbst zur normalen Version", async () => {
@@ -2123,7 +2125,7 @@ test("Eigener Plan: A- und B-Woche, Widgets und Siri ohne Netz", async () => {
   await d.run({ shortcut: "ausfall", siri: true });
   assert.match(d.log.output.at(-1), /Von selbst erkennt Gong/);
   assert.equal(d.log.requests.filter(r => !r.url.startsWith("https://raw.githubusercontent.com/")).length, 0);
-  assert.ok(await d.run({ extra: `return !BETA || channel() === "beta";` }));
+  assert.equal(await d.run({ extra: `return channel();` }), "main", "der eigene Plan hält niemanden in der Beta");
 });
 
 test("Eigener Plan: Ausfall für einen Tag markieren und zurücknehmen, ohne Mitteilung an sich selbst", async () => {

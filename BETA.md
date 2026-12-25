@@ -1,6 +1,6 @@
 # Gong-Beta testen
 
-Danke fürs Testen! Neu ist die Anmeldung bei **WebUntis** mit Microsoft, IServ oder Zwei-Faktor und bei **Schulmanager** mit IServ oder Schul-Login. Außerdem kannst du zwischen mehreren Kindern in einem Elternkonto wechseln und deinen Stundenplan selbst eintragen. Das alles ist noch nicht mit echten Konten erprobt, es kann also haken. Alles andere hier gibt es auch im normalen Gong. Du brauchst ein iPhone oder iPad, es dauert etwa fünf Minuten.
+Danke fürs Testen! Neu ist die Anmeldung bei **WebUntis** mit Microsoft, IServ oder Zwei-Faktor und bei **Schulmanager** mit IServ oder Schul-Login. Außerdem kannst du zwischen mehreren Kindern in einem Elternkonto wechseln. Das alles ist noch nicht mit echten Konten erprobt, es kann also haken. Alles andere hier gibt es auch im normalen Gong. Du brauchst ein iPhone oder iPad, es dauert etwa fünf Minuten.
 
 ## Installieren
 
@@ -28,7 +28,7 @@ await ok.present();
 Safari.open("scriptable:///run/Gong");
 ```
 
-Hast du Gong schon, wird es durch die Beta ersetzt. Deine Einstellungen bleiben. Ab Version 1.9.4 bietet dir Gong Updates selbst an: Nutzt du etwas, das es nur in der Beta gibt (einen eigenen Plan, WebUntis mit Microsoft, IServ oder Zwei-Faktor, Schulmanager mit IServ oder Schul-Login oder mehrere Kinder in einem Elternkonto), bekommst du die nächste Beta. Sonst bekommst du neue Betas, bis das normale Gong dieselben Neuerungen hat, und kommst dann von selbst dorthin zurück. Unter **Mehr** steht hinter der Version „Beta“, solange du sie hast. Hast du eine ältere Beta, installiere sie einmal mit dem Code oben neu und nicht über das Update in der App.
+Hast du Gong schon, wird es durch die Beta ersetzt. Deine Einstellungen bleiben. Ab Version 1.9.4 bietet dir Gong Updates selbst an: Nutzt du etwas, das es nur in der Beta gibt (WebUntis mit Microsoft, IServ oder Zwei-Faktor, Schulmanager mit IServ oder Schul-Login oder mehrere Kinder in einem Elternkonto), bekommst du die nächste Beta. Sonst bekommst du neue Betas, bis das normale Gong dieselben Neuerungen hat, und kommst dann von selbst dorthin zurück. Unter **Mehr** steht hinter der Version „Beta“, solange du sie hast. Hast du eine ältere Beta, installiere sie einmal mit dem Code oben neu und nicht über das Update in der App.
 
 Willst du zurück zum normalen Gong, installiere es neu von [gong-widget.github.io](https://gong-widget.github.io). Deine Einstellungen bleiben auch dann.
 
@@ -57,6 +57,7 @@ Willst du zurück zum normalen Gong, installiere es neu von [gong-widget.github.
 Hat deine Schule keinen Online-Stundenplan, tippe bei der Schulsuche auf **Kein Online-Plan? Selbst eintragen**. Du legst einmal die Uhrzeiten fest und tippst dann für jeden Tag deine Fächer der Reihe nach an. Räume sind freiwillig, A- und B-Woche gehen auch. Widgets, Countdown und Siri funktionieren danach wie sonst.
 
 **Ausfälle, Vertretungen und Raumwechsel kann Gong dabei nicht melden**, denn davon erfährt es nichts. Fällt etwas aus, tippe im Plan auf die Stunde. Ferien und freie Tage trägst du unter dem Plan ein, ändern kannst du alles über den Knopf oben rechts. Dein Plan bleibt auf deinem iPhone. Löschst du in Gong alles, ist auch er weg.
+
 ## Mehrere Kinder in einem Elternkonto
 
 Melde dich mit deinem Elternkonto an und wähl ein Kind. Oben im Plan wechselst du zwischen den Kindern. Damit ein Widget ein bestimmtes Kind zeigt, schreib den Vornamen ins Feld **Parameter**, zum Beispiel `tag tom` oder `woche ozean lena`. Den fertigen Text gibt es unter **Widgets → Ein Widget für jedes Kind**. Bei EduPage und dem Schulportal Hessen gibt es das nicht, dort fügst du jedes Kind mit eigenem Login hinzu.
