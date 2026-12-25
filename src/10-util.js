@@ -112,10 +112,10 @@ function useKid(id) {
   if (acc && MULTI && !S.demo) return useAccount(acc);
   const kid = S.kids.find(k => String(k.id) === String(id));
   if (!MULTI || S.demo || !S.school || !kid || String(S.school.child) === String(id)) return;
-  const f = kidFiles(id), { weg, ...school } = S.school;
+  const f = kidFiles(id), { weg, wechsel, ...school } = S.school;
   MAIN = { school: S.school, person: S.person };
   KID = String(id);
-  // Bei WebUntis reicht die Nummer des Kindes, die anderen Portale suchen den Plan über school.child. weg sind Kurse des ersten Kindes
+  // Bei WebUntis reicht die Nummer des Kindes, die anderen Portale suchen den Plan über school.child. weg und wechsel gehören zum ersten Kind
   Object.assign(S, { school: { ...school, child: kid.id }, person: school.type ? null : { id: kid.id, type: 5 } });
   KEY_TOKEN = f.token;
   FILES.cache = f.cache;

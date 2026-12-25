@@ -1477,6 +1477,8 @@ function iservServer(o = {}) {
     if (path === "/iserv/auth/auth") return '<meta http-equiv="refresh" content="0;url=/iserv/app/authentication/redirect?code=k&amp;x=1">';
     if (path === "/iserv/app/authentication/redirect") return q.x === "1" ? jump(r, "/iserv/", "IServSession", (o.dead = false, "s" + ++sid)) : fail(r, 400);
     const open = sid && cookie.includes("IServSession=s" + sid) && !o.dead && !(o.expire && o.expire());
+    if (path === "/iserv/app/logout") { r.response = { cookies: [{ name: "IServSession", value: "" }] }; return ""; }
+    if (path === "/iserv/auth/logout" && q.finished === "1") return jump(r, "/iserv/auth/login", "IServSAT", "deleted");
     if (path === "/iserv/") return open ? "<h1>Start</h1>" : jump(r, "/iserv/auth/login");
     if (!open) return path.includes("/api/") ? fail(r, 401) : jump(r, "/iserv/auth/login");
     if (path.startsWith("/iserv/dieschulapp/")) {
@@ -1592,6 +1594,78 @@ test("IServ: Sitzung erneuern, falsches Passwort, Zwei-Faktor und fremde Server"
   const other = iservServer({ app: { plan }, expire: () => true }), y = device({ now: THURSDAY, server: other, keys: { "gong-user": "alt", "gong-pass": "anderesportal" }, files: { "docs/gong-settings.json": JSON.stringify({ ready: true, school: CLASS_SCHOOL }) } });
   assert.ok((await y.run({ extra: iservGoCode() })).error);
   assert.ok(!JSON.stringify(other.log).includes("anderesportal"));
+});
+
+// Ein iPhone, das sich Cookies selbst merkt und sie statt der eigenen mitschickt
+function cookiePhone(server) {
+  const kept = {};
+  return r => {
+    if (Object.keys(kept).length) r.headers = { ...r.headers, Cookie: Object.entries(kept).map(([k, v]) => `${k}=${v}`).join("; ") };
+    const out = server(r);
+    for (const c of (r.response && r.response.cookies) || []) if (c.value && c.value !== "deleted") kept[c.name] = c.value; else delete kept[c.name];
+    return out;
+  };
+}
+test("IServ: Schule und Anmeldung gehen auch, wenn das iPhone die alte Sitzung noch kennt", async () => {
+  const o = { app: { plan: [[3, 1, "D", "Neu", "R1", 1]] }, remember: true }, server = iservServer(o), d = device({ now: THURSDAY, beta: true, server: cookiePhone(server) }), logins = () => server.log.filter(x => x.body._password).length;
+  assert.equal((await d.run({ extra: iservGoCode() })).error, undefined);
+  assert.equal((await d.run({ extra: `return await ACTIONS.url({ q: "schule.example" });` })).server, "schule.example");
+  assert.equal((await d.run({ extra: iservGoCode() })).error, undefined);
+  // Ohne den Umweg über die Suche, und nie mit der Sitzung vom Konto davor
+  assert.match((await d.run({ extra: iservGoCode({}, "falsch") })).error, /Benutzername oder Passwort/);
+  assert.equal((await d.run({ extra: iservGoCode() })).error, undefined);
+  assert.match((await d.run({ extra: iservGoCode({}, "falsch") })).error, /Benutzername oder Passwort/);
+  assert.equal(logins(), 5);
+});
+
+test("IServ: zwei Fächer im wöchentlichen Wechsel", async () => {
+  // THURSDAY ist der 17.12.2026, die Montage danach sind der 21. und 28.
+  const days = [20261214, 20261221, 20261228, 20270104], show = `return ${JSON.stringify(days)}.map(d => { planCache = {}; return planDay(d).map(p => [p.subj, p.kind, p.teacher].join("|")).join(); });`;
+  const setup = async (plan, more = {}) => { const d = device({ now: THURSDAY, beta: true, server: iservServer({ slots: true, alt: { plan, ...more } }) }); assert.equal((await d.run({ extra: iservGoCode({ weg: more.weg || [], wechsel: [] }) })).error, undefined); return d; };
+  const both = [[0, 1, "ITG", "Neu", "R1"], [0, 1, "WAT", "Ri", "R2"], [3, 1, "D", "Smi", "R1"]], swap = `await ACTIONS.swap({ d: 20261214, s: 800, e: 845, subj: "ITG", other: "WAT" });`, right = ["ITG|std|Neu", "WAT|std|Ri", "ITG|std|Neu", "WAT|std|Ri"];
+  // IServ schickt jede Woche beide
+  const d = await setup(both);
+  assert.equal((await d.run({ extra: show }))[0], "ITG|std|Neu,WAT|std|Ri");
+  await d.run({ extra: swap });
+  assert.deepEqual(await d.run({ extra: show }), right);
+  // Tauschen und wieder entfernen
+  await d.run({ extra: `await ACTIONS.swap({ d: 20261214, s: 800, e: 845, subj: "WAT", other: "ITG" });` });
+  assert.deepEqual(await d.run({ extra: show }), [right[1], right[0], right[1], right[0]]);
+  await d.run({ extra: `await ACTIONS.swap({ d: 20261214, s: 800, e: 845, subj: "WAT", other: "" });` });
+  assert.equal((await d.run({ extra: show }))[1], "ITG|std|Neu,WAT|std|Ri");
+  // Beim Einrichten wurde WAT abgewählt
+  const x = await setup(both, { weg: ["WAT|Ri"] });
+  assert.equal((await x.run({ extra: show }))[1], "ITG|std|Neu");
+  await x.run({ extra: swap });
+  assert.deepEqual(await x.run({ extra: show }), right);
+  // IServ kennt nur ITG
+  const only = await setup([both[0], both[2]]);
+  await only.run({ extra: swap });
+  assert.deepEqual(await only.run({ extra: show }), ["ITG|std|Neu", "WAT|std|", "ITG|std|Neu", "WAT|std|"]);
+  // Der reguläre Plan nennt immer ITG, der aktuelle abwechselnd: Das ist keine Vertretung
+  const odd = mon => (new Date(mon + "T12:00Z") - new Date("2026-12-14T12:00Z")) / 6048e5 % 2;
+  const y = await setup([both[0], both[2]], { current: (mon, l) => odd(mon) ? [{ ...l[0], subject: "WAT", teacher: "Ri" }, l[1]] : l });
+  assert.equal((await y.run({ extra: show }))[1], "WAT|subst|Ri");
+  await y.run({ extra: swap });
+  assert.deepEqual(await y.run({ extra: show }), right);
+  // Das andere Kind im selben Konto und andere Portale betrifft das nicht
+  assert.deepEqual(await y.run({ extra: `S.school.type = "sm"; return swapsAt(20261214, 800, 845);` }), []);
+});
+
+test("IServ: beim Einrichten nach dem Wechsel fragen, zwei Lehrkräfte zusammen sind eine Stunde", async () => {
+  // Wie in echt: beide Fächer als Doppelstunde jede Woche im Plan, danach ein Fach mit zwei Lehrkräften im selben Raum
+  const plan = [[0, 1, "XA", "Aa", "R1", 1], [0, 1, "XB", "Bb", "R2", 2], [0, 2, "XA", "Aa", "R1", 1], [0, 2, "XB", "Bb", "R2", 2], [0, 3, "XC", "Cc", "R3", 3], [0, 3, "XC", "Dd", "R3", 4]];
+  const d = device({ now: "2026-12-25T12:30", beta: true, server: iservServer({ app: { plan } }) });
+  const one = await d.run({ extra: iservGoCode() });
+  assert.deepEqual([one.choose, one.list.map(x => x.name)], ["weg", ["XA", "XB"]]);
+  assert.equal((await d.run({ extra: iservGoCode({ weg: ["XB|Bb"] }) })).error, undefined, "nur ein Kurs: keine weitere Frage");
+  const two = await d.run({ extra: iservGoCode({ weg: [] }) });
+  // Der 28.12. und 4.1. liegen in den Ferien
+  assert.deepEqual([two.choose, two.list], ["wechsel", [{ wd: 1, s: 800, e: 930, d: 20270111, when: "Mo, 11. Jan", subs: ["XA", "XB"] }]]);
+  const done = await d.run({ extra: iservGoCode({ weg: [], wechsel: [{ wd: 1, s: 800, e: 930, a: 20270111, subs: ["XB", "XA"] }] }) });
+  assert.equal(done.error, undefined);
+  const show = "return [20270111, 20270118].map(d => planDay(d).map(p => [p.s, p.e, p.subj, p.kind, p.teacher].join('|')));";
+  assert.deepEqual(await d.run({ extra: show }), [["800|930|XB|std|Bb", "950|1035|XC|std|Cc, Dd"], ["800|930|XA|std|Aa", "950|1035|XC|std|Cc, Dd"]]);
 });
 
 test("IServ: Adresse finden, nur in der Beta angeboten", async () => {

@@ -84,20 +84,33 @@ function iservForm(page, has) {
 const iservLoginForm = page => iservForm(page, f => "_password" in f);
 const iservCodeForm = page => iservForm(page, f => "otp" in f || Object.keys(f).some(k => k.startsWith("two_factor_login_form[")));
 
+// Die Anmeldeseite. Scriptable merkt sich Cookies offenbar auch selbst: Ist von vorher noch jemand angemeldet, zeigt IServ kein Formular.
+// Dann erst abmelden, damit nie die alte Sitzung für ein anderes Konto gilt. Die zweite Adresse löscht auch „Angemeldet bleiben“
+async function iservStart(host, opts = {}) {
+  let jar = {}, page = await iservGo(`https://${host}/iserv/`, jar, opts);
+  if (page.status === 200 && !iservLoginForm(page) && iservPath(page.url).startsWith("/iserv/")) {
+    const home = `https://${iservHostOf(page.url)}/iserv/`;
+    for (const path of ["app/logout", "auth/logout?finished=1"]) await iservGo(home + path, jar, opts).catch(() => {});
+    jar = {};
+    page = await iservGo(home, jar, opts);
+  }
+  return { jar, page, form: iservLoginForm(page) };
+}
+
 // Ein Verzeichnis aller Schulen gibt es bei IServ nicht. Gong nimmt die Adresse oder die IServ-Mailadresse, vorname.nachname@schule.de
 async function iservFromURL(text) {
   const host = String(text).trim().toLowerCase().replace(/^https?:\/\//, "").replace(/[/?#].*$/, "").replace(/^.*@/, "");
   if (!ISERV_HOST.test(host) || /(^|\.)webuntis\.com$/.test(host)) return null;
   for (const h of [host, ...(/^(www|iserv)\./.test(host) ? [] : [`iserv.${host}`]), ...(host.startsWith("www.") ? [host.slice(4), `iserv.${host.slice(4)}`] : [])]) {
-    const page = await iservGo(`https://${h}/iserv/`, {}, { anyHost: true }).catch(() => null);
-    if (page && iservPath(page.url).startsWith("/iserv/") && iservLoginForm(page)) { const server = iservHostOf(page.url); return { type: "iserv", server, login: server, name: server, address: "IServ" }; }
+    const start = await iservStart(h, { anyHost: true }).catch(() => null);
+    if (start && start.form && iservPath(start.page.url).startsWith("/iserv/")) { const server = iservHostOf(start.page.url); return { type: "iserv", server, login: server, name: server, address: "IServ" }; }
   }
   return null;
 }
 
 // ----- Anmelden -----
 async function iservSession(user, pass, code = "") {
-  const host = S.school.server, jar = {}, start = await iservGo(`https://${host}/iserv/`, jar), form = iservLoginForm(start);
+  const host = S.school.server, { jar, page: start, form } = await iservStart(host);
   if (!form) throw iservOdd("Anmeldung", start);
   const send = (f, more) => iservGo(f.action, jar, { form: { ...f.fields, ...more, ...("_remember_me" in f.fields ? { _remember_me: "on" } : {}) } });
   // Wer die Mailadresse eingibt, meint den Teil davor
@@ -165,6 +178,8 @@ async function iservLogin(user, pass, code = "") {
     if (plan.kind === "alt" && !Object.keys(plan.slots).length && !zeiten) throw smAsk(Array.from({ length: Math.min(14, Math.max(8, ...seen)) }, (_, i) => ({ id: i + 1, name: String(i + 1) })), "zeiten");
     const extra = iservParallel(weeks);
     if (extra.length && !weg) throw smAsk(extra, "weg");
+    const pairs = S.school.wechsel ? [] : iservPairs(weeks, plan.slots);
+    if (pairs.length) throw smAsk(pairs, "wechsel");
   } catch (e) {
     // Gelingt der Rest nicht, beim nächsten Versuch frisch anfangen
     if (e.message !== "WAHL") iservPending = null;
@@ -361,18 +376,33 @@ function iservApply(rows, changes) {
 
 // ----- Kurse und Uhrzeiten -----
 const iservKey = l => `${l.subj}|${l.teacher}`;
+// Zwei Lehrkräfte zusammen in einer Stunde stehen in IServ als zwei Einträge
+const iservTeam = (a, b) => a.subj === b.subj && !!a.room && a.room === b.room;
 // Kurse zur gleichen Zeit, Woche für Woche verglichen: Was sich nur abwechselt, ist nicht gleichzeitig
 function iservParallel(weeks) {
   const found = {};
   for (const w of weeks) {
     const list = w.plain.length ? w.plain : w.cur;
     for (const l of list) {
-      if (!l.subj || !list.some(o => o.d === l.d && o.n === l.n && o.subj && iservKey(o) !== iservKey(l))) continue;
+      if (!l.subj || !list.some(o => o.d === l.d && o.n === l.n && o.subj && iservKey(o) !== iservKey(l) && !iservTeam(o, l))) continue;
       const f = found[iservKey(l)] = found[iservKey(l)] || { id: iservKey(l), name: l.subj, teacher: l.teacher, at: new Set() };
       f.at.add(`${(weekday(l.d) + 6) % 7}${String(l.n).padStart(2, "0")}`);
     }
   }
   return Object.values(found).map(f => ({ id: f.id, name: f.name, sub: [f.teacher, [...f.at].sort().slice(0, 6).map(x => `${DAYS[(Number(x[0]) + 1) % 7]} ${Number(x.slice(1))}.`).join(", ")].filter(Boolean).join(" · ") })).sort((a, b) => a.name.localeCompare(b.name));
+}
+// Wer zwei Fächer zur selben Zeit gewählt hat, hat sie meist im Wechsel. IServ sagt nicht, welches wann dran ist, deshalb fragt Gong
+// nach dem nächsten Schultag, an dem beide im Plan stehen: { wd, s, e, d, when, subs }
+function iservPairs(weeks, slots) {
+  const today = toInt(new Date()), weg = new Set(S.school.weg || []), times = iservTimes(slots), free = weeks.flatMap(w => w.free), found = {};
+  const lessons = weeks.flatMap(w => (w.plain.length ? w.plain : w.cur)).filter(l => l.subj && l.d >= today && !weg.has(iservKey(l)) && !free.some(h => h.a <= l.d && l.d <= h.b));
+  for (const l of lessons.sort((a, b) => a.d - b.d || a.n - b.n)) {
+    const subs = [...new Set(lessons.filter(o => o.d === l.d && o.n === l.n).map(o => o.subj))].sort(), t = l.e > l.s ? [l.s, l.e] : times(l.n), key = `${weekday(l.d)}|${subs.join("|")}`, f = found[key];
+    if (subs.length !== 2 || !t) continue;
+    if (!f) found[key] = { wd: weekday(l.d), s: t[0], e: t[1], d: l.d, when: dayName(l.d), subs };
+    else if (f.d === l.d) f.e = Math.max(f.e, t[1]);
+  }
+  return Object.values(found);
 }
 // Uhrzeiten aus der Schul-App, sonst die eingetragenen. Für Stunden darüber hinaus rechnet Gong mit 45 Minuten und 5 Minuten Pause
 function iservTimes(slots) {
@@ -392,13 +422,16 @@ async function iservWeek(session, mon) {
   const mine = new Set(rows.filter(r => r.old && !weg.has(iservKey(r.old))).map(r => r.old.subj)), other = new Set([...weg].map(k => k.split("|")[0]));
   const out = [], count = {};
   for (const { now, old, kind, text } of rows) {
-    if (old ? weg.has(iservKey(old)) : other.has(now.subj) && !mine.has(now.subj)) continue;
     const t = now.e > now.s ? [now.s, now.e] : times(now.n);
+    // Was sich mit einem anderen Fach abwechselt, bleibt, auch wenn der Kurs beim Einrichten abgewählt wurde
+    if ((old ? weg.has(iservKey(old)) : other.has(now.subj) && !mine.has(now.subj)) && !(t && swapsAt(now.d, t[0], t[1]).some(w => w.subs.includes(now.subj)))) continue;
     count[kind] = (count[kind] || 0) + 1;
     // Der Plan selbst weiß nichts von Ferien
     if (!t || free.some(h => h.a <= now.d && now.d <= h.b)) continue;
     if (now.subj && !store.names[now.subj]) store.names[now.subj] = (now.long && iservText(now.long)) || now.subj;
-    out.push({ d: now.d, s: t[0], e: t[1], subj: now.subj, teacher: now.teacher, room: now.room, kind, text: text || (now.subj ? "" : tr("Vertretung")), fd: 0, fs: 0 });
+    const team = out.find(o => o.d === now.d && o.s === t[0] && o.e === t[1] && o.kind === kind && now.subj && iservTeam(o, now));
+    if (team) { team.teacher = [...new Set([...team.teacher.split(", "), ...now.teacher.split(", ")])].filter(Boolean).join(", "); team.text = team.text || text; continue; }
+    out.push({ d: now.d, s: t[0], e: t[1], subj: now.subj, teacher: now.teacher, room: now.room, kind, text: text || (now.subj ? "" : tr("Vertretung")), fd: 0, fs: 0, ...(old && old.subj !== now.subj ? { was: old.subj } : {}) });
   }
   const log = store.iservLog = { ...store.iservLog, ...session.log, modul: plan.kind };
   // Seltene Felder stehen nur in Wochen mit Vertretungen, deshalb über alle Wochen sammeln

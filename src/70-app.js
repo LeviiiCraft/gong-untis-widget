@@ -19,7 +19,8 @@ function appState(open = null) {
   const view = buildView(new Date()), { today, t } = view;
   const lesson = (d, p) => {
     const s = subject(p), c = PALETTE[s.color] || PALETTE[0];
-    return { s: hm(p.s), e: hm(p.e), name: s.name, icon: s.icon, c1: c[0], c2: c[1], dark: !!c[2], room: p.room, teacher: teacher(p), text: p.kind === "event" ? "" : p.text,
+    const swap = swapsAt(d, p.s, p.e).find(w => w.subs.includes(p.subj));
+    return { s: hm(p.s), e: hm(p.e), subj: p.subj, swap: swap ? subject({ subj: swap.subs.find(x => x !== p.subj) }).name : "", name: s.name, icon: s.icon, c1: c[0], c2: c[1], dark: !!c[2], room: p.room, teacher: teacher(p), text: p.kind === "event" ? "" : p.text,
       kind: p.kind, tag: TAGS[p.kind] ? tr(TAGS[p.kind]) : "", past: d < today || (d === today && p.e <= t), run: runs(view, d, p) ? (mins(t) - mins(p.s)) / (mins(p.e) - mins(p.s)) : -1, left: mins(p.e) - mins(t) };
   };
   // Diese Woche und die nächsten zwei mit Unterricht. Ferienwochen dazwischen fallen weg, sonst käme man nie bis zum Schulbeginn
@@ -31,7 +32,7 @@ function appState(open = null) {
     days.push({ d, label: DAYS[weekday(d)], n: d % 100, title: dayLabel(d, today), full: `${dayName(d)} · ${tr("KW {n}", { n: isoWeek(sundayWeek() ? addDays(d, 1) : d) })}${ownSideName(d) ? `, ${ownSideName(d)}` : ""}`, holiday: h ? h.name : "", list: planDay(d).map(p => lesson(d, p)),
       homework: extra.homework.filter(h => h.due === d).map(h => homeworkItem(h, today)) });
   }
-  const codes = [...new Set(Object.values(store.weeks).flatMap(w => w.p.map(p => p.subj)))].filter(Boolean).sort();
+  const codes = [...new Set(Object.values(store.weeks).flatMap(w => w.p.map(p => p.subj)).concat((isIserv() && S.school.wechsel || []).flatMap(w => w.subs)))].filter(Boolean).sort();
   const people = smTeaches() ? [] : [...new Set(Object.values(store.weeks).flatMap(w => w.p.flatMap(p => p.teacher.split(", "))))].filter(x => x && !/^-+$/.test(x)).sort();
   const facts = store.ok && view.next ? countdownLine(view) : "";
   const names = map => Object.fromEntries(Object.entries(map).map(([k, v]) => [k, Array.isArray(v) ? [tr(v[0]), ...v.slice(1)] : tr(v)]));
@@ -225,6 +226,20 @@ const ACTIONS = {
   },
   async ownFree({ free }) {
     if (isOwnPlan()) { S.school.eigen = cleanOwn({ ...S.school.eigen, free }) || S.school.eigen; await refresh(false); }
+    return appState();
+  },
+  // Zwei Fächer im Wechsel: subj gilt in der Woche von d, other in der anderen. Ohne other endet der Wechsel
+  async swap({ d, s, e, subj, other }) {
+    d = Number(d); s = Number(s); e = Number(e);
+    subj = String(subj || "").trim();
+    other = String(other || "").trim().slice(0, 40);
+    if (isIserv() && !S.demo && subj && subj !== other && e > s) {
+      const rest = (S.school.wechsel || []).filter(w => !swapsAt(d, s, e).includes(w));
+      S.school.wechsel = other ? [...rest, { wd: weekday(d), s, e, a: monday(d), subs: [subj, other] }] : rest;
+      saveSettings();
+      // Beim Einrichten abgewählte Kurse stehen nicht im gespeicherten Plan
+      if ((S.school.weg || []).length) await refresh(true);
+    }
     return appState();
   },
   async removeAccount({ id }) {

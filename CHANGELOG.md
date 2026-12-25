@@ -1,5 +1,12 @@
 # Änderungen
 
+## 1.12.6
+
+- IServ in der Beta: Gong findet deine Schule auch dann, wenn du dort vorher schon mal angemeldet warst.
+- Wird Gong beim Einrichten beendet, geht es nach der Anmeldung weiter statt ganz von vorn.
+- IServ in der Beta: Wechseln sich zwei Fächer jede Woche ab, fragt Gong beim Einrichten. Ändern geht im Plan.
+- IServ in der Beta: Zwei Lehrkräfte in derselben Stunde ergeben nur noch einen Eintrag.
+
 ## 1.12.5
 
 - Neu in der Beta: Hat deine Schule keinen Online-Stundenplan, trägst du deinen Plan einfach selbst ein.

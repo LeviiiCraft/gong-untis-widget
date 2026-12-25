@@ -20,10 +20,28 @@ const teacher = p => (p.teacher || "").split(", ").map(t => S.teachers[t] || t).
 
 // ---------- Plan eines Tages ----------
 const overlaps = (a, b) => a.s < b.e && b.s < a.e;
+// Zwei Fächer, die sich wöchentlich abwechseln, bisher nur bei IServ. Selbst eingestellt, denn nicht jede Schule trägt das richtig ein:
+// S.school.wechsel = [{ wd, s, e, a, subs }], subs[0] gilt in der Woche ab Montag a, subs[1] in der danach und so weiter
+const swapsAt = (d, s, e) => (isIserv() && !S.demo && S.school.wechsel || []).filter(w => w.wd === weekday(d) && overlaps(w, { s, e }));
+const swapSide = (w, d) => Math.abs(dayDiff(w.a, monday(d)) / 7) % 2;
+function swapped(d, list) {
+  const out = [];
+  for (const p of list) {
+    const w = swapsAt(d, p.s, p.e).find(w => w.subs.includes(p.subj)), want = w && w.subs[swapSide(w, d)];
+    // Hält Gong den Wechsel für eine Vertretung, ist es keine
+    if (!w || p.subj === want) { out.push(w && p.kind === "subst" && !p.text && w.subs.includes(p.was) ? { ...p, kind: "std" } : p); continue; }
+    if (list.some(q => q.subj === want && overlaps(p, q))) continue;
+    // Eine echte Vertretung durch das andere Fach bleibt stehen
+    if (p.kind === "subst" && p.was === want) { out.push(p); continue; }
+    const same = Object.values(store.weeks).flatMap(x => x.p).find(q => q.subj === want && weekday(q.d) === w.wd && overlaps(p, q)) || {};
+    out.push({ ...p, subj: want, teacher: same.teacher || "", room: same.room || "" });
+  }
+  return out;
+}
 // Beginnt die Woche der Schule am Sonntag, schickt WebUntis ihn zusammen mit den Tagen danach
 const periods = d => {
   const of = mon => ((store.weeks[mon] || {}).p || []).filter(p => p.d === d), own = of(monday(d));
-  return own.length || weekday(d) ? own : of(addDays(d, 1));
+  return swapped(d, own.length || weekday(d) ? own : of(addDays(d, 1)));
 };
 // Schulen mit Unterricht ab Sonntag erkennt Gong am Plan. Ein einzelner Sonntag, etwa ein Schulfest, reicht nicht
 let sundays = null;
