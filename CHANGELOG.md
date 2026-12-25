@@ -1,5 +1,14 @@
 # Änderungen
 
+## 1.13.0
+
+- Neu: Gong zeigt deinen Plan aus IServ. Tippe bei der Schulsuche auf „IServ, EduPage oder Adresse eingeben“.
+- IServ: Wechseln sich zwei Fächer jede Woche ab, fragt Gong beim Einrichten, welches wann dran ist.
+- Neu: DieSchulApp. Such bei der Schulsuche nach „DieSchulApp“ und melde dich mit deinem Login an.
+- Schulmanager: Bietet deine Schule Microsoft an, meldest du dich jetzt auch damit an.
+- Kinder mit eigenem Login, auch an zwei Schulen: Tippe auf Mehr → Weiteres Kind hinzufügen.
+- Wird Gong beim Einrichten beendet, geht es nach der Anmeldung weiter statt ganz von vorn.
+
 ## 1.12.3
 
 - Hausaufgaben abhaken funktioniert jetzt.

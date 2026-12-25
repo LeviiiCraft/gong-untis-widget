@@ -11,7 +11,7 @@ async function refresh(all, quick = null) {
     console.warn(String(e));
     // Nach einem falschen Passwort nicht weiter probieren, sonst sperrt das Portal das Konto oder schickt immer neue Codes
     // Fehlt nur bei einem anderen Kind eine Auswahl, läuft Gong für das erste weiter
-    if (["LOGIN", "CODE", "CAPTCHA"].includes(e.message) || (e.message === "WAHL" && !KID)) { S.blocked = true; saveSettings(); }
+    if (["LOGIN", "CODE", "CAPTCHA"].includes(e.message) || (e.message === "WAHL" && (!KID || ACC))) { S.blocked = true; saveSettings(); }
     const hint = (e.classes || []).length ? " " + tr("Melde dich unter Mehr → Ändern noch mal an, dann kannst du deine Klasse auswählen.") : "";
     return (e.message || String(e)) + hint;
   }
@@ -24,10 +24,10 @@ const siriArgs = args.siriShortcutArguments || {};
 let question = String(args.shortcutParameter || siriArgs.frage || siriArgs.question || Object.values(siriArgs)[0] || "").trim().toLowerCase();
 if (config.runsInWidget) {
   // Aus 1.12.0 übrig: geplante Mitteilungen und Pläne der anderen Kinder würden sonst veralten
-  if (!MULTI) await forgetKids(kidsInUse());
+  if (!MULTI) await forgetKids(kidsInUse(S.kids));
   const family = config.widgetFamily || "medium", hit = findKid(args.widgetParameter);
   const other = otherKid(args.widgetParameter);
-  if (hit && MULTI) { useKid(hit.kid.id); NAME = kidLabel(hit.kid); }
+  if (hit) { useKid(hit.kid.id); NAME = kidLabel(hit.kid); }
   if (Date.now() - store.ok > FRESH) await refresh(false);
   const widget = createWidget(buildView(new Date()), family, { ...chosen(family, args.widgetParameter), other });
   // Antippen öffnet Gong gleich bei diesem Kind
@@ -42,7 +42,7 @@ if (config.runsInWidget) {
   // Kurzbefehle: "check" prüft nur und meldet Änderungen, alles andere ist eine Frage an Gong.
   // Siri gibt Scripts nur wenige Sekunden. Dauert es länger, holt iOS Scriptable nach vorn.
   // Deshalb lädt Gong für eine Frage nur das Nötigste und antwortet spätestens nach SIRI_WAIT mit dem letzten Stand.
-  const hit = findKid(question), other = otherKid(question);
+  const other = otherKid(question), hit = findKid(question) || !other && findKid(question, S.kids);
   if (hit) { useKid(hit.kid.id); question = hit.rest || "naechste"; }
   if (question === "check") {
     await refresh(false);
@@ -60,7 +60,7 @@ if (config.runsInWidget) {
     if (config.runsWithSiri && !args.shortcutParameter) Speech.speak(text);
   }
 } else {
-  if (!MULTI) await forgetKids(kidsInUse());
+  if (!MULTI) await forgetKids(kidsInUse(S.kids));
   await runApp(args.queryParameters || {});
 }
 Script.complete();

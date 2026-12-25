@@ -96,9 +96,13 @@ nav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-b
 @supports not (backdrop-filter:blur(1px)){.glass,.sheet{background:var(--card)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(prefers-reduced-transparency:reduce){.glass,.sheet{background:var(--card);backdrop-filter:none;-webkit-backdrop-filter:none}}
+/* Eigener Plan */
+.pal{max-height:27vh;overflow-y:auto;margin:0 -20px 10px;padding:4px 20px;-webkit-overflow-scrolling:touch}.pal button{padding:10px 14px;min-height:42px}.pal .sf{width:13px;height:13px;vertical-align:-1px}
+.hour{display:flex;align-items:center}.hour+.hour{border-top:1px solid var(--line)}.hour button{flex:1;min-width:0;display:flex;align-items:center;gap:10px;text-align:left;min-height:44px;padding:4px 16px}.hour .n{width:18px;font-weight:800}.hour .tm{width:42px;font-variant-numeric:tabular-nums}
+.hour[aria-current]{background:color-mix(in srgb,var(--accent) 24%,var(--card))}.hour input{width:96px;height:36px;margin-right:12px;padding:0 10px;border-radius:10px;background:var(--bg);font-size:16px;font-weight:600}
 </style></head><body><div id="app"></div>
 <script>
-// Brücke zum Script: call() schickt eine Aktion. data bleibt getrennt, denn manche Aktionen haben selbst eine id. Die Antwort kommt über Gong.reply
+// Brücke zum Script: call() schickt eine Aktion. data bleibt getrennt, denn viele Aktionen haben selbst eine id. Die Antwort kommt über Gong.reply
 const queue=[],pending={};let waiter=null,ids=0;
 window.Gong={next(cb){queue.length?cb(queue.shift()):waiter=cb},reply(id,data){const f=pending[id];delete pending[id];f&&f(data)}};
 const call=(t,data={})=>new Promise(r=>{const id=++ids;pending[id]=r;const m=JSON.stringify({id,t,data});if(waiter){const w=waiter;waiter=null;w(m)}else queue.push(m)});
@@ -131,15 +135,17 @@ function twins(s,list){
   return (list||[]).filter(x=>{const b=name(x),[k,g]=a.length<=b.length?[a,[...b,...town(x)]]:[b,[...a,...town(s)]],p=town(s),q=town(x);
     return (x.type||"")!==(s.type||"")&&k.length&&k.every(w=>g.includes(w))&&(!p.length||!q.length||q.some(w=>p.includes(w)||a.includes(w))||p.some(w=>b.includes(w)))}).slice(0,2)}
 const STEPS=["school","login","subjects","push","siri","widget","done"];
-const bar=()=>`<div class="steps"><button id="back" aria-label="${t("Zurück")}">${ico("chevron.left")}</button>${STEPS.map(s=>`<span class="${STEPS.indexOf(s)<=STEPS.indexOf(step)?"on":""}"></span>`).join("")}</div>`;
-function go(s){step=s;paint();({welcome,school,login,subjects:wizSubjects,push:wizPush,siri:wizSiri,widget:wizWidget,done})[s]();const m=$("main");if(m)m.scrollTop=0}
-function wizard(body,foot,back){app.className="";app.innerHTML=bar()+`<main class="in">${body}</main><div class="foot">${foot}</div>`;on("#back",()=>go(back))}
+const bar=()=>`<div class="steps"><button id="back" aria-label="${t("Zurück")}">${ico("chevron.left")}</button>${STEPS.map(s=>`<span class="${STEPS.indexOf(s)<=STEPS.indexOf(/^own/.test(step)?"login":step)?"on":""}"></span>`).join("")}</div>`;
+function go(s){step=s;paint();({welcome,school,login,subjects:wizSubjects,push:wizPush,siri:wizSiri,widget:wizWidget,done,ownIntro,ownTimes,ownWeek})[s]();const m=$("main");if(m)m.scrollTop=0}
+function wizard(body,foot,back){app.className="";app.innerHTML=bar()+`<main class="in">${body}</main><div class="foot">${foot}</div>`;on("#back",()=>back==="welcome"&&pick.acc?cancelAccount():go(back))}
+// Eine weitere Anmeldung abbrechen: zurück zum Plan, den Gong vorher gezeigt hat
+async function cancelAccount(){pick.acc="";A=await call("state");tab="more";home()}
 
 function welcome(){
   const c=A.palette,order=[5,6,2,0,4,0,9,5,3,6,2,4,8,10,1,6,3,0,5,12,1,7,4,2,9];
   app.className="";
   app.innerHTML=`<main><div class="hero" aria-hidden="true"><div>${order.map((n,i)=>`<i style="height:${[92,60,92,74,60][(i*3+(i/5|0))%5]}px;${grad(...c[n])};animation-delay:${i*32}ms"></i>`).join("")}</div></div>
-  <div class="in" style="animation-delay:.35s"><div class="logo">${ico("bell.fill")}</div><h1>Gong${A.beta?" Beta":""}</h1><p style="font-size:18px">${t("Dein Stundenplan aus WebUntis, Schulmanager, Sdui, EduPage oder dem Schulportal Hessen auf dem Home-Bildschirm. Mit Ausfällen, Klausuren und Countdown bis Schluss.")}</p></div></main>
+  <div class="in" style="animation-delay:.35s"><div class="logo">${ico("bell.fill")}</div><h1>Gong${A.beta?" Beta":""}</h1><p style="font-size:18px">${t("Dein Stundenplan aus WebUntis, Schulmanager, IServ und anderen Schulportalen auf dem Home-Bildschirm. Mit Ausfällen, Klausuren und Countdown bis Schluss.")}</p></div></main>
   <div class="foot"><button class="cta" id="start">${t("Einrichten")}</button><button class="cta ghost" id="demo">${t("Erst mal mit Beispieldaten ansehen")}</button></div>`;
   on("#start",()=>go("school"));
   on("#demo",async()=>{loading(t("Einen Moment"));A=await call("demo");A=await call("finish");tab="plan";day=0;home()});
@@ -147,10 +153,11 @@ function welcome(){
 function loading(text,sub=""){app.className="";app.innerHTML=`<div class="load"><div class="logo ringing">${ico("bell.fill")}</div><h1 style="font-size:26px">${text}</h1><p>${sub}</p></div>`}
 
 function school(){
-  wizard(`<h1>${t("Auf welche Schule gehst du?")}</h1><p>${t("Such nach Name oder Ort.")}</p>
+  wizard(`<h1>${pick.acc==="neu"?t("Auf welche Schule geht {n}?",{n:esc(pick.name)}):t("Auf welche Schule gehst du?")}</h1><p>${t("Such nach Name oder Ort.")}</p>
   <label class="field">${ico("magnifyingglass")}<input id="q" type="search" placeholder="${t("z. B. Goethe-Gymnasium")}" autocomplete="off" autocorrect="off" aria-label="${t("Schule suchen")}"></label>
-  <div id="res" class="list" aria-live="polite"></div><button class="cta ghost" id="url" style="margin-top:8px">${ico("link")} ${A.beta?t("IServ, EduPage oder Adresse eingeben"):t("EduPage oder Adresse eingeben")}</button>`,"","welcome");
+  <div id="res" class="list" aria-live="polite"></div><button class="cta ghost" id="url" style="margin-top:8px">${ico("link")} ${t("IServ, EduPage oder Adresse eingeben")}</button>${A.beta?`<button class="cta ghost" id="self">${ico("pencil.and.list.clipboard")} ${t("Kein Online-Plan? Selbst eintragen")}</button>`:""}`,"","welcome");
   $(".foot").remove();
+  on("#self",()=>ownOpen(((A.accounts.find(x=>x.id===(pick.acc||""))||(pick.acc?{}:A)).school||{}).eigen));
   const show=list=>{$("#res").innerHTML=list.map((s,i)=>`<button class="item tap in" data-i="${i}" style="animation-delay:${i*25}ms"><span class="tile" style="${grad(...A.palette[6])}">${ico("building.2.fill")}</span><span class="grow"><span class="b" style="display:block">${esc(s.name)}</span><span class="small">${[PORTAL[s.type]||"WebUntis",esc(s.address)].filter(Boolean).join(" · ")}</span></span>${ico("chevron.right")}</button>`).join("");on("#res .item",e=>{pick.school=list[e.dataset.i];pick.found=list;go("login")})};
   const note=s=>$("#res").innerHTML=`<p style="padding:8px 4px">${s}</p>`;
   // Immer nur eine Suche auf einmal, danach gleich die neueste Eingabe. Sonst warten alle Zwischenstände hintereinander
@@ -164,11 +171,13 @@ function school(){
     show(r.list);if(r.more)hint(t("Bei WebUntis gibt es zu viele Treffer. Fehlt deine Schule, gib noch den Ort dazu ein."));if(slow)hint(slow);if(r.word)hint(t("Nichts Genaues gefunden. Das gibt es zu „{w}“:",{w:esc(r.word)}))};
   on("#q",e=>{clearTimeout(timer);const q=e.value.trim();want="";if(q.length<3)return note(q?t("Noch etwas genauer, mindestens 3 Buchstaben."):"");
     timer=setTimeout(()=>{want=q;note(t("Suche …"));find()},450)},"input");
-  on("#url",()=>sheet(`<h1 style="font-size:26px">${t("Adresse eingeben")}</h1><p>${A.beta?t("Öffne WebUntis, IServ oder EduPage im Browser und kopier die Adresse hierher. Bei IServ geht auch deine IServ-Mailadresse, bei EduPage und DieSchulApp einfach der Name des Portals."):t("Öffne WebUntis oder EduPage im Browser und kopier die Adresse hierher. Bei EduPage reicht auch das Wort „edupage“.")}</p><label class="field">${ico("link")}<input id="u" placeholder="${A.beta?"schule.de":"schule.webuntis.com"}" autocapitalize="off" autocorrect="off" inputmode="url" aria-label="${t("Adresse")}"></label><div id="ue"></div><button class="cta" id="ok" style="margin-top:16px">${t("Weiter")}</button>`,()=>{
+  on("#url",()=>sheet(`<h1 style="font-size:26px">${t("Adresse eingeben")}</h1><p>${t("Öffne WebUntis, IServ oder EduPage im Browser und kopier die Adresse hierher. Bei IServ geht auch deine IServ-Mailadresse, bei EduPage und DieSchulApp einfach der Name des Portals.")}</p><label class="field">${ico("link")}<input id="u" placeholder="schule.de" autocapitalize="off" autocorrect="off" inputmode="url" aria-label="${t("Adresse")}"></label><div id="ue"></div><button class="cta" id="ok" style="margin-top:16px">${t("Weiter")}</button>`,()=>{
     on("#ok",async e=>{if(e.disabled)return;e.disabled=true;$("#ue").innerHTML=`<p>${t("Suche …")}</p>`;const r=await call("url",{q:$("#u").value});if(!$("#ue"))return;e.disabled=false;if(r.error)return $("#ue").innerHTML=`<div class="err">${esc(r.error)}</div>`;pick.school=r;pick.found=[];closeSheet();go("login")})}));
 }
 
 function login(error,wrong){
+  if(pick.school.type==="eigen")return go("ownWeek");
+  if(pick.school.web)pick.school={...pick.school,web:undefined,sso:undefined};
   if(pick.school.auth==="guest")pick.school={...pick.school,auth:"",klasse:undefined};
   const s=pick.school,sm=!!PORTAL[s.type],key=s.auth==="key",also=wrong===true?twins(s,pick.found):[];
   wizard(`<h1>${t("Melde dich an")}</h1>${key?`<p>${t("Mit dem Schlüssel für die Untis-App. Das klappt auch, wenn du dich sonst über Microsoft, IServ oder mit Zwei-Faktor anmeldest.")}</p><div class="card" style="margin-top:14px"><ol><li><span>${t("Öffne WebUntis im Browser und melde dich wie gewohnt an.")}</span></li><li><span>${t("Tippe auf deinen Namen, dann auf „Freigaben“ und bei „Zugriff über Untis Mobile“ auf „Anzeigen“.")}</span></li><li><span>${t("Übertrag Benutzername und Schlüssel hierher.")}</span></li></ol></div>`:`<p>${t("Mit den gleichen Daten wie bei {p}.",{p:PORTAL[s.type]||"WebUntis"})}</p>`}
@@ -177,9 +186,13 @@ function login(error,wrong){
   <label class="field">${ico("lock.fill")}<input id="pass" type="${key?"text":"password"}" placeholder="${key?t("Schlüssel"):t("Passwort")}" autocapitalize="off" autocorrect="off" autocomplete="${key?"off":"current-password"}" aria-label="${key?t("Schlüssel"):t("Passwort")}">${key?"":`<button type="button" id="eye" aria-label="${t("Passwort anzeigen")}">${ico("eye.fill")}</button>`}</label><button hidden></button></form>
   ${typeof error==="string"?`<div class="err" role="alert">${esc(error)}</div>`:""}
   ${also.map((x,i)=>`<div class="card" style="margin-top:12px"><p>${t("Deine Schule gibt es auch bei {p}. Meldest du dich sonst dort an?",{p:PORTAL[x.type]||"WebUntis"})}</p><p class="small" style="margin-top:4px">${[x.name,x.address].filter(Boolean).map(esc).join(" · ")}</p><button class="cta ghost" data-also="${i}" style="margin-top:10px">${t("Mit {p} anmelden",{p:PORTAL[x.type]||"WebUntis"})}</button></div>`).join("")}
-  ${s.type==="iserv"?"":s.type==="edupage"?`<p class="small" style="margin-top:16px">${t("Anmelden mit Google, Microsoft oder zweitem Faktor geht bei EduPage noch nicht.")}</p>`:sm?`<p class="small" style="margin-top:16px">${t("Anmelden über Microsoft oder IServ geht bei {p} noch nicht.",{p:PORTAL[s.type]})}</p>`:`${A.beta||key?`<button class="cta ghost" id="how" style="margin-top:12px">${key?t("Mit Passwort anmelden"):t("Microsoft, IServ oder Zwei-Faktor?")}</button>`:""}${key?"":`<button class="cta ghost" id="guest"${A.beta?"":' style="margin-top:12px"'}>${t("Ohne Konto")}</button>`}`}
+  ${s.type==="iserv"?"":s.type==="edupage"?`<p class="small" style="margin-top:16px">${t("Anmelden mit Google, Microsoft oder zweitem Faktor geht bei EduPage noch nicht.")}</p>`:sm?`<p class="small" id="web" style="margin-top:16px">${t("Anmelden über Microsoft oder IServ geht bei {p} noch nicht.",{p:PORTAL[s.type]})}</p>`:`${A.beta||key?`<button class="cta ghost" id="how" style="margin-top:12px">${key?t("Mit Passwort anmelden"):t("Microsoft, IServ oder Zwei-Faktor?")}</button>`:""}${key?"":`<button class="cta ghost" id="guest"${A.beta?"":' style="margin-top:12px"'}>${t("Ohne Konto")}</button>`}`}
   <p class="small" style="margin-top:16px">${key?t("Der Schlüssel ist so geheim wie ein Passwort. Er bleibt im Schlüsselbund dieses iPhones, Gong schickt nur Einmalcodes daraus an {s}.",{s:esc(s.server)}):t("Dein Passwort bleibt im Schlüsselbund dieses iPhones. Gong schickt es nur an {s}.",{s:esc(s.server)})}</p>`,`<button class="cta" id="ok">${t("Anmelden")}</button>`,"school");
   on("[data-also]",e=>{pick.user=$("#user").value.trim();pick.school=also[e.dataset.also];login()});
+  if(s.type==="sm")call("providers",{school:s}).then(r=>{const w=$("#web");if(!w||pick.school!==s||!r.list)return;
+    if(r.beta)w.textContent=t("Anmelden über IServ oder ein Schul-Login geht bei Schulmanager bisher nur in der Beta: gong-widget.github.io/beta");if(!r.list.length)return;
+    const html=r.list.map((x,i)=>`<button class="cta ghost" data-web="${i}" style="margin-top:12px">${t("Mit {p} anmelden",{p:esc(x.name)})}</button>`).join("");if(r.beta)w.insertAdjacentHTML("beforebegin",html);else w.outerHTML=html;
+    on("[data-web]",e=>{pick.user="";pick.school={...s,web:r.list[e.dataset.web].web,sso:r.list[e.dataset.web].sso};signIn("","")})});
   on("#eye",e=>{const p=$("#pass"),h=p.type==="password";p.type=h?"text":"password";e.innerHTML=ico(h?"eye.slash.fill":"eye.fill")});
   on("#guest",()=>{pick.school={...s,auth:"guest"};signIn("#anonymous#","")});
   on("#how",()=>{pick.user=$("#user").value.trim();pick.school={...s,auth:key?"":"key"};login()});
@@ -188,23 +201,26 @@ function login(error,wrong){
 }
 async function signIn(user,pass,code=""){
   loading(t("Hole deinen Stundenplan"),t("Das dauert beim ersten Mal ein paar Sekunden."));
-  const r=await call("login",{school:pick.school,user,pass,code});
+  const r=await call("login",{school:pick.school,user,pass,code,account:pick.acc||"",name:pick.name,nick:pick.nick});
   if(r.choose)return chooseAccount(r,x=>{pick.school={...pick.school,[r.choose]:x};signIn(user,pass,code)});
   if(r.code)return askCode(r.error,c=>signIn(user,pass,c));
   if(r.error){delete pick.school.klasse;return login(r.error,r.wrong)}
-  A=r;if(A.ready){home();toast(t("Angemeldet"))}else go("subjects");
+  signedIn(r,t("Angemeldet"));
 }
+function signedIn(r,text){A=r;if(pick.acc==="neu"){tab="plan";day=0;pick.kid=null}pick.acc="";if(A.ready){home();toast(text)}else go("subjects")}
 function chooseAccount(r,next){
-  if(r.choose==="zeiten")return askTimes(r.list,next);if(r.choose==="weg")return askCourses(r.list,next);
-  wizard(`<h1>${r.choose==="child"?t("Wessen Stundenplan?"):r.choose==="klasse"?t("Welche Klasse?"):r.choose==="plan"?t("Welcher Plan?"):t("Welche Schule?")}</h1><p>${r.choose==="plan"?t("Stimmt dein persönlicher Plan nicht ganz, nimm den der Klasse. Danach wählst du deine Kurse."):r.choose==="child"?r.list.some(x=>x.id==="selbst")?pick.school.type==="sm"?(A.beta?t("Dein Konto gehört zu einer Lehrkraft und zu mindestens einem Kind. Du kannst später im Plan wechseln."):t("Dein Konto gehört zu einer Lehrkraft und zu mindestens einem Kind.")):t("Sdui nennt zu deinem Konto mehrere Personen. Bist du selbst Schülerin oder Schüler, nimm deinen eigenen Plan."):(A.beta?t("Zu deinem Konto gehören mehrere Kinder. Nimm erst mal eins, zwischen den anderen wechselst du später im Plan."):t("Zu deinem Konto gehören mehrere Kinder.")):r.choose==="klasse"?pick.school.auth==="guest"?t("Gong zeigt den Plan der ganzen Klasse, auch mit Kursen, die du nicht hast."):t("Dein Konto hat keinen eigenen Stundenplan. Gong zeigt dann den Plan deiner Klasse."):t("Mit dieser E-Mail gibt es mehrere Konten.")}</p><div class="list" style="margin-top:16px">${r.list.map((x,i)=>`<button class="item tap" data-i="${i}"><span class="tile" style="${grad(...A.palette[6])}">${ico(r.choose==="child"?"person.crop.circle.fill":"building.2.fill")}</span><span class="grow b">${esc(x.name)}</span>${ico("chevron.right")}</button>`).join("")}</div>`,"","login");
+  if(r.choose==="zeiten")return askTimes(r.list,next);if(r.choose==="weg")return askCourses(r.list,next);if(r.choose==="wechsel")return askSwaps(r.list,next);
+  wizard(`<h1>${r.choose==="child"?t("Wessen Stundenplan?"):r.choose==="klasse"?t("Welche Klasse?"):r.choose==="plan"?t("Welcher Plan?"):t("Welche Schule?")}</h1><p>${r.choose==="plan"?t("Stimmt dein persönlicher Plan nicht ganz, nimm den der Klasse. Danach wählst du deine Kurse."):r.choose==="child"?pick.acc?t("Zu diesem Login gehören mehrere Kinder. Wähl {n} aus.",{n:esc(pick.name)}):r.list.some(x=>x.id==="selbst")?pick.school.type==="sm"?(A.beta?t("Dein Konto gehört zu einer Lehrkraft und zu mindestens einem Kind. Du kannst später im Plan wechseln."):t("Dein Konto gehört zu einer Lehrkraft und zu mindestens einem Kind.")):t("Sdui nennt zu deinem Konto mehrere Personen. Bist du selbst Schülerin oder Schüler, nimm deinen eigenen Plan."):(A.beta?t("Zu deinem Konto gehören mehrere Kinder. Nimm erst mal eins, zwischen den anderen wechselst du später im Plan."):t("Zu deinem Konto gehören mehrere Kinder.")):r.choose==="klasse"?pick.school.auth==="guest"?t("Gong zeigt den Plan der ganzen Klasse, auch mit Kursen, die du nicht hast."):t("Dein Konto hat keinen eigenen Stundenplan. Gong zeigt dann den Plan deiner Klasse."):t("Mit dieser E-Mail gibt es mehrere Konten.")}</p><div class="list" style="margin-top:16px">${r.list.map((x,i)=>`<button class="item tap" data-i="${i}"><span class="tile" style="${grad(...A.palette[6])}">${ico(r.choose==="child"?"person.crop.circle.fill":"building.2.fill")}</span><span class="grow b">${esc(x.name)}</span>${ico("chevron.right")}</button>`).join("")}</div>`,"","login");
   $(".foot").remove();on("[data-i]",e=>next(r.list[e.dataset.i].id));
 }
 // Das Schulportal nennt keine Uhrzeiten. Ändert man eine, rücken die Stunden danach mit
-function askTimes(list,next){
-  const old=(pick.zeiten||[]).length===list.length?pick.zeiten:[],T=[];let m=480;
-  list.forEach((x,i)=>{T.push(old[i]?old[i].map(c=>(c/100|0)*60+c%100):[m,m+45]);m+=45+(i%2?15:0)});
+// own: Beim eigenen Plan ist auch die Zahl der Stunden frei
+function askTimes(list,next,own){
+  const old=own||(pick.zeiten||[]).length===list.length?pick.zeiten:[],T=[];let m=480;
+  list.forEach((x,i)=>{T.push(old[i]?old[i].map(c=>(c/100|0)*60+c%100):[m,m+45]);m=T[i][1]+(i%2?15:0)});
   const hm=x=>`${String(x/60|0).padStart(2,"0")}:${String(x%60).padStart(2,"0")}`,num=x=>(x/60|0)*100+x%60;
-  wizard(`<h1>${t("Wann sind die Stunden?")}</h1><p>${pick.school.type==="iserv"?t("In diesem IServ-Plan stehen keine Uhrzeiten. Fang oben an: Änderst du eine Zeit, rücken die danach mit."):t("Im Schulportal stehen keine Uhrzeiten. Fang oben an: Änderst du eine Zeit, rücken die danach mit.")}</p><div class="card" style="margin-top:16px">${list.map((x,i)=>`<div class="row" style="padding:5px 0"><span class="grow b">${esc(x.name)}.</span>${[0,1].map(k=>`<input type="time" class="clock" data-t="${i*2+k}" value="${hm(T[i][k])}" aria-label="${t("{n}. Stunde",{n:esc(x.name)})} ${k?t("Ende"):t("Beginn")}">`).join("<span>–</span>")}</div>`).join("")}</div><div id="te"></div>`,`<button class="cta" id="ok">${t("Weiter")}</button>`,"login");
+  wizard(`<h1>${t("Wann sind die Stunden?")}</h1><p>${own?t("Fang oben an: Änderst du eine Zeit, rücken die danach mit. Stunden ohne Unterricht dürfen drinbleiben."):pick.school.type==="iserv"?t("In diesem IServ-Plan stehen keine Uhrzeiten. Fang oben an: Änderst du eine Zeit, rücken die danach mit."):t("Im Schulportal stehen keine Uhrzeiten. Fang oben an: Änderst du eine Zeit, rücken die danach mit.")}</p><div class="card" style="margin-top:16px">${list.map((x,i)=>`<div class="row" style="padding:5px 0"><span class="grow b">${esc(x.name)}.</span>${[0,1].map(k=>`<input type="time" class="clock" data-t="${i*2+k}" value="${hm(T[i][k])}" aria-label="${t("{n}. Stunde",{n:esc(x.name)})} ${k?t("Ende"):t("Beginn")}">`).join("<span>–</span>")}</div>`).join("")}</div>${own?`<div class="row" style="margin-top:10px"><button class="cta ghost" id="less" ${list.length<2?"disabled":""}>${ico("minus")} ${t("Stunde weg")}</button><button class="cta ghost" id="plus" ${list.length>=A.own.hours?"disabled":""}>${ico("plus")} ${t("Stunde dazu")}</button></div>`:""}<div id="te"></div>`,`<button class="cta" id="ok">${t("Weiter")}</button>`,own?own.back:"login");
+  const resize=n=>{pick.zeiten=T.map(x=>x.map(num));const y=$("main").scrollTop;own.resize(n);$("main").classList.remove("in");$("main").scrollTop=y};on("#less",()=>resize(list.length-1));on("#plus",()=>resize(list.length+1));
   on("[data-t]",e=>{if(!/^\d\d:\d\d/.test(e.value))return;const n=+e.dataset.t,v=+e.value.slice(0,2)*60+ +e.value.slice(3,5),d=v-T[n>>1][n%2];
     for(let j=n;j<T.length*2;j++)T[j>>1][j%2]=Math.min(1439,Math.max(0,T[j>>1][j%2]+d));$$("[data-t]").forEach(x=>{if(x!==e)x.value=hm(T[x.dataset.t>>1][x.dataset.t%2])})},"change");
   on("#ok",()=>{if(T.some((x,i)=>x[1]<=x[0]||i&&x[0]<T[i-1][1]))return $("#te").innerHTML=`<div class="err" role="alert">${t("Eine Stunde endet zu spät oder fängt zu früh an. Schau die Zeiten noch mal durch.")}</div>`,$("#te").scrollIntoView({block:"center",behavior:"smooth"});pick.zeiten=T.map(x=>x.map(num));next(pick.zeiten)});
@@ -212,13 +228,132 @@ function askTimes(list,next){
 // Kurse zur gleichen Zeit: Nur die eigenen bleiben im Plan
 function askCourses(list,next){
   const mine=new Set();
-  wizard(`<h1>${t("Welche Kurse hast du?")}</h1><p>${t("Diese Kurse finden gleichzeitig mit anderen statt. Tippe alle an, in die du gehst. Die anderen blendet Gong aus.")}</p><div class="list" style="margin-top:16px">${list.map((x,i)=>`<button class="item tap" role="checkbox" aria-checked="false" data-i="${i}"><span class="grow"><span class="b" style="display:block">${esc(x.name)}</span><span class="small">${esc(x.sub)}</span></span><span class="tick">${ico("circle")}</span></button>`).join("")}</div>`,`<button class="cta" id="ok">${t("Alle zeigen")}</button>`,"login");
+  wizard(`<h1>${t("Welche Kurse hast du?")}</h1><p>${t("Diese Kurse finden gleichzeitig mit anderen statt. Tippe alle an, in die du gehst. Die anderen blendet Gong aus.")}${pick.school.type==="iserv"?" "+t("Wechseln sich zwei Fächer jede Woche ab, tippe beide an."):""}</p><div class="list" style="margin-top:16px">${list.map((x,i)=>`<button class="item tap" role="checkbox" aria-checked="false" data-i="${i}"><span class="grow"><span class="b" style="display:block">${esc(x.name)}</span><span class="small">${esc(x.sub)}</span></span><span class="tick">${ico("circle")}</span></button>`).join("")}</div>`,`<button class="cta" id="ok">${t("Alle zeigen")}</button>`,"login");
   on("[data-i]",e=>{const i=+e.dataset.i;mine.has(i)?mine.delete(i):mine.add(i);e.setAttribute("aria-checked",mine.has(i));$(".tick",e).innerHTML=ico(mine.has(i)?"checkmark.circle.fill":"circle");$("#ok").textContent=mine.size?`${t("Weiter")} (${mine.size})`:t("Alle zeigen")});
   on("#ok",()=>next(mine.size?list.filter((x,i)=>!mine.has(i)).map(x=>x.id):[]));
+}
+// Zwei gewählte Fächer zur selben Zeit: immer beide oder jede Woche im Wechsel?
+function askSwaps(list,next,got=[]){
+  const x=list[0];if(!x)return next(got);
+  const monday=d=>{const y=new Date(d/1e4|0,(d/100|0)%100-1,d%100,12);y.setDate(y.getDate()-(y.getDay()+6)%7);return y.getFullYear()*1e4+(y.getMonth()+1)*100+y.getDate()};
+  wizard(`<h1>${t("Was hast du wann?")}</h1><p>${t("{a} und {b} stehen gleichzeitig in deinem Plan. Wechseln sie sich jede Woche ab, tippe an, was am {d} dran ist.",{a:esc(x.subs[0]),b:esc(x.subs[1]),d:esc(x.when)})}</p><div class="list" style="margin-top:16px">${x.subs.map((n,i)=>`<button class="item tap" data-i="${i}"><span class="grow"><span class="b" style="display:block">${esc(n)}</span><span class="small">${esc(x.when)}, ${t("{a} bis {b}",{a:clock(x.s),b:clock(x.e)})}</span></span>${ico("chevron.right")}</button>`).join("")}<button class="item tap" data-i="2"><span class="grow b">${t("Kein Wechsel, immer beide zeigen")}</span>${ico("chevron.right")}</button></div><p class="small" style="margin-top:14px">${t("Du kannst das später ändern: Tippe im Plan auf die Stunde.")}</p>`,"","login");
+  $(".foot").remove();on("[data-i]",e=>{const i=+e.dataset.i;askSwaps(list.slice(1),next,i<2?[...got,{wd:x.wd,s:x.s,e:x.e,a:monday(x.d),subs:[x.subs[i],x.subs[1-i]]}]:got)});
 }
 function askCode(error,next){
   wizard(`<h1>${t("Code eingeben")}</h1><p>${t("Dein Konto ist mit Zwei-Faktor geschützt. Der Code kommt per E-Mail oder aus deiner Authenticator-App.")}</p><form id="f"><label class="field">${ico("lock.fill")}<input id="code" inputmode="numeric" autocomplete="one-time-code" placeholder="${t("Code")}" aria-label="${t("Code")}"></label><button hidden></button></form>${error?`<div class="err" role="alert">${esc(error)}</div>`:""}`,`<button class="cta" id="ok">${t("Weiter")}</button>`,"login");
   const run=()=>{const c=$("#code").value.replace(/\s/g,"");if(c)next(c)};on("#ok",run);on("#f",(e,x)=>{x.preventDefault();run()},"submit");
+}
+
+/* ---------- Eigener Plan ---------- */
+// O ist der Plan, der gerade eingetippt wird: p wie S.school.eigen, w und wd die offene Woche und der Tag, cur die gewählte Stunde
+let O=null,saver=0;
+const ownOnly=()=>A.own.on&&!A.accounts.length;
+const dateText=(d,y)=>new Date(d/1e4|0,(d/100|0)%100-1,d%100,12).toLocaleDateString(A.t?"en":"de",{day:"numeric",month:"short",...(y?{year:"numeric"}:{})});
+const dateISO=d=>`${d/1e4|0}-${String((d/100|0)%100).padStart(2,"0")}-${String(d%100).padStart(2,"0")}`;
+function ownOpen(eigen){
+  const acc=pick.acc||"",old=eigen||(A.own.draft&&A.own.draft.acc===acc?A.own.draft.eigen:null),times=[];let m=480;
+  for(let i=0;i<8;i++){times.push([m,m+45].map(x=>(x/60|0)*100+x%60));m+=45+(i%2?15:0)}
+  O={p:old?JSON.parse(JSON.stringify(old)):{times,ab:false,a:A.own.weeks[0].d,days:[0,1].map(()=>[0,1,2,3,4,5].map(()=>times.map(()=>0))),free:[],off:[]},edit:!!eigen&&A.ready,dirty:false,w:0,wd:0,cur:-1,extra:[]};
+  go(O.edit?"ownWeek":"ownIntro");
+}
+// Ein Entwurf überlebt es, wenn iOS Scriptable beim Eintippen beendet
+function ownTouch(){O.dirty=true;clearTimeout(saver);if(!O.edit)saver=setTimeout(()=>call("ownDraft",{acc:pick.acc||"",eigen:O.p}),500)}
+// Welche der nächsten Wochen A ist, folgt aus dem gemerkten Montag
+const ownSide=d=>{const wk=x=>Math.round(new Date(x/1e4|0,(x/100|0)%100-1,x%100,12)/6048e5);return O.p.ab?Math.abs(wk(d)-wk(O.p.a))%2:0};
+function ownIntro(){
+  const p=O.p,redraw=()=>{ownTouch();const y=$("main").scrollTop;ownIntro();$("main").classList.remove("in");$("main").scrollTop=y};
+  wizard(`<h1>${t("Trag deinen Plan selbst ein")}</h1><p>${t("Für alle, deren Schule keinen Online-Stundenplan hat. Du tippst deine Fächer einmal an, danach laufen Widgets, Countdown und Siri von allein.")}</p>
+  <div class="ban" style="margin:16px 0 0;align-items:flex-start">${ico("bell.fill")}<span class="grow">${t("Gong kann dir hier keine Ausfälle, Vertretungen oder Raumwechsel melden, denn davon erfährt es nichts. Fällt etwas aus, markierst du es selbst.")}</span></div>
+  <h2>${t("Ist jede Woche gleich?")}</h2><div class="seg" style="margin-top:0" role="group" aria-label="${t("Ist jede Woche gleich?")}">${[[0,t("Jede gleich")],[1,t("A- und B-Woche")]].map(([k,n])=>`<button data-ab="${k}" aria-pressed="${!!k===p.ab}">${n}</button>`).join("")}</div>
+  ${p.ab?`<p class="small">${t("Stimmt das so? Sonst tausch A und B. Das geht auch später noch.")}</p><div class="group" style="margin-top:10px">${A.own.weeks.map(x=>`<div class="row" style="min-height:0;padding:11px 16px"><span class="grow">${t("Woche ab {d}",{d:esc(x.label)})}</span><span class="tag ${ownSide(x.d)?"k-event":"k-ok"}">${ownSide(x.d)?"B":"A"}</span></div>`).join("")}</div><button class="cta ghost" id="swap">${t("A und B tauschen")}</button>`:""}
+  <p class="small" style="margin-top:14px">${t("Dein Plan bleibt auf diesem iPhone.")}</p>`,`<button class="cta" id="ok">${t("Weiter")}</button>`,O.edit?"ownWeek":"school");
+  on("[data-ab]",e=>{p.ab=e.dataset.ab==="1";if(!p.ab)O.w=0;redraw()});
+  on("#swap",()=>{p.a=A.own.weeks[ownSide(A.own.weeks[0].d)?0:1].d;redraw()});
+  on("#ok",()=>go(O.edit?"ownWeek":"ownTimes"));
+}
+function ownTimes(){
+  const list=n=>Array.from({length:n},(_,i)=>({name:String(i+1)}));
+  const ask=n=>askTimes(list(n),z=>{O.p.times=z;O.p.days=O.p.days.map(w=>w.map(d=>z.map((_,i)=>d[i]||0)));ownTouch();go("ownWeek")},{resize:ask,back:O.edit?"ownWeek":"ownIntro"});
+  pick.zeiten=O.p.times;ask(O.p.times.length);
+}
+const ownSubject=code=>A.own.subjects.find(s=>s.code===code)||A.subjects.filter(s=>s.code===code).map(s=>{const c=A.palette[s.color]||A.palette[0];return {...s,c1:c[0],c2:c[1],dark:c[2]}})[0]||{code,name:code,c1:"var(--soft)",c2:"var(--soft)",icon:"book.fill",plain:true};
+const ownDayFull=()=>O.p.days[O.w][O.wd];
+// Den Raum übernehmen, bevor sich irgendetwas anderes ändert. Stunden im selben Fach ohne Raum bekommen ihn auch
+function ownRoom(){
+  const r=$("#room"),c=ownDayFull()[O.cur];if(!r||!c)return;const v=r.value.trim();if(v===c[1])return;c[1]=v;
+  if(v)for(const d of O.p.days.flat())for(const x of d)if(x&&x[0]===c[0]&&!x[1])x[1]=v;
+  ownTouch();
+}
+function ownWeek(){
+  const p=O.p,day=ownDayFull(),used=[...new Set(p.days.flat(2).filter(c=>c).map(c=>c[0]))],own=[...new Set([...O.extra,...used.filter(c=>!A.own.subjects.some(s=>s.code===c))])];
+  if(!day.some(Boolean)&&O.cur<0)O.cur=0;
+  // Die eigenen Fächer zuerst. Die Reihenfolge ändert sich nur beim Tageswechsel, sonst tippt man daneben
+  const codes=[...own,...A.own.subjects.map(s=>s.code).filter(c=>used.includes(c)),...A.own.subjects.map(s=>s.code).filter(c=>!used.includes(c))];
+  const last=O.wd>=4,toB=last&&p.ab&&!O.w;
+  wizard(`<h1 style="font-size:28px">${esc(A.own.days[O.wd])}${p.ab?` <span class="tag ${O.w?"k-event":"k-ok"}" style="vertical-align:middle">${O.w?t("B-Woche"):t("A-Woche")}</span>`:""}</h1>${O.wd||O.w?"":`<p class="small" style="margin-top:4px">${t("Tippe unten deine Fächer der Reihe nach an. Den Raum trägst du ein, wenn du eine Stunde antippst.")}</p>`}
+  ${p.ab?`<div class="seg" style="margin:12px 0 0" role="group" aria-label="${t("Woche")}">${[t("A-Woche"),t("B-Woche")].map((n,i)=>`<button data-w="${i}" aria-pressed="${i===O.w}">${n}</button>`).join("")}</div>`:""}
+  <div class="seg" style="margin:10px 0" role="group" aria-label="${t("Tag")}">${A.own.short.map((n,i)=>`<button data-wd="${i}" aria-pressed="${i===O.wd}" aria-label="${esc(A.own.days[i])}">${esc(n)}</button>`).join("")}</div>
+  <div id="hrs"></div>
+  ${O.edit?`<div class="chips" style="margin-top:16px"><button id="tm">${t("Uhrzeiten")}</button><button id="ab">${t("A- und B-Woche")}</button><button id="portal">${t("Bei einem Portal anmelden")}</button></div>`:""}`,
+  `<div class="chips pal" role="group" aria-label="${t("Fächer")}"><button data-f="">${t("Frei")}</button><button id="new">${ico("plus")} ${t("Anderes Fach")}</button>${codes.map(c=>{const s=ownSubject(c);return `<button data-f="${esc(c)}" style="${s.plain?"":grad(s.c1,s.c2)+`;color:${s.dark?"#2B1D00":"#fff"}`}">${esc(s.name)}</button>`}).join("")}</div>
+  <button class="cta" id="ok">${O.edit?t("Speichern"):toB?t("Weiter zur B-Woche"):last?t("Fertig"):t("Weiter: {d}",{d:esc(A.own.days[O.wd+1])})}</button>`,O.edit?"home":"ownTimes");
+  $("main").style.padding="8px 20px 16px";
+  const jump=(w,wd)=>{ownRoom();O.w=w;O.wd=wd;O.cur=-1;ownWeek()};
+  on("[data-w]",e=>jump(+e.dataset.w,O.wd));on("[data-wd]",e=>jump(O.w,+e.dataset.wd));
+  on("[data-f]",e=>ownSet(e.dataset.f));
+  on("#new",()=>{ownRoom();sheet(`<h1 style="font-size:26px">${t("Anderes Fach")}</h1><form id="f"><label class="field"><input id="n" maxlength="24" placeholder="${t("Name")}" autocorrect="off" aria-label="${t("Name")}"></label><button hidden></button></form><button class="cta" id="add" style="margin-top:16px">${t("Eintragen")}</button>`,()=>{
+    const add=()=>{const v=$("#n").value.replace(/[|\n]/g," ").trim();if(!v)return;const l=v.toLowerCase(),hit=A.own.subjects.find(s=>[s.code,s.name].some(x=>x.toLowerCase()===l)),code=hit?hit.code:own.find(c=>c.toLowerCase()===l)||v;
+      closeSheet();if(!hit&&!O.extra.includes(code))O.extra.unshift(code);const set=ownSet(code);if(!hit){const c=O.cur;ownWeek();O.cur=set?c:-1;ownHours()}};
+    on("#add",add);on("#f",(e,x)=>{x.preventDefault();add()},"submit");$("#n").focus()})});
+  on("#tm",()=>{ownRoom();go("ownTimes")});on("#ab",()=>{ownRoom();go("ownIntro")});
+  on("#portal",()=>{ownRoom();if(O.dirty)return ownLeave(()=>go("school"));go("school")});
+  on("#ok",()=>{ownRoom();if(O.edit||last&&!toB)return ownSave();toB?jump(1,0):jump(O.w,O.wd+1)});
+  if(O.edit){const b=$("#back"),c=b.cloneNode(true);b.replaceWith(c);c.onclick=()=>{ownRoom();O.dirty?ownLeave(ownHome):ownHome()}}
+  ownHours();
+}
+const ownHome=()=>{pick.acc="";home()};
+function ownLeave(next){sheet(`<h1 style="font-size:26px">${t("Änderungen verwerfen?")}</h1><p>${t("Du hast deinen Plan geändert, aber noch nicht gespeichert.")}</p><button class="cta" id="keep" style="margin-top:18px">${t("Speichern")}</button><button class="cta ghost danger" id="drop">${t("Verwerfen")}</button>`,()=>{on("#keep",()=>{closeSheet();ownSave()});on("#drop",()=>{closeSheet();next()})})}
+function ownHours(){
+  const p=O.p,day=ownDayFull(),box=$("#hrs"),copy=O.w===1&&!p.days[1].flat().some(Boolean)&&p.days[0].flat().some(Boolean);
+  box.innerHTML=`${copy?`<button class="ban new tap" id="copy">${ico("calendar")}<span class="grow">${t("Erst mal alles aus der A-Woche übernehmen")}</span></button>`:""}<div class="group">${p.times.map(([a,b],i)=>{const c=day[i],s=c?ownSubject(c[0]):null,sel=i===O.cur;
+    return `<div class="hour" ${sel?'aria-current="true"':""}><button data-h="${i}"><span class="n">${i+1}</span><span class="small tm">${clock(a)}</span><span class="grow cut ${c?"b":"small"}">${c?esc(s.name):sel?t("Fach antippen"):t("frei")}</span>${c&&!sel&&c[1]?`<span class="small">${esc(c[1])}</span>`:""}</button>${c&&sel?`<input id="room" value="${esc(c[1])}" maxlength="12" placeholder="${t("Raum")}" autocorrect="off" autocomplete="off" enterkeyhint="done" aria-label="${t("Raum")}">`:""}</div>`}).join("")}</div>`;
+  on("[data-h]",e=>{ownRoom();const h=+e.dataset.h;O.cur=O.cur===h&&day[h]?-1:h;ownHours()});
+  on("#room",(e,x)=>{if(x.key==="Enter"){ownRoom();O.cur=-1;ownHours()}},"keydown");
+  on("#room",ownRoom,"change");
+  on("#copy",()=>{p.days[1]=JSON.parse(JSON.stringify(p.days[0]));O.cur=-1;ownTouch();ownHours()});
+}
+// Trägt das Fach ein und springt weiter, solange die nächste Stunde noch leer ist. So ist ein ganzer Tag mit wenigen Tipps fertig
+function ownSet(code){
+  ownRoom();const day=ownDayFull(),n=O.cur;
+  if(n<0){toast(t("Tippe zuerst auf eine Stunde."));return false}
+  const same=O.p.days.flat(2).find(c=>c&&c[0]===code&&c[1]);
+  day[n]=code?day[n]&&day[n][0]===code?day[n]:[code,same?same[1]:""]:0;
+  O.cur=n+1<day.length&&!day[n+1]?n+1:-1;ownTouch();ownHours();
+  $("#hrs [aria-current]")?.scrollIntoView({block:"nearest",behavior:"smooth"});return true;
+}
+async function ownSave(){
+  const p=O.p;if(!(p.ab?p.days:[p.days[0]]).flat(2).some(Boolean))return toast(t("Trag mindestens eine Stunde ein."));
+  clearTimeout(saver);loading(t("Speichere deinen Plan"));
+  pick.school={type:"eigen",name:t("Eigener Plan"),eigen:p};
+  const r=await call("login",{school:pick.school,user:"-",pass:"-",account:pick.acc||"",name:pick.name,nick:pick.nick});
+  if(r.error){go("ownWeek");return toast(r.error)}
+  O.dirty=false;tab="plan";signedIn(r,t("Gespeichert"));
+}
+// Eine Stunde im Plan antippen: Ausfall markieren oder zurücknehmen. Bei Doppelstunden auch nur einen Teil
+function ownLesson(d,p){
+  const num=s=>+s.replace(":",""),s=num(p.s),e=num(p.e),off=p.kind==="cancel",parts=A.school.eigen.times.filter(([a,b])=>a>=s&&b<=e);
+  const btn=(a,b,txt,cls)=>`<button class="cta ${cls}" data-off="${a}|${b}" style="margin-top:10px">${txt}</button>`;
+  sheet(`<h1 style="font-size:26px">${esc(p.name)}</h1><p>${esc(d.title)}, ${t("{a} bis {b}",{a:p.s,b:p.e})}</p><div style="height:8px"></div>${btn(s,e,off?t("Findet doch statt"):t("Fällt aus"),"")}${parts.length>1?parts.map(([a,b])=>btn(a,b,off?t("Nur {a} bis {b} findet statt",{a:clock(a),b:clock(b)}):t("Nur {a} bis {b} fällt aus",{a:clock(a),b:clock(b)}),"ghost")).join(""):""}<p class="small" style="margin-top:10px">${t("Gilt nur für diesen einen Tag.")}</p>`,()=>
+    on("[data-off]",async x=>{const [a,b]=x.dataset.off.split("|");$$("[data-off]").forEach(q=>q.disabled=true);A=await call("ownDay",{d:d.d,s:+a,e:+b,off:!off});closeSheet();const y=$("main").scrollTop;plan();$("main").scrollTop=y}));
+}
+function ownFree(d){
+  const list=A.school.eigen.free.filter(f=>f.b>=A.today),field=(id,label)=>`<div class="row" style="padding:6px 0"><span class="grow b">${label}</span><input type="date" class="clock" id="${id}" value="${dateISO(d)}" aria-label="${label}"></div>`;
+  const save=async free=>{A=await call("ownFree",{free});closeSheet();plan()};
+  sheet(`<h1 style="font-size:26px">${t("Ferien oder freier Tag")}</h1><p>${t("In dieser Zeit zeigt Gong keinen Unterricht.")}</p><label class="field"><input id="n" maxlength="24" placeholder="${t("Name, zum Beispiel Ferien")}" aria-label="${t("Name")}"></label><div style="margin-top:10px">${field("fa",t("Erster Tag"))}${field("fb",t("Letzter Tag"))}</div><div id="fe"></div><button class="cta" id="ok" style="margin-top:12px">${t("Eintragen")}</button>
+  ${list.length?`<h2>${t("Eingetragen")}</h2>${list.map((f,i)=>`<div class="row" style="padding:6px 0"><span class="grow"><span class="b">${esc(f.name||(f.a===f.b?t("Freier Tag"):t("Ferien")))}</span><br><span class="small">${dateText(f.a)}${f.a===f.b?"":" – "+dateText(f.b,true)}</span></span><button class="step" data-del="${i}" aria-label="${t("Entfernen")}">${ico("trash.fill")}</button></div>`).join("")}`:""}`,()=>{
+    on("#fa",e=>{if(e.value>$("#fb").value)$("#fb").value=e.value},"change");
+    on("#ok",()=>{const [a,b]=["#fa","#fb"].map(x=>+$(x).value.replace(/-/g,""));if(!a||!b||b<a)return $("#fe").innerHTML=`<div class="err" role="alert">${t("Der letzte Tag liegt vor dem ersten.")}</div>`;save([...A.school.eigen.free,{a,b,name:$("#n").value.trim()}])});
+    on("[data-del]",e=>save(A.school.eigen.free.filter(f=>f!==list[e.dataset.del])))});
 }
 
 const subjectRow=s=>{const c=A.palette[s.color]||A.palette[0];return `<button class="item tap" data-code="${esc(s.code)}"><span class="tile" style="${grad(c[0],c[1])};${c[2]?"color:#2B1D00":""}">${ico(s.icon)}</span><span class="grow"><span class="b cut" style="display:block">${esc(s.name)}</span><span class="small">${esc(s.code)}</span></span>${ico("chevron.right")}</button>`};
@@ -247,12 +382,12 @@ const stepper=(key,title,value)=>`<div class="row"><div class="grow b">${title}<
 const EXAMS=[0,1,2,3,7];
 const examLabel=n=>n?(n===1?t("1 Tag vorher"):t("{n} Tage vorher",{n})):t("Aus");
 function pushHTML(full){
-  const p=A.push;
-  return `<div class="group">${toggle("changes",t("Ausfälle und Änderungen"),t("Sobald Gong etwas Neues entdeckt"),p.changes)}
-  ${toggle("evening",t("Erinnerung am Vorabend"),t("Nur wenn am nächsten Schultag etwas anders ist oder Hausaufgaben anstehen"),p.evening)}${p.evening?stepper("hour",t("Uhrzeit"),`${p.hour}:00`):""}
+  const p=A.push,own=ownOnly();
+  return `<div class="group">${own?"":toggle("changes",t("Ausfälle und Änderungen"),t("Sobald Gong etwas Neues entdeckt"),p.changes)}
+  ${toggle("evening",t("Erinnerung am Vorabend"),own?t("Nur wenn du für den nächsten Schultag einen Ausfall markiert hast"):t("Nur wenn am nächsten Schultag etwas anders ist oder Hausaufgaben anstehen"),p.evening)}${p.evening?stepper("hour",t("Uhrzeit"),`${p.hour}:00`):""}
   ${toggle("morning",t("Übersicht am Morgen"),t("Jeden Schultag: wann es losgeht, was ausfällt, was ansteht"),p.morning)}${p.morning?stepper("morningAt",t("Uhrzeit"),clock(p.morningAt)):""}
-  ${stepper("exams",t("Klausur-Erinnerung"),examLabel(p.exams))}</div>
-  ${full?`<h2>${t("Aus {p}",{p:SM()&&!A.guest?A.portal:"Untis"})}</h2><div class="group">${toggle("homework",t("Neue Hausaufgaben"),"",p.homework)}${SM()?"":toggle("news",t("Nachrichten der Schule"),t("Die Nachrichten des Tages aus WebUntis"),p.news)+toggle("inbox",t("Posteingang"),t("Neue Nachrichten an dich"),p.inbox)}</div>
+  ${own?"":stepper("exams",t("Klausur-Erinnerung"),examLabel(p.exams))}</div>
+  ${full?`${own?"":`<h2>${t("Aus {p}",{p:SM()&&!A.guest?A.portal:"Untis"})}</h2><div class="group">${toggle("homework",t("Neue Hausaufgaben"),"",p.homework)}${SM()?"":toggle("news",t("Nachrichten der Schule"),t("Die Nachrichten des Tages aus WebUntis"),p.news)+toggle("inbox",t("Posteingang"),t("Neue Nachrichten an dich"),p.inbox)}</div>`}
   <h2>${t("Ruhezeit")}</h2><div class="group">${toggle("quiet",t("Nachts nicht stören"),t("Mitteilungen kommen dann erst am Ende der Ruhezeit"),p.quiet)}${p.quiet?stepper("quietFrom",t("Von"),clock(p.quietFrom))+stepper("quietTo",t("Bis"),clock(p.quietTo)):""}</div>
   <h2>${t("Ton")}</h2><div class="chips" role="group" aria-label="${t("Ton")}">${Object.entries(A.names.sounds).map(([k,n])=>`<button data-snd="${k}" aria-pressed="${k===p.sound}">${esc(n)}</button>`).join("")}</div>
   <h2>${t("Aussehen")}</h2><div class="group">${toggle("rich",t("Gong-Ansicht beim Gedrückthalten"),t("Zeigt Logo und Tagesplan direkt in der Mitteilung"),p.rich)}</div>
@@ -269,13 +404,13 @@ function bindPush(after){
 }
 const notePreview=()=>`<div class="note glass"><span class="app">{ }</span><div class="grow"><div class="row"><span class="b grow" style="font-size:15px">${t("Morgen: 1 Änderung")}</span><small>${t("jetzt")}</small></div><div style="font-size:15px">${t("08:00 Mathe entfällt")}</div></div></div>`;
 function wizPush(){
-  wizard(`<h1>${t("Weißt du Bescheid, bevor du losfährst?")}</h1><p>${t("Gong meldet sich nur, wenn sich wirklich etwas ändert.")}</p><div style="margin:18px 0">${notePreview()}</div>${pushHTML(false)}
+  wizard(`${ownOnly()?`<h1>${t("Soll Gong dich erinnern?")}</h1><p style="margin-bottom:18px">${t("Zum Beispiel morgens, wann es losgeht und was du zuerst hast.")}</p>`:`<h1>${t("Weißt du Bescheid, bevor du losfährst?")}</h1><p>${t("Gong meldet sich nur, wenn sich wirklich etwas ändert.")}</p><div style="margin:18px 0">${notePreview()}</div>`}${pushHTML(false)}
   <p class="small" style="margin-top:12px">${t("Mehr Arten, Ruhezeit und Töne findest du später im Tab Mitteilungen.")}</p>`,`<button class="cta" id="ok">${A.push.changes||A.push.evening||A.push.morning?t("Mitteilungen erlauben"):t("Weiter ohne Mitteilungen")}</button>`,"subjects");
   bindPush(wizPush);on("#ok",async()=>{if(A.push.changes||A.push.evening||A.push.morning){const r=await call("testPush");if(r.error)toast(r.error)}go("siri")});
 }
 function notifications(){
-  $("main").innerHTML=`<h1>${t("Mitteilungen")}</h1><p>${t("Gong meldet sich, wenn sich in deinem Plan etwas ändert, und erinnert dich an das, was ansteht.")}</p>
-  <div style="margin:18px 0 6px">${notePreview()}</div>
+  $("main").innerHTML=`<h1>${t("Mitteilungen")}</h1><p>${ownOnly()?t("Gong erinnert dich an deinen Schultag. Ausfälle kann es bei einem eigenen Plan nicht melden."):t("Gong meldet sich, wenn sich in deinem Plan etwas ändert, und erinnert dich an das, was ansteht.")}</p>
+  ${ownOnly()?"":`<div style="margin:18px 0 6px">${notePreview()}</div>`}
   <div class="hint">${ico("hand.tap.fill")}<span>${t("Links steht immer das Symbol von Scriptable, das legt iOS fest. Halte eine Mitteilung gedrückt, dann zeigt Gong sie mit Logo und Plan. Tippen öffnet den passenden Tag.")}</span></div>
   <h2>${t("Stundenplan")}</h2>${pushHTML(true)}
   <button class="cta" id="test" style="margin-top:22px">${ico("bell.fill")} ${t("Test-Mitteilung schicken")}</button>`;
@@ -371,6 +506,18 @@ function home(){
   on("[data-tab]",e=>{tab=e.dataset.tab;$(".toast")?.remove();home()});
   ({plan,school:schoolTab,widgets,push:notifications,more,subjects,siri:siriPage})[tab]();
 }
+// Zwei Fächer, die sich jede Woche abwechseln. Das angetippte gilt in der Woche dieses Tages
+function swapLesson(d,p){
+  const num=s=>+s.replace(":",""),at=A.days.filter(x=>x.label===d.label).flatMap(x=>x.list).filter(x=>x.s<p.e&&p.s<x.e).map(x=>x.subj),list=A.subjects.filter(s=>s.code!==p.subj).sort((a,b)=>at.includes(b.code)-at.includes(a.code));
+  const save=async other=>{$$(".sheet button").forEach(b=>b.disabled=true);A=await call("swap",{d:d.d,s:num(p.s),e:num(p.e),subj:p.subj,other});closeSheet();const y=$("main").scrollTop;plan();$("main").scrollTop=y;toast(t("Gespeichert"))};
+  const head=`<h1 style="font-size:26px">${esc(p.name)}</h1><p>${esc(d.full.split(" · ")[0])}, ${t("{a} bis {b}",{a:p.s,b:p.e})}</p>`;
+  if(p.swap){const other=A.subjects.find(s=>s.name===p.swap&&s.code!==p.subj);
+    return sheet(`${head}<p style="margin-top:12px">${t("In dieser Woche {a}, in der nächsten {b}, dann wieder von vorn.",{a:esc(p.name),b:esc(p.swap)})}</p><button class="cta" id="turn" style="margin-top:16px">${t("Wochen tauschen")}</button><button class="cta ghost danger" id="end">${t("Wechsel entfernen")}</button>`,()=>{
+      on("#turn",async()=>{const o=other?other.code:p.swap;$$(".sheet button").forEach(b=>b.disabled=true);A=await call("swap",{d:d.d,s:num(p.s),e:num(p.e),subj:o,other:p.subj});closeSheet();plan();toast(t("Gespeichert"))});on("#end",()=>save(""))})}
+  sheet(`${head}<h2>${t("Jede zweite Woche ein anderes Fach?")}</h2><p>${t("Dann tippe das andere Fach an. In dieser Woche bleibt {a}, in der nächsten kommt das andere, dann wieder von vorn.",{a:esc(p.name)})}</p><div class="chips" style="margin-top:12px">${list.map((s,i)=>`<button data-o="${i}">${esc(s.name)}</button>`).join("")}</div><form id="f"><label class="field"><input id="n" maxlength="24" placeholder="${t("Anderes Fach")}" autocorrect="off" aria-label="${t("Anderes Fach")}"></label><button hidden></button></form><button class="cta" id="add" style="margin-top:14px">${t("Eintragen")}</button>`,()=>{
+    const add=()=>{const v=$("#n").value.trim(),l=v.toLowerCase(),hit=A.subjects.find(s=>[s.code,s.name].some(x=>x.toLowerCase()===l));if(v&&(!hit||hit.code!==p.subj))save(hit?hit.code:v)};
+    on("[data-o]",e=>save(list[e.dataset.o].code));on("#add",add);on("#f",(e,x)=>{x.preventDefault();add()},"submit")});
+}
 const kindOf=d=>d.list.some(p=>p.kind==="cancel")?"c":d.list.some(p=>p.kind==="exam")?"x":d.list.some(p=>p.tag)?"m":"";
 const hwRow=h=>`<div class="hw ${h.done?"done":""}"><span class="tile" style="${grad(h.c1,h.c2)};${h.dark?"color:#2B1D00":""}">${ico(h.icon)}</span><div class="grow"><div class="row" style="gap:8px"><span class="b grow cut">${esc(h.subj)}</span><span class="tag ${h.done?"k-ok":h.late?"k-late":"k-soon"}">${esc(h.when)}</span></div><div style="font-size:15px;margin-top:3px">${esc(h.text)}</div>${h.remark?`<div class="small" style="margin-top:3px">${esc(h.remark)}</div>`:""}</div><button class="check" role="checkbox" aria-checked="${h.done}" aria-label="${t("Erledigt")}" data-hw="${h.id}">${ico(h.done?"checkmark.circle.fill":"circle")}</button></div>`;
 const bindHomework=after=>on("[data-hw]",async e=>{A=await call("doneHomework",{id:+e.dataset.hw,done:e.getAttribute("aria-checked")!=="true"});after()});
@@ -378,20 +525,24 @@ function plan(){
   if(!A.days.some(d=>d.d===day))day=A.day;
   const d=A.days.find(x=>x.d===day)||A.days[0],m=$("main"),min=s=>+s.slice(0,2)*60+ +s.slice(3);
   if(!d){m.innerHTML=`<div class="empty">${ico("calendar")}<h1 style="font-size:26px">${t("Noch kein Plan")}</h1><p>${t("Sobald deine Schule Stunden einträgt, stehen sie hier.")}</p></div>`;return}
+  const swaps=A.portal==="IServ"&&!A.demo;
   let prev=0;const held=d.list.filter(p=>p.kind!=="cancel"),span=held.length?t("{a} bis {b}",{a:held[0].s,b:held.map(p=>p.e).sort().pop()}):"";const rows=d.list.map((p,i)=>{const off=p.kind==="cancel",gap=prev&&!off?min(p.s)-prev:0;if(!off)prev=Math.max(prev,min(p.e));
-    return (gap>=40?`<div class="gaprow">${gap>=60?t("{h} Std.",{h:Math.floor(gap/60)})+" ":""}${gap%60?t("{m} Min.",{m:gap%60})+" ":""}${t("frei")}</div>`:"")+`<div class="les in ${p.past?"past":""} ${off?"off":""} ${p.run>=0?"run":""} ${p.dark?"dk":""}" style="--a:${p.c1};--b:${p.c2};animation-delay:${i*35}ms"><time>${p.s}<small>${p.e}</small></time><div class="card"><div class="row"><span class="tile" style="${off?"background:var(--redsoft);color:var(--red)":grad(p.c1,p.c2)+(p.dark?";color:#2B1D00":"")}">${ico(off?"xmark":p.icon)}</span><div class="grow"><div class="b cut name" style="font-size:17px">${esc(p.name)}</div><div class="small cut">${esc([p.room,p.teacher].filter(Boolean).join(" · "))}</div></div>${p.tag?`<span class="tag k-${p.kind}">${esc(p.tag)}</span>`:""}</div>${p.text?`<div class="small" style="margin-top:8px">${esc(p.text)}</div>`:""}${p.run>=0?`<div class="pbar"><i style="width:${p.run*100}%"></i></div><div class="small" style="margin-top:6px">${t("noch {m} Min.",{m:p.left})}</div>`:""}</div></div>`}).join("");
+    return (gap>=40?`<div class="gaprow">${gap>=60?t("{h} Std.",{h:Math.floor(gap/60)})+" ":""}${gap%60?t("{m} Min.",{m:gap%60})+" ":""}${t("frei")}</div>`:"")+`<div class="les in ${p.past?"past":""} ${off?"off":""} ${p.run>=0?"run":""} ${p.dark?"dk":""}" style="--a:${p.c1};--b:${p.c2};animation-delay:${i*35}ms"><time>${p.s}<small>${p.e}</small></time><div class="card" ${A.own.on||swaps&&p.subj?`role="button" tabindex="0" data-les="${i}"`:""}><div class="row"><span class="tile" style="${off?"background:var(--redsoft);color:var(--red)":grad(p.c1,p.c2)+(p.dark?";color:#2B1D00":"")}">${ico(off?"xmark":p.icon)}</span><div class="grow"><div class="b cut name" style="font-size:17px">${esc(p.name)}</div><div class="small cut">${esc([p.room,p.teacher].filter(Boolean).join(" · "))}</div></div>${p.tag?`<span class="tag k-${p.kind}">${esc(p.tag)}</span>`:""}</div>${p.text?`<div class="small" style="margin-top:8px">${esc(p.text)}</div>`:""}${p.run>=0?`<div class="pbar"><i style="width:${p.run*100}%"></i></div><div class="small" style="margin-top:6px">${t("noch {m} Min.",{m:p.left})}</div>`:""}</div></div>`}).join("");
   const news=d.d===A.today&&A.info.news.length?`<button class="ban info tap" id="news">${ico("megaphone.fill")}<span class="grow cut">${esc(A.info.news[0].subject||A.info.news[0].text)}</span>${ico("chevron.right")}</button>`:"";
-  m.innerHTML=`<div class="row"><div class="grow"><h1>${esc(d.title)}</h1><p>${esc(d.d===A.today&&A.facts?A.facts:[span,d.full.split(" · ")[d.title===d.full.split(" · ")[0]?1:0]].filter(Boolean).join(" · "))}</p></div><button class="step glass" id="re" aria-label="${t("Aktualisieren")}" style="width:46px;height:46px;border-radius:23px">${ico("arrow.clockwise")}</button></div>
+  m.innerHTML=`<div class="row"><div class="grow"><h1>${esc(d.title)}</h1><p>${esc(d.d===A.today&&A.facts?A.facts:[span,d.full.split(" · ")[d.title===d.full.split(" · ")[0]?1:0]].filter(Boolean).join(" · "))}</p></div><button class="step glass" id="${A.own.on?"pen":"re"}" aria-label="${A.own.on?t("Plan bearbeiten"):t("Aktualisieren")}" style="width:46px;height:46px;border-radius:23px">${ico(A.own.on?"pencil.and.list.clipboard":"arrow.clockwise")}</button></div>
   ${A.kids.length?`<div class="seg" style="overflow-x:auto" role="group" aria-label="${t("Kind")}">${A.kids.map((k,i)=>`<button data-kid="${i}" aria-pressed="${k.on}">${esc(k.label)}</button>`).join("")}</div>`:""}
   <div class="days">${A.days.map((x,i)=>`<button class="day tap ${kindOf(x)} ${i&&x.label===A.days[0].label?"gap":""}" data-d="${x.d}" aria-pressed="${x.d===d.d}" aria-label="${esc(x.full)}"><small>${esc(x.label)}</small><strong>${x.n}</strong></button>`).join("")}</div>
   ${A.update?`<button class="ban new tap" id="upd">${ico("sparkles")}<span class="grow">${t("Gong {v} ist da",{v:upVer(A.update)})}</span><span class="b" style="text-decoration:underline">${t("Ansehen")}</span></button>`:""}
+  ${A.blocked&&A.account?`<div class="ban">${ico("lock.fill")}<span class="grow">${t("Die Anmeldung wurde abgelehnt. Melde dich unter Mehr → Ändern neu an.")}</span></div>`:""}
   ${A.demo?`<div class="ban">${ico("sparkles")}<span class="grow">${t("Das sind Beispieldaten.")}</span><button class="b" id="real" style="text-decoration:underline">${t("Anmelden")}</button></div>`:""}${news}${A.exam?`<div class="ban">${ico("pencil.and.list.clipboard")}<span>${esc(A.exam)}</span></div>`:""}
   ${rows||`<div class="empty in">${ico(d.holiday?"airplane":"checkmark.circle.fill")}<h1 style="font-size:26px">${esc(d.holiday||t("Kein Unterricht"))}</h1><p>${d.holiday?t("Genieß die freie Zeit."):t("Für diesen Tag steht nichts im Plan.")}</p></div>`}
   ${d.homework.length?`<h2>${t("Hausaufgaben für diesen Tag")}</h2>${d.homework.map(hwRow).join("")}`:""}
-  <p class="small" style="text-align:center;margin-top:18px">${A.stand?t("Stand {t}",{t:esc(A.stand)}):t("Noch nicht geladen")}</p>`;
+  ${A.own.on?`<button class="cta ghost" id="free" style="margin-top:8px">${ico("airplane")} ${t("Ferien oder freier Tag")}</button>`:""}<p class="small" style="text-align:center;margin-top:${A.own.on?4:18}px">${A.own.on?t("Fällt etwas aus? Tippe auf die Stunde. Von selbst erfährt Gong das hier nicht."):A.stand?t("Stand {t}",{t:esc(A.stand)}):t("Noch nicht geladen")}${swaps&&d.list.length?`<br>${t("Wechselt eine Stunde jede Woche das Fach? Tippe sie an.")}`:""}</p>`;
   const cur=$(".day[aria-pressed=true]"),strip=$(".days");if(cur)strip.scrollLeft=cur.offsetLeft-strip.clientWidth/2+26;
   on("[data-d]",e=>{const x=strip.scrollLeft;day=+e.dataset.d;plan();const s2=$(".days"),c=$(".day[aria-pressed=true]");s2.scrollLeft=Math.max(Math.min(x,c.offsetLeft-20),c.offsetLeft+72-s2.clientWidth)});
   on("[data-kid]",async e=>{$$("[data-kid]").forEach(b=>{b.disabled=true;b.setAttribute("aria-pressed",b===e)});const r=await call("kid",{id:A.kids[e.dataset.kid].id});A=r;pick.kid=null;if(tab==="plan"&&!step)plan();if(r.error)toast(r.error)});
+  on("#pen",()=>{const x=A.accounts.find(x=>x.id===A.account);pick.acc=A.account;pick.name=x?.name;ownOpen(A.school.eigen)});
+  on("[data-les]",e=>(A.own.on?ownLesson:swapLesson)(d,d.list[e.dataset.les]));on("#free",()=>ownFree(d.d));
   on("#real",()=>go("school"));on("#upd",updateSheet);on("#news",()=>{tab="school";seg="news";home()});
   bindHomework(()=>{const y=$("main").scrollTop;plan();$("main").scrollTop=y});
   on("#re",async e=>{e.firstChild.style.animation="spin 1s linear infinite";const r=await call("refresh");A=r;if(tab==="plan"&&!step)plan();toast(r.error||t("Aktualisiert"))});
@@ -402,7 +553,8 @@ function schoolTab(){
   const I=A.info,segs={homework:"Hausaufgaben",...(SM()?{}:{news:"Nachrichten",...(I.student?{absences:"Abwesenheiten"}:{})})};if(!segs[seg])seg="homework";
   const empty=(icon,title,sub)=>`<div class="empty in">${ico(icon)}<h1 style="font-size:24px">${title}</h1><p>${sub}</p></div>`;
   let body="";
-  if(!I.loaded)body=empty("arrow.clockwise",t("Noch nichts geladen"),t("Zieh im Plan einmal Aktualisieren. Manche Schulen schalten das nicht frei."));
+  if(A.own.on)body=empty("pencil.and.list.clipboard",t("Selbst eingetragen"),t("Hausaufgaben kennt Gong bei einem eigenen Plan nicht."));
+  else if(!I.loaded)body=empty("arrow.clockwise",t("Noch nichts geladen"),t("Zieh im Plan einmal Aktualisieren. Manche Schulen schalten das nicht frei."));
   else if(seg==="homework"){const open=I.homework.filter(h=>!h.done&&!h.late),rest=I.homework.filter(h=>h.done||h.late);
     body=open.length||rest.length?`${open.length?open.map(hwRow).join(""):`<div class="hint">${ico("party.popper.fill")}<span>${t("Alles erledigt.")}</span></div>`}${rest.length?`<h2>${t("Erledigt und vorbei")}</h2>${rest.map(hwRow).join("")}`:""}`:empty("checkmark.circle.fill",t("Keine Hausaufgaben"),A.guest&&!A.demo?t("Ohne Konto zeigt WebUntis keine Hausaufgaben."):["Sdui",PORTAL.lanis,"IServ","EduPage","DieSchulApp"].includes(A.portal)&&!A.demo?t("Hausaufgaben kann Gong aus {p} noch nicht laden.",{p:A.portal}):SM()?t("Entweder ist nichts eingetragen, oder deine Schule zeigt Hausaufgaben in Schulmanager nicht an."):t("In WebUntis ist gerade nichts eingetragen."));}
   else if(seg==="news"){const n=I.news.map(m=>`<div class="msg"><div class="row" style="gap:10px"><span style="color:var(--violet)">${ico("megaphone.fill")}</span><span class="b grow">${esc(m.subject||t("Nachricht der Schule"))}</span></div>${m.text?`<p>${esc(m.text)}</p>`:""}</div>`).join("");
@@ -439,16 +591,17 @@ function subjects(){
 }
 function more(){
   const item=(id,icon,title,sub="")=>`<button class="item tap" id="${id}"><span class="tile" style="background:var(--soft);color:var(--text);width:36px;height:36px;border-radius:11px">${ico(icon)}</span><span class="grow"><span class="b" style="display:block">${title}</span>${sub?`<span class="small">${sub}</span>`:""}</span>${ico("chevron.right")}</button>`;
-  $("main").innerHTML=`<h1>${t("Mehr")}</h1><h2>${t("Konto")}</h2><div class="card row"><span class="tile" style="${grad(...A.palette[6])}">${ico("building.2.fill")}</span><div class="grow"><div class="b cut">${A.demo?t("Beispieldaten"):esc(A.school?.name)}</div><div class="small cut">${A.demo?t("Kein Konto verbunden"):esc(A.user)}</div></div><button class="b" id="re" style="padding:10px">${A.demo?t("Anmelden"):t("Ändern")}</button></div>
+  $("main").innerHTML=`<h1>${t("Mehr")}</h1><h2>${t("Konto")}</h2>${A.accounts.length?A.accounts.map((x,i)=>`<div class="card row" style="margin-top:${i?8:0}px"><span class="tile" style="${grad(...A.palette[6])}">${ico("person.crop.circle.fill")}</span><div class="grow"><div class="b cut">${esc(x.name)}</div><div class="small cut">${esc([x.school?.name,x.user].filter(Boolean).join(" · "))}</div></div>${x.id?`<button class="step" data-rm="${i}" aria-label="${t("{n} entfernen",{n:esc(x.name)})}">${ico("trash.fill")}</button>`:""}<button class="b" data-re="${i}" style="padding:10px">${t("Ändern")}</button></div>`).join(""):`<div class="card row"><span class="tile" style="${grad(...A.palette[6])}">${ico("building.2.fill")}</span><div class="grow"><div class="b cut">${A.demo?t("Beispieldaten"):esc(A.school?.name)}</div><div class="small cut">${A.demo?t("Kein Konto verbunden"):esc(A.user)}</div></div><button class="b" id="re" style="padding:10px">${A.demo?t("Anmelden"):t("Ändern")}</button></div>`}
+  ${!A.demo&&A.school?`<div class="list">${item("addkid","plus",t("Weiteres Kind hinzufügen"),t("Mit eigenem Login, auch an einer anderen Schule"))}</div>`:""}
   <h2>${t("Anpassen")}</h2><div class="list" style="margin-top:0">${item("subj","book.fill",t("Fächer und Lehrkräfte"),t("Namen, Farben und Symbole"))}${item("siri","mic.fill","Siri",t("Frag nach deiner nächsten Stunde"))}</div>
   <h2>${t("Sprache")}</h2><div class="chips" role="group" aria-label="${t("Sprache")}">${Object.entries({auto:t("Automatisch"),...A.names.langs}).map(([k,n])=>`<button data-lang="${k}" aria-pressed="${k===A.lang}">${esc(n)}</button>`).join("")}</div>
   <h2>${t("Farbe der App")}</h2><div class="dots">${A.accents.map(c=>`<button data-acc="${c}" aria-label="${c}" aria-pressed="${c.toUpperCase()===A.look.accent.toUpperCase()}" style="background:${c}"></button>`).join("")}</div>
   <h2>${t("Pünktlich am Morgen")}</h2><div class="card"><p>${t("iOS entscheidet selbst, wann Widgets neu laden. Mit einer Automation prüft Gong den Plan zu einer festen Zeit:")}</p><ol style="margin-top:8px"><li><span>${t("Öffne die App Kurzbefehle und tippe auf „Automation“.")}</span></li><li><span>${t("Wähle „Tageszeit“, zum Beispiel 6:30, und „Sofort ausführen“.")}</span></li><li><span>${t("Füge „Run Script“ von Scriptable hinzu, wähle Gong und trage als Parameter {c} ein.",{c:"<code>check</code>"})}</span></li></ol></div>
   <h2>${t("Updates")}</h2><div class="group"><div class="row"><span class="tile" style="background:var(--accent);color:var(--on)">${ico("bell.fill")}</span><div class="grow"><div class="b">Gong ${esc(A.label)}</div><div class="small">${A.update?t("Version {v} ist verfügbar",{v:upVer(A.update)}):t("Du hast die neueste Version")}</div></div>${A.update?`<button class="b" id="upd" style="padding:10px">${t("Ansehen")}</button>`:`<button class="step" id="look" aria-label="${t("Nach Updates suchen")}">${ico("arrow.clockwise")}</button>`}</div>
   ${toggle("updates",t("Automatisch nachsehen"),t("Fragt höchstens zweimal am Tag bei GitHub nach"),A.updates,"data-u")}</div>
-  <h2>${t("Datenschutz")}</h2><div class="card"><p>${t("Gong hat keinen Server. Dein Login liegt im Schlüsselbund, dein Plan nur auf diesem iPhone. Dein Plan und dein Login gehen ausschließlich an das Portal deiner Schule, WebUntis, Schulmanager, Sdui, EduPage oder das Schulportal Hessen. Nur die Schulsuche fragt WebUntis, Schulmanager und Sdui. Die Schulliste vom Schulportal lädt Gong ganz, dein Suchwort geht nicht dorthin. Für Updates fragt Gong bei GitHub nach der neuesten Versionsnummer, ohne Daten von dir mitzuschicken.")}</p></div>
+  <h2>${t("Datenschutz")}</h2><div class="card"><p>${t("Gong hat keinen Server. Dein Login liegt im Schlüsselbund, dein Plan nur auf diesem iPhone. Dein Plan und dein Login gehen ausschließlich an das Portal deiner Schule, WebUntis, Schulmanager, Sdui, IServ, EduPage, DieSchulApp oder das Schulportal Hessen. Nur die Schulsuche fragt WebUntis, Schulmanager und Sdui. Die Schulliste vom Schulportal lädt Gong ganz, dein Suchwort geht nicht dorthin. Für Updates fragt Gong bei GitHub nach der neuesten Versionsnummer, ohne Daten von dir mitzuschicken.")}</p></div>
   <div class="list">${item("bug","questionmark.circle.fill",t("Problem melden"))}${item("gh","star.fill",t("Gong auf GitHub"))}</div>
-  ${["Sdui",PORTAL.lanis,"IServ","EduPage","DieSchulApp"].includes(A.portal)&&!A.demo?`<button class="cta ghost" id="diag" style="margin-top:18px">${t("{p}-Diagnose kopieren",{p:A.portal===PORTAL.lanis?"Schulportal":A.portal})}</button><p class="small" style="margin-top:8px">${t("Enthält nur, wo Gong nach dem Plan gesucht hat, wie viele Stunden angekommen sind und wie die Datenfelder heißen. Keine Namen, keine Fächer, kein Login.")}</p>`:""}<button class="cta ghost danger" id="out" style="margin-top:18px">${ico("trash.fill")} ${A.demo?t("Beispieldaten löschen"):t("Abmelden und alles löschen")}</button><p class="small" style="text-align:center;margin-top:10px">${t("Gong {v}. Inoffiziell, nicht mit Untis, Schulmanager, Sdui, EduPage oder dem Schulportal Hessen verbunden.",{v:esc(A.label)})}</p>`;
+  ${["Sdui",PORTAL.lanis,"IServ","EduPage","DieSchulApp"].includes(A.portal)&&!A.demo?`<button class="cta ghost" id="diag" style="margin-top:18px">${t("{p}-Diagnose kopieren",{p:A.portal===PORTAL.lanis?"Schulportal":A.portal})}</button><p class="small" style="margin-top:8px">${t("Enthält nur, wo Gong nach dem Plan gesucht hat, wie viele Stunden angekommen sind und wie die Datenfelder heißen. Keine Namen, keine Fächer, kein Login.")}</p>`:""}<button class="cta ghost danger" id="out" style="margin-top:18px">${ico("trash.fill")} ${A.demo?t("Beispieldaten löschen"):t("Abmelden und alles löschen")}</button><p class="small" style="text-align:center;margin-top:10px">${t("Gong {v}. Inoffiziell, nicht mit Untis, Schulmanager, Sdui, IServ, EduPage, DieSchulApp oder dem Schulportal Hessen verbunden.",{v:esc(A.label)})}</p>`;
   const again=()=>{const y=$("main").scrollTop;more();$("main").scrollTop=y};
   on("#subj",()=>{tab="subjects";home()});on("#siri",()=>{tab="siri";home()});
   on("[data-lang]",async e=>{A=await call("saveLang",{lang:e.dataset.lang});home()});
@@ -457,10 +610,22 @@ function more(){
   on("[data-u]",async e=>{A=await call("saveUpdates",{on:e.getAttribute("aria-checked")!=="true"});again()});
   on("#look",async e=>{e.firstChild.style.animation="spin 1s linear infinite";const r=await call("checkUpdate",{force:true});A=r;if(tab==="more"&&!step)again();toast(r.error||(A.update?t("Version {v} ist verfügbar",{v:A.update.version}):t("Du hast die neueste Version")))});
   on("#diag",async()=>{await call("diagnose");toast(t("Kopiert"))});
-  on("#re",()=>{if(A.demo||!A.school)return go("school");pick.zeiten=A.school.zeiten;pick.school={...A.school,plan:undefined,zeiten:undefined,weg:undefined};pick.user=A.guest?"":A.user;go("login")});
+  const change=(x,acc)=>{pick.acc=acc;pick.name=x.name;pick.found=[];if(x.school.type==="eigen")return ownOpen(x.school.eigen);loginAs(x);go("login")};
+  on("#re",()=>A.demo||!A.school?go("school"):change(A,""));
+  on("[data-re]",e=>{const x=A.accounts[e.dataset.re];change(x,x.id)});
+  on("[data-rm]",e=>{const x=A.accounts[e.dataset.rm];sheet(`<h1 style="font-size:26px">${t("{n} entfernen?",{n:esc(x.name)})}</h1><p>${t("Login und Plan von {n} werden von diesem iPhone gelöscht. Alles andere bleibt.",{n:esc(x.name)})}</p><button class="cta" id="yes" style="margin-top:18px;background:var(--red);color:var(--bg)">${t("Entfernen")}</button><button class="cta ghost" id="no">${t("Abbrechen")}</button>`,()=>{on("#no",closeSheet);on("#yes",async()=>{A=await call("removeAccount",{id:x.id});pick.kid=null;closeSheet();again()})})});
+  on("#addkid",addKid);
   on("#out",()=>sheet(`<h1 style="font-size:26px">${t("Wirklich alles löschen?")}</h1><p>${t("Login, Fächer, Designs und der gespeicherte Plan werden von diesem iPhone entfernt.")}</p><button class="cta" id="yes" style="margin-top:18px;background:var(--red);color:var(--bg)">${t("Alles löschen")}</button><button class="cta ghost" id="no">${t("Abbrechen")}</button>`,()=>{on("#no",closeSheet);on("#yes",async()=>{A=await call("logout");closeSheet();go("welcome")})}));
 }
 
+// Den Namen kennt Gong bei einem einzelnen Login nicht. Er steht oben im Plan, im Widget und in Mitteilungen
+function addKid(){
+  const field=(id,label,value)=>`<label class="field">${ico("person.crop.circle.fill")}<input id="${id}" value="${esc(value)}" maxlength="24" placeholder="${label}" autocorrect="off" aria-label="${label}"></label>`;
+  sheet(`<h1 style="font-size:26px">${t("Weiteres Kind hinzufügen")}</h1><p>${t("Danach suchst du die Schule und meldest dich mit dem Login für dieses Kind an. Oben im Plan wechselst du dann zwischen den Kindern.")}</p><p class="small" style="margin-top:10px">${t("Die Vornamen bleiben auf diesem iPhone.")}</p>${A.oneKid?field("nick",t("Vorname vom Kind, das schon in Gong ist"),A.nick):""}${field("name",t("Vorname vom neuen Kind"),"")}<div id="ne"></div><button class="cta" id="ok" style="margin-top:16px">${t("Weiter")}</button>`,()=>on("#ok",()=>{
+    const name=$("#name").value.trim(),nick=A.oneKid?$("#nick").value.trim():"";
+    if(!name||A.oneKid&&!nick)return $("#ne").innerHTML=`<div class="err" role="alert">${t("Trag bitte den Vornamen ein.")}</div>`;
+    Object.assign(pick,{acc:"neu",name,nick,school:null,user:"",found:[],zeiten:null});closeSheet();go("school")}));
+}
 function updateSheet(){
   const u=A.update;if(!u)return;
   sheet(`<div class="logo">${ico("sparkles")}</div><h1 style="font-size:26px">Gong ${upVer(u)}</h1><p>${t("Du hast {v}. Deine Einstellungen und dein Login bleiben erhalten.",{v:esc(A.label)})}</p>
@@ -471,6 +636,8 @@ function updateSheet(){
       if(r.error){e.disabled=false;e.textContent=t("Noch mal versuchen");return $("#ue").innerHTML=`<div class="err">${esc(r.error)}</div>`}
       sheet(`<div class="logo ringing">${ico("checkmark")}</div><h1 style="font-size:26px">${t("Installiert")}</h1><p>${t("Schließ Gong und öffne es neu, dann läuft Version {v}. Deine Widgets nehmen sie beim nächsten Laden von selbst.",{v:esc(r.installed)})}</p><button class="cta" id="ok" style="margin-top:18px">OK</button>`,()=>on("#ok",closeSheet),true)})});
 }
+// Dasselbe Konto noch mal: Schule und Benutzername stehen schon da
+const loginAs=x=>{pick.zeiten=x.school.zeiten;pick.school={...x.school,plan:undefined,zeiten:undefined,weg:undefined};pick.user=x.guest||x.school.web?"":x.user};
 function sheet(html,bind,still){$(".veil")?.remove();const v=document.createElement("div");v.className="veil";v.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" ${still?'style="animation:none"':""}>${html}</div>`;if(still)v.style.animation="none";v.onclick=e=>e.target===v&&closeSheet();document.body.append(v);bind()}
 const closeSheet=()=>$(".veil")?.remove();
 document.head.insertAdjacentHTML("beforeend","<style>@keyframes spin{to{transform:rotate(360deg)}}</style>");
@@ -480,12 +647,14 @@ matchMedia("(prefers-color-scheme:dark)").addEventListener("change",()=>$("#car"
 const START=/*START*/null;
 addEventListener("pointerdown",()=>{const m=JSON.stringify({t:"touched"});if(waiter){const w=waiter;waiter=null;w(m)}else queue.push(m)},{once:true});
 (async()=>{A=START||await call("state");paint();
+  // Beendet iOS Scriptable mitten im Einrichten, geht es nach der Anmeldung weiter statt ganz von vorn
+  if(!A.ready&&A.loggedIn&&A.school&&!A.demo&&!A.blocked&&!A.own.on&&A.stand){loginAs(A);return go("subjects")}
   if(!A.ready)return go("welcome");
   // Aus einer Mitteilung geöffnet: gleich zum passenden Tag oder Bereich
   const o=A.open;if(o&&o.tab&&o.tab!=="update"){tab="school";seg=o.tab==="homework"?"homework":"news"}else if(o&&o.day){tab="plan";day=o.day}
   home();if(A.notice)toast(A.notice);
   if(o&&o.tab==="update")updateSheet();
-  if(A.blocked){pick.school=A.school;pick.user=A.user;step="login";return login(t("{p} hat die Anmeldung abgelehnt. Hast du dein Passwort geändert? Dann melde dich neu an.",{p:A.portal}))}
+  if(A.blocked){pick.acc=A.account;pick.name=(A.accounts.find(x=>x.id===A.account)||{}).name;pick.school=A.school;pick.user=A.school.web?"":A.user;step="login";return login(t("{p} hat die Anmeldung abgelehnt. Hast du dein Passwort geändert? Dann melde dich neu an.",{p:A.portal}))}
   await new Promise(r=>setTimeout(r,1500));
   const r=await call("refresh");if(!r.error){A=r;if(!step&&!$(".veil")&&["plan","school"].includes(tab))home()}else toast(r.error);
   const u=await call("checkUpdate",{force:false});if(u.update&&!A.update){A=u;if(!step&&!$(".veil"))home()}})();

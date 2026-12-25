@@ -2,7 +2,7 @@
 // Inoffiziell: dieselben Abfragen wie die Webseite login.schulmanager-online.de. Eine Schule mit type "sm" läuft hierüber.
 const SM_HOST = "login.schulmanager-online.de";
 const isSM = () => !!S.school && S.school.type === "sm";
-const portal = () => isSM() ? "Schulmanager" : isSdui() ? "Sdui" : isLanis() ? LANIS : isIserv() ? "IServ" : isEdu() ? "EduPage" : isApp() ? "DieSchulApp" : "WebUntis";
+const portal = () => isSM() ? "Schulmanager" : isSdui() ? "Sdui" : isLanis() ? LANIS : isIserv() ? "IServ" : isEdu() ? "EduPage" : isApp() ? "DieSchulApp" : isOwnPlan() ? tr("Eigener Plan") : "WebUntis";
 // Die Webseite schickt hier ihre Versionsnummer mit, der Server nimmt auch diesen Platzhalter
 const SM_BUNDLE = "0000000000";
 
@@ -50,10 +50,11 @@ async function smLogin(user, pass, code = "") {
   return smSession(json);
 }
 // Mit Zwei-Faktor-Code angemeldete Geräte merkt sich Schulmanager, danach geht es ohne Passwort und Code
-async function smDeviceLogin(device) {
-  const { status, json } = await smPost("login-with-user-device", { device, reason: "detected-logged-out" });
-  if (status === 401) { Keychain.remove(KEY_DEVICE); throw new Error("CODE"); }
+async function smDeviceLogin(device, reason = "detected-logged-out") {
+  const { status, json } = await smPost("login-with-user-device", { device, reason });
+  if (status === 401) { if (Keychain.contains(KEY_DEVICE)) Keychain.remove(KEY_DEVICE); throw new Error("CODE"); }
   json.device = json.userDevice || device;
+  if (reason === "oidc-login") smPending = { user: SM_WEB, school: S.school.id, json };
   return smSession(json);
 }
 function smSession(json) {
@@ -77,7 +78,47 @@ function smSession(json) {
   smPending = null;
   return session;
 }
-const smFresh = () => { const d = readKey(KEY_DEVICE); return d ? smDeviceLogin(d) : smLogin(Keychain.get(KEY_USER), Keychain.get(KEY_PASS)); };
+
+// ----- Microsoft, IServ und andere Schul-Logins -----
+// Geht wie in der App von Schulmanager: Die Anmeldung läuft auf der Seite des Anbieters, Gong sieht das Passwort nie.
+// Am Ende bekommt Gong einen Geräteschlüssel wie nach einem Zwei-Faktor-Code. Mit einem echten Konto bestätigt ist nur Microsoft (SM_OPEN),
+// IServ und eigene Schul-Logins gibt es deshalb nur in der Beta
+const SM_WEB = "#web#", SM_OPEN = "o365";
+const smAllowed = p => BETA || p.sso === SM_OPEN;
+const smWebUser = () => isSM() && !!S.school.web;
+async function smProviders(id) {
+  const ask = endpointName => ({ moduleName: null, endpointName, parameters: { institutionId: id } });
+  const { json } = await smPost("calls", { bundleVersion: SM_BUNDLE, requests: [ask("get-sso-provider"), ask("get-id-broker-kc-idp-hint")] });
+  const [sso, hint] = ((json && json.results) || []).map(x => x && x.status === 200 && typeof x.data === "string" ? x.data : "");
+  return [sso && { web: "oidc", sso, name: { o365: "Microsoft", iserv: "IServ" }[sso] || tr("Schul-Login") }, hint && { web: "broker", hint, name: tr("Schul-Login") }].filter(Boolean);
+}
+// Nur Schulmanager selbst darf einen Schlüssel liefern
+function smWebDevice(url) {
+  const m = String(url || "").match(/^https:\/\/login\.schulmanager-online\.de\/oidc-empty-page\/?#userdevice=(.+)$/);
+  try { const d = m && JSON.parse(decodeURIComponent(m[1])); return d && typeof d === "object" && d.id ? d : null; } catch (e) { return null; }
+}
+async function smWebLogin() {
+  const { id, web: way, child } = S.school;
+  if (child && smPending && smPending.user === SM_WEB && smPending.school === id) return smSession(smPending.json);
+  const provider = (await smProviders(id)).find(p => p.web === way && smAllowed(p)), web = new WebView();
+  if (!provider) throw new Error(tr("Deine Schule bietet diese Anmeldung bei Schulmanager nicht an."));
+  let device = null;
+  web.shouldAllowRequest = r => {
+    const found = smWebDevice(r.url);
+    if (!found) return true;
+    device = found;
+    // Scriptable kann das Fenster nicht selbst schließen
+    web.loadHTML(`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>:root{color-scheme:light dark}body{font:500 19px/1.4 ui-rounded,-apple-system,sans-serif;text-align:center;padding:30vh 28px 0}h1{font-size:30px;margin:0 0 10px}</style><h1>${tr("Geschafft")}</h1>${tr("Tippe jetzt oben auf „Close“, dann lädt Gong deinen Stundenplan.")}`);
+    return false;
+  };
+  await web.loadURL(way === "oidc" ? `https://${SM_HOST}/oidc/${encodeURIComponent(id)}?mobile-app=true` : `https://${SM_HOST}/id-broker?kc_idp_hint=${encodeURIComponent(provider.hint)}&mobile-app=true`);
+  if (!device) await web.present(true);
+  if (!device) device = smWebDevice(await web.evaluateJavaScript("location.href").catch(() => ""));
+  if (!device) throw new Error(tr("Die Anmeldung ist nicht bei Gong angekommen. Versuch es noch mal und schließ das Fenster erst, wenn dort „Geschafft“ steht."));
+  try { return await smDeviceLogin(device, "oidc-login"); }
+  catch (e) { throw e.message === "CODE" ? new Error(tr("Schulmanager hat die Anmeldung nicht angenommen. Versuch es noch mal.")) : e; }
+}
+const smFresh = async () => { const d = readKey(KEY_DEVICE); if (!d && smWebUser()) throw new Error("CODE"); return d ? smDeviceLogin(d) : smLogin(Keychain.get(KEY_USER), Keychain.get(KEY_PASS)); };
 // Die letzte Sitzung weiterverwenden, damit sich nicht jedes Widget neu anmeldet
 const smOpen = async () => readKey(KEY_TOKEN) || await smFresh();
 

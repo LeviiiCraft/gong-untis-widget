@@ -50,7 +50,7 @@ function ahead(d, today) {
 }
 function dayText(d, today) {
   const list = planDay(d), real = active(list), label = dayLabel(d, today), hol = holidayOn(d);
-  if (!real.length) return (hol ? tr("{d} sind Ferien: {n}.", { d: label, n: hol.name }) : tr("{d} ist kein Unterricht.", { d: label })) + ahead(d, today);
+  if (!real.length) return (hol && !(isOwnPlan() && hol.a === hol.b) ? tr("{d} sind Ferien: {n}.", { d: label, n: hol.name }) : tr("{d} ist kein Unterricht.", { d: label })) + ahead(d, today);
   const gone = list.filter(p => p.kind === "cancel").map(p => subject(p).name), names = [...new Set(real.map(p => subject(p).name))];
   return [tr("{d} von {a} bis {b}: {l}.", { d: label, a: hm(real[0].s), b: hm(Math.max(...real.map(p => p.e))), l: names.join(", ") }),
     gone.length ? tr("Es entfällt {l}.", { l: gone.join(", ") }) : ""].filter(Boolean).join(" ");
@@ -84,6 +84,7 @@ function answer(q, view) {
   }
   if (q === "ausfall") {
     const gone = upcoming(today, t, 14, p => p.kind === "cancel");
+    if (!gone.length && isOwnPlan()) return tr("Du hast keinen Ausfall markiert. Von selbst erkennt Gong bei einem eigenen Plan keine.");
     if (!gone.length) return tr("In den nächsten zwei Wochen fällt nichts aus.");
     return tr("Es entfällt: {l}.", { l: gone.slice(0, 4).map(p => tr("{n} {d} um {t}", { n: subject(p).name, d: spoken(p.d, today), t: hm(p.s) })).join(", ") }) + (gone.length > 4 ? " " + tr("Und {n} weitere.", { n: gone.length - 4 }) : "");
   }
@@ -92,6 +93,7 @@ function answer(q, view) {
     return p ? tr("Klausur {n} {d} um {t}.", { n: subject(p).name, d: spoken(p.d, today), t: hm(p.s) }) + (dayDiff(today, p.d) > 1 ? " " + tr("Das ist {w}.", { w: inDays(dayDiff(today, p.d)) }) : "") : tr("In den nächsten Wochen ist keine Klausur eingetragen.");
   }
   if (q === "hausaufgaben") {
+    if (isOwnPlan()) return tr("Hausaufgaben kennt Gong bei einem eigenen Plan nicht.");
     const open = extra.homework.filter(h => !h.done && h.due >= today);
     if (!open.length) return tr("Du hast keine offenen Hausaufgaben.");
     return open.slice(0, 3).map(h => tr("{n} bis {d}: {x}", { n: subject({ subj: h.subj }).name, d: until(h.due, today), x: clip(h.text, 120).replace(/[.!]$/, "") })).join(". ") + ".";

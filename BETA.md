@@ -1,6 +1,6 @@
 # Gong-Beta testen
 
-Danke fürs Testen! Neu sind **IServ** als eigenes Portal und die Anmeldung bei **WebUntis mit Microsoft, IServ oder Zwei-Faktor**. Das alles ist noch nicht mit echten Konten erprobt, es kann also haken. Alles andere hier gibt es auch im normalen Gong. Du brauchst ein iPhone oder iPad, es dauert etwa fünf Minuten.
+Danke fürs Testen! Neu ist die Anmeldung bei **WebUntis** mit Microsoft, IServ oder Zwei-Faktor und bei **Schulmanager** mit IServ oder Schul-Login. Außerdem kannst du zwischen mehreren Kindern in einem Elternkonto wechseln und deinen Stundenplan selbst eintragen. Das alles ist noch nicht mit echten Konten erprobt, es kann also haken. Alles andere hier gibt es auch im normalen Gong. Du brauchst ein iPhone oder iPad, es dauert etwa fünf Minuten.
 
 ## Installieren
 
@@ -28,17 +28,17 @@ await ok.present();
 Safari.open("scriptable:///run/Gong");
 ```
 
-Hast du Gong schon, wird es durch die Beta ersetzt. Deine Einstellungen bleiben. Ab Version 1.9.4 bietet dir Gong Updates selbst an: Nutzt du etwas, das es nur in der Beta gibt (DieSchulApp, IServ oder WebUntis mit Microsoft, IServ oder Zwei-Faktor), bekommst du die nächste Beta. Sonst bekommst du neue Betas, bis das normale Gong dieselben Neuerungen hat, und kommst dann von selbst dorthin zurück. Unter **Mehr** steht hinter der Version „Beta“, solange du sie hast. Hast du eine ältere Beta, installiere sie einmal mit dem Code oben neu und nicht über das Update in der App.
+Hast du Gong schon, wird es durch die Beta ersetzt. Deine Einstellungen bleiben. Ab Version 1.9.4 bietet dir Gong Updates selbst an: Nutzt du etwas, das es nur in der Beta gibt (einen eigenen Plan, WebUntis mit Microsoft, IServ oder Zwei-Faktor, Schulmanager mit IServ oder Schul-Login oder mehrere Kinder in einem Elternkonto), bekommst du die nächste Beta. Sonst bekommst du neue Betas, bis das normale Gong dieselben Neuerungen hat, und kommst dann von selbst dorthin zurück. Unter **Mehr** steht hinter der Version „Beta“, solange du sie hast. Hast du eine ältere Beta, installiere sie einmal mit dem Code oben neu und nicht über das Update in der App.
 
 Willst du zurück zum normalen Gong, installiere es neu von [gong-widget.github.io](https://gong-widget.github.io). Deine Einstellungen bleiben auch dann.
 
 ## Anmelden
 
-**Schulmanager:** Such deine Schule und nimm den Eintrag, unter dem „Schulmanager“ steht. Melde dich mit E-Mail oder Benutzername und Passwort von Schulmanager an. Anmelden über Microsoft oder IServ geht dort noch nicht.
+**Schulmanager:** Such deine Schule und nimm den Eintrag, unter dem „Schulmanager“ steht. Melde dich mit E-Mail oder Benutzername und Passwort von Schulmanager an. Bietet deine Schule dort Microsoft, IServ oder ein eigenes Schul-Login an, erscheint unter dem Passwort ein Knopf dafür. Melde dich im neuen Fenster wie gewohnt an und tippe auf **Close**, sobald dort „Geschafft“ steht.
 
 **Schulportal Hessen (Lanis):** Such deine Schule und nimm den Eintrag, unter dem „Schulportal Hessen“ steht. Melde dich mit deinem Login vom Schulportal an, der Benutzername ist meistens vorname.nachname. Gong fragt danach, was im Portal fehlt: welchen Plan du willst, wann die Stunden sind und welche Kurse du hast. Ausfälle kommen aus dem Vertretungsplan, Ferien aus dem hessischen Ferienkalender. Hausaufgaben und Nachrichten lädt Gong noch nicht. Stimmt etwas nicht, tippe unter **Mehr** auf **Schulportal-Diagnose kopieren** und schick uns den Text.
 
-**IServ:** Tippe bei der Schulsuche auf **IServ, EduPage oder Adresse eingeben** und gib die Adresse ein, unter der du IServ im Browser öffnest, zum Beispiel schule.de. Deine IServ-Mailadresse geht auch. Melde dich dann mit deinem Login von IServ an. Gong liest beide Stundenplan-Module, das bunte und das schlichte. Im schlichten stehen keine Uhrzeiten, danach fragt Gong einmal. Laufen Kurse gleichzeitig, zum Beispiel Französisch und Latein, wählst du deine aus. Steht dein Stundenplan nicht in IServ, sondern in WebUntis, nimm WebUntis. Aufgaben und Nachrichten lädt Gong aus IServ noch nicht. Stimmt etwas nicht, tippe unter **Mehr** auf **IServ-Diagnose kopieren** und schick uns den Text. Er enthält keine Namen und keine Fächer.
+**IServ:** Tippe bei der Schulsuche auf **IServ, EduPage oder Adresse eingeben** und gib die Adresse ein, unter der du IServ im Browser öffnest, zum Beispiel schule.de. Deine IServ-Mailadresse geht auch. Melde dich dann mit deinem Login von IServ an. Gong liest beide Stundenplan-Module, das bunte und das schlichte. Im schlichten stehen keine Uhrzeiten, danach fragt Gong einmal. Laufen Kurse gleichzeitig, zum Beispiel Französisch und Latein, wählst du deine aus. Wechseln sich zwei Fächer jede Woche ab, wähle beide, dann fragt Gong, welches wann dran ist. Später änderst du das im Plan mit einem Tipp auf die Stunde. Steht dein Stundenplan nicht in IServ, sondern in WebUntis, nimm WebUntis. Aufgaben und Nachrichten lädt Gong aus IServ noch nicht. Stimmt etwas nicht, tippe unter **Mehr** auf **IServ-Diagnose kopieren** und schick uns den Text. Er enthält keine Namen und keine Fächer.
 
 **EduPage:** Tippe bei der Schulsuche auf **IServ, EduPage oder Adresse eingeben** und gib die Adresse deiner Schule ein, zum Beispiel schule.edupage.org. Kennst du sie nicht, reicht das Wort edupage. Melde dich dann mit Benutzername und Passwort von EduPage an. Google, Microsoft und ein zweiter Faktor gehen noch nicht. Hausaufgaben und Nachrichten lädt Gong aus EduPage noch nicht. Stimmt etwas nicht, tippe unter **Mehr** auf **EduPage-Diagnose kopieren** und schick uns den Text. Er enthält keine Namen und keine Fächer.
 
@@ -51,6 +51,19 @@ Willst du zurück zum normalen Gong, installiere es neu von [gong-widget.github.
 **WebUntis ohne Konto:** Such deine Schule, tippe auf **Ohne Konto** und wähl deine Klasse. Das geht nur, wenn deine Schule es freigegeben hat, so wie „Anonym anmelden“ in der Untis-App. Hausaufgaben und Nachrichten gibt es dabei nicht.
 
 **WebUntis mit einem gemeinsamen Login für die ganze Klasse:** Melde dich ganz normal an. Gong zeigt dann den Plan der Klasse, auch mit Kursen, die du nicht hast. Kommt eine Fehlermeldung, schick uns den Text in den Klammern mit.
+
+## Stundenplan selbst eintragen
+
+Hat deine Schule keinen Online-Stundenplan, tippe bei der Schulsuche auf **Kein Online-Plan? Selbst eintragen**. Du legst einmal die Uhrzeiten fest und tippst dann für jeden Tag deine Fächer der Reihe nach an. Räume sind freiwillig, A- und B-Woche gehen auch. Widgets, Countdown und Siri funktionieren danach wie sonst.
+
+**Ausfälle, Vertretungen und Raumwechsel kann Gong dabei nicht melden**, denn davon erfährt es nichts. Fällt etwas aus, tippe im Plan auf die Stunde. Ferien und freie Tage trägst du unter dem Plan ein, ändern kannst du alles über den Knopf oben rechts. Dein Plan bleibt auf deinem iPhone. Löschst du in Gong alles, ist auch er weg.
+## Mehrere Kinder in einem Elternkonto
+
+Melde dich mit deinem Elternkonto an und wähl ein Kind. Oben im Plan wechselst du zwischen den Kindern. Damit ein Widget ein bestimmtes Kind zeigt, schreib den Vornamen ins Feld **Parameter**, zum Beispiel `tag tom` oder `woche ozean lena`. Den fertigen Text gibt es unter **Widgets → Ein Widget für jedes Kind**. Bei EduPage und dem Schulportal Hessen gibt es das nicht, dort fügst du jedes Kind mit eigenem Login hinzu.
+
+## Kinder an verschiedenen Schulen
+
+Richte Gong zuerst für ein Kind ein. Tippe dann unter **Mehr** auf **Weiteres Kind hinzufügen**, trag die Vornamen ein, such die andere Schule und melde dich dort an. Das geht auch, wenn beide Kinder an derselben Schule sind, aber jedes ein eigenes Login hat. Oben im Plan wechselst du zwischen den Kindern. Damit ein Widget ein bestimmtes Kind zeigt, schreib den Vornamen ins Feld **Parameter**, zum Beispiel `tag tom`. Den fertigen Text gibt es im Tab **Widgets**. Unter **Mehr** kannst du ein hinzugefügtes Kind auch wieder entfernen.
 
 ## Bitte prüfen
 

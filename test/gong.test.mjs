@@ -86,6 +86,23 @@ test("die App spricht nicht mit der Seite, solange sie eingeblendet wird", async
   }
 });
 
+test("Knöpfe mit eigener id kommen im Script an: Kind wechseln, Hausaufgabe abhaken, Kind entfernen", async () => {
+  const { readFileSync } = await import("node:fs"), html = readFileSync(new URL("../src/app.html", import.meta.url), "utf8");
+  // Die echte Brücke aus der Seite baut die Nachrichten, das echte runApp liest sie
+  const bridge = html.slice(html.indexOf("const queue=[]"), html.indexOf("const $=(s"));
+  const sent = new Function("window", `${bridge}; call("kid",{id:"konto2"}); call("doneHomework",{id:5,done:true}); call("removeAccount",{id:"konto2"}); return queue;`)({});
+  const d = device({ now: THURSDAY, beta: true, server: twoSchools(), webView: StrictWebView });
+  await d.run({ extra: `${FIRST_LOGIN} ${addTom()};` });
+  Object.assign(StrictWebView, { blank: false, answers: [], messages: sent.map(m => JSON.parse(m)) });
+  const app = d.run();
+  while (StrictWebView.answers.length < 3) await new Promise(r => setTimeout(r, 50));
+  StrictWebView.close();
+  await app;
+  const replies = StrictWebView.answers.map(a => JSON.parse(a.slice(a.indexOf("{"), a.lastIndexOf("}") + 1)));
+  assert.deepEqual(replies.map(r => (r.kids.find(k => k.on) || {}).label), ["Tom", "Tom", undefined]);
+  assert.deepEqual(settings(d).accounts, []);
+});
+
 test("mehrere Widgets kurz nacheinander laden den Plan nur einmal", async () => {
   const d = await demo();
   const ok = () => JSON.parse(d.files["docs/gong-cache.json"]).ok;
@@ -119,7 +136,6 @@ test("Updates: Die Beta bleibt nur in der Beta, solange man etwas daraus benutzt
   const fresh = await look(`S.ready = false; S.school = null`), b = fresh.beta ? "beta" : "main", bv = fresh.beta ? "9.5.0" : "9.0.0";
   const from = (x, branch, v) => { assert.deepEqual(x.urls, [branch + "/version.json", `${branch}/Gong.js?v=${v}`]); assert.equal(x.v, v); };
   from(fresh, b, bv);
-  from(await look(`S.school = { type: "iserv", server: "schule.example", name: "A" }`), b, bv);
   from(await look(`S.school = { server: "abc.webuntis.com", login: "abc", name: "A", auth: "key" }`), b, bv);
   // Wechselt jemand das Portal, zählt der alte Fund nicht mehr, und Gong fragt trotz der Pause gleich noch mal
   const moved = await look(`S.school = { type: "sm", id: 1, name: "A" }`, false);
@@ -128,7 +144,22 @@ test("Updates: Die Beta bleibt nur in der Beta, solange man etwas daraus benutzt
   assert.equal(moved.v, "9.0.0");
   from(await look(`S.school = { server: "abc.webuntis.com", login: "abc", name: "A" }`), "main", "9.0.0");
   from(await look(`S.school = { type: "edupage", server: "schule.edupage.org", login: "schule", name: "A" }`), "main", "9.0.0");
-  from(await look(`S.demo = true`), b, bv);
+  from(await look(`S.demo = false; S.school = { server: "abc.webuntis.com", login: "abc", name: "A" }; S.kids = [{ id: 1, name: "A" }, { id: 2, name: "B" }]`), b, bv);
+  from(await look(`S.kids = []; S.demo = true`), b, bv);
+  // Seit 1.13.0 für alle: IServ, DieSchulApp, Schulmanager mit Microsoft und Kinder mit eigenem Login
+  const UNTIS = `S.kids = []; S.accounts = []; S.school = { server: "abc.webuntis.com", login: "abc", name: "A" }`, second = school => `${UNTIS}; S.accounts = [{ id: "konto2", name: "B", subjects: {}, teachers: {}, done: [], school: ${school} }]`;
+  for (const x of [`S.kids = []; S.school = { type: "iserv", server: "schule.example", name: "A" }`, `S.school = { type: "schulapp", server: "x", name: "A" }`, `S.school = { type: "sm", id: 1, web: "oidc", sso: "o365", name: "A" }`, second(`{ server: "xyz.webuntis.com", login: "xyz" }`)]) from(await look(x), "main", "9.0.0");
+  // Was unbestätigt ist, hält auch dann in der Beta, wenn es nur das zweite Kind benutzt oder Gong es gerade zeigt
+  for (const x of [`S.accounts = []; S.school = { type: "sm", id: 1, web: "oidc", sso: "iserv", name: "A" }`, `S.school = { type: "eigen", name: "A", eigen: ${JSON.stringify(OWN())} }`, second(`{ server: "xyz.webuntis.com", auth: "key" }`), `${second(`{ type: "eigen", eigen: ${JSON.stringify(OWN())} }`)}`, `${UNTIS}; S.school.auth = "key"; S.accounts = [{ id: "konto2", name: "B", subjects: {}, teachers: {}, done: [], school: { server: "xyz.webuntis.com" } }]; useKid("konto2")`]) from(await look(x), b, bv);
+});
+
+test("Updates: Wer sich in 1.12.6 bei Schulmanager über Microsoft angemeldet hat, kommt von selbst zur normalen Version", async () => {
+  for (const [sso, branch] of [["o365", "main"], ["iserv", "beta"]]) {
+    const d = device({ now: THURSDAY, beta: true, server: r => r.url.endsWith("/api/calls") ? { results: [{ status: 200, data: sso }, { status: 200, data: null }] } : r.url.endsWith("version.json") ? { version: "9.0.0", notes: [] } : null });
+    const r = await d.run({ extra: `S.ready = true; S.demo = false; S.school = { type: "sm", id: 7, server: SM_HOST, web: "oidc", name: "A" }; const a = await ACTIONS.checkUpdate({ force: true }); return [a.update.from, channel()];` });
+    assert.deepEqual(r, [branch, branch]);
+    assert.equal(JSON.parse(d.files["docs/gong-settings.json"]).school.sso, sso);
+  }
 });
 
 test("Updates: nachsehen, installieren, abschalten", async () => {
@@ -533,6 +564,55 @@ test("Schulmanager: Lehrerkonto zeigt den eigenen Plan mit Klassen", async () =>
   assert.match((await device({ now: THURSDAY, beta: true, server: smServer({ login: () => ({ jwt: "J", user: {} }) }) }).run({ extra: smLoginCode() })).error, /hängt kein Stundenplan/);
 });
 
+test("Schulmanager: Anmeldung über Microsoft", async () => {
+  const user = { associatedParents: [{ student: { id: 1, firstname: "Ada", lastname: "B", classId: 5 } }, { student: { id: 2, firstname: "Ben", lastname: "B", classId: 6 } }] };
+  let key = "k1", sso = "o365", valid = true;
+  const sm = smServer({ device: (b, deny) => b.device.key === key ? (key = "k2", valid = true, { jwt: "J" + key, user, userDevice: { id: 5, key } }) : deny(), calls: () => valid });
+  const server = r => r.url.endsWith("/api/calls") && r.body.includes("get-sso-provider") ? { results: [{ status: 200, data: sso }, { status: 200, data: null }] } : sm(r);
+  const page = "https://login.schulmanager-online.de/oidc-empty-page#userdevice=", seen = [];
+  let steps = [];
+  class Web {
+    async loadURL(u) { seen.push(u); }
+    async loadHTML(h) { this.html = h; }
+    async present() { for (const url of steps) if (!this.shouldAllowRequest({ url })) seen.push("Schlüssel"); }
+    async evaluateJavaScript() { return "https://login.microsoftonline.com/x"; }
+  }
+  const d = device({ now: THURSDAY, server, webView: Web }), school = { ...SM, web: "oidc" };
+  const go = (more = {}) => d.run({ extra: `return await ACTIONS.login(${JSON.stringify({ school: { ...school, ...more }, user: "", pass: "" })});` });
+  const [beta, list] = await d.run({ extra: `return [BETA, (await ACTIONS.providers({ school: ${JSON.stringify(SM)} })).list];` });
+  assert.deepEqual(list, [{ web: "oidc", sso: "o365", name: "Microsoft" }]);
+  // Abgebrochen, oder eine fremde Seite schiebt einen Schlüssel unter: nicht angemeldet
+  steps = ["https://login.microsoftonline.com/x", "https://boese.de/oidc-empty-page#userdevice=" + encodeURIComponent('{"id":5,"key":"k1"}'), "https://login.schulmanager-online.de.boese.de/oidc-empty-page#userdevice=%7B%22id%22%3A5%7D"];
+  assert.match((await go()).error, /nicht bei Gong angekommen/);
+  assert.ok(!seen.includes("Schlüssel") && !d.keys["gong-user"]);
+  steps = ["https://login.microsoftonline.com/x", page + encodeURIComponent('{"id":5,"key":"k1"}')];
+  const r = await d.run({ extra: `const go = x => ACTIONS.login({ school: { ...${JSON.stringify(school)}, ...x }, user: "", pass: "" }); return [(await go({})).choose, await go({ child: 2 })];` });
+  assert.equal(r[0], "child");
+  assert.equal(r[1].error, undefined);
+  assert.equal(r[1].user, "Schul-Login");
+  assert.equal(seen.filter(x => x === "https://login.schulmanager-online.de/oidc/7?mobile-app=true").length, 2, "nach der Wahl des Kindes keine zweite Anmeldung");
+  await d.run({ extra: "await ACTIONS.finish();" });
+  assert.deepEqual(JSON.parse(d.keys["gong-device"]), { id: 5, key: "k2" });
+  // Sitzung abgelaufen: das Widget meldet sich mit dem Geräteschlüssel neu an
+  valid = false;
+  d.clock.now = "2026-12-17T11:05";
+  await d.run({ widget: "small" });
+  assert.equal(JSON.parse(d.files["docs/gong-settings.json"]).blocked, false);
+  assert.ok(valid);
+  // Schlüssel ungültig: einmal versuchen, dann sperren, nie mit leerem Passwort anmelden
+  valid = false; key = "anders";
+  d.clock.now = "2026-12-17T12:05";
+  for (let i = 0; i < 3; i++) await d.run({ widget: "small" });
+  assert.equal(JSON.parse(d.files["docs/gong-settings.json"]).blocked, true);
+  assert.equal(sm.log.filter(x => x.path === "login").length, 0);
+  sso = null;
+  assert.match((await go()).error, /bietet diese Anmeldung/);
+  // IServ und eigene Schul-Logins sind noch nicht bestätigt: nur in der Beta, sonst mit Hinweis
+  sso = "iserv";
+  assert.deepEqual(await d.run({ extra: `return await ACTIONS.providers({ school: ${JSON.stringify(SM)} });` }), beta ? { list: [{ web: "oidc", sso: "iserv", name: "IServ" }], beta: false } : { list: [], beta: true });
+  if (!beta) assert.match((await go()).error, /bietet diese Anmeldung/);
+});
+
 test("Schulmanager: Zwei-Faktor fragt einmal nach dem Code und merkt sich das Gerät", async () => {
   let valid = true, known = true;
   const user = { associatedStudent: { id: 1, classId: 5 } };
@@ -672,6 +752,128 @@ test("Mehrere Kinder: falsches Passwort in einem Widget sperrt weitere Versuche 
   assert.equal(JSON.parse(d.files["docs/gong-settings.json"]).school.child, 31);
 });
 
+// Zwei Schulen bei WebUntis, jede mit eigenem Login. Dasselbe Kürzel M steht an beiden, die Personennummer ist absichtlich gleich
+function twoSchools(o = {}) {
+  const log = [], SCHOOLS = { "abc.webuntis.com": ["mama", "eins", "D", "Deutsch"], "xyz.webuntis.com": ["papa", "zwei", "E", "Englisch"] };
+  return Object.assign(r => {
+    const host = r.url.split("/")[2], x = SCHOOLS[host];
+    if (!x) return null;
+    if (r.url.includes("jsonrpc.do")) {
+      const { method, params } = JSON.parse(r.body);
+      if (method !== "authenticate") return { result: [] };
+      log.push([host, params.user, params.password]);
+      return o.deny === host || params.user !== x[0] || params.password !== x[1] ? { error: { code: -8504 } } : { result: { sessionId: host, personId: 7, personType: 5 } };
+    }
+    if (r.url.includes("j_spring")) return { state: "FAIL" };
+    if (!r.url.includes("weekly/data")) return {};
+    if (o.noPlan === host) return {};
+    if (!r.headers.Cookie.includes(host)) throw new Error("fremde Sitzung");
+    const mon = r.url.match(/date=([\d-]+)/)[1].replace(/-/g, ""), p = (date, startTime, endTime, id, is = {}) => ({ date, startTime, endTime, elements: [{ type: 3, id }, { type: 2, id: 3 }], is });
+    return { data: { result: { data: { elements: [{ type: 3, id: 1, name: x[2], longName: x[3] }, { type: 3, id: 2, name: "M", longName: "Mathematik" }, { type: 2, id: 3, name: "Kl" }],
+      elementPeriods: { 7: mon === "20261214" ? [p(20261217, 1100, 1145, 1), p(20261218, 800, 845, 2, o.off === host ? { cancelled: true } : {})] : [] } } } } };
+  }, { log, o });
+}
+const FIRST_LOGIN = `await ACTIONS.login({ school: { server: "abc.webuntis.com", login: "abc", name: "Schule A" }, user: "mama", pass: "eins" }); await ACTIONS.finish();`;
+const addTom = (pass = "zwei") => `await ACTIONS.login({ school: { server: "xyz.webuntis.com", login: "xyz", name: "Schule B" }, user: "papa", pass: "${pass}", account: "neu", name: " Tom ", nick: "Lena" })`;
+const settings = d => JSON.parse(d.files["docs/gong-settings.json"]);
+
+for (const beta of [true, false]) test(`Zwei Schulen, ${beta ? "Beta" : "normal"}: zweites Login, wechseln, Widgets und Siri zeigen das richtige Kind`, async () => {
+  const server = twoSchools(), d = device({ now: THURSDAY, beta, server });
+  const r = await d.run({ extra: `${FIRST_LOGIN} const a = ${addTom()}; const b = await ACTIONS.kid({ id: "erstes" }); const c = await ACTIONS.kid({ id: "konto2" }); return [a, b, c, channel()];` });
+  assert.deepEqual(r[0].kids, [{ id: "erstes", label: "Lena", param: "lena", on: false }, { id: "konto2", label: "Tom", param: "tom", on: true }]);
+  assert.deepEqual(r.slice(0, 3).map(x => [x.school.name, x.user, x.subjects.map(s => s.code).join()]), [["Schule B", "papa", "E,M"], ["Schule A", "mama", "D,M"], ["Schule B", "papa", "E,M"]]);
+  assert.deepEqual(r[1].accounts.map(x => [x.id, x.name, x.school.name, x.user]), [["", "Lena", "Schule A", "mama"], ["konto2", "Tom", "Schule B", "papa"]]);
+  assert.deepEqual(r[2].accounts, r[1].accounts);
+  assert.equal(r[3], "main", "eigene Logins halten niemanden in der Beta");
+  assert.deepEqual([settings(d).school.name, settings(d).accounts[0].school.name, d.keys["gong-user"], d.keys["gong-user-konto2"]], ["Schule A", "Schule B", "mama", "papa"]);
+  // Auch nach der Pause lädt jedes Widget mit dem eigenen Login
+  d.clock.now = "2026-12-17T10:35";
+  const show = async param => (await d.run({ widget: "medium", param })).texts.join(" ");
+  for (const p of ["tag tom", "kind2 tag"]) { const t = await show(p); assert.match(t, /^Tom .*Englisch/, p); assert.ok(!t.includes("Deutsch"), p); }
+  for (const p of ["", "tag lena", "kind1"]) { const t = await show(p); assert.match(t, /Deutsch/, p); assert.ok(!t.includes("Englisch"), p); }
+  assert.match((await d.run({ widget: "small", param: "tom" })).url, /kind=konto2/);
+  for (const [q, want] of [["Was hat Tom heute?", /Englisch/], ["Was hat Lena heute?", /Deutsch/], ["heute", /Deutsch/]]) { await d.run({ shortcut: q, siri: true }); assert.match(d.log.output.at(-1), want, q); }
+  // Nie geht ein Login an die andere Schule
+  assert.ok(server.log.every(([h, u, p]) => h === "abc.webuntis.com" ? u === "mama" && p === "eins" : u === "papa" && p === "zwei"));
+  await d.run({ extra: `await ACTIONS.copy({ text: "woche ozean tom" });` });
+  assert.deepEqual(d.log.copied, ["woche ozean tom"]);
+});
+
+for (const beta of [true, false]) test(`Zwei Schulen, ${beta ? "Beta" : "normal"}: Fächer und Lehrkräfte gelten nur für die eigene Schule`, async () => {
+  const d = device({ now: THURSDAY, beta, server: twoSchools() });
+  const r = await d.run({ extra: `${FIRST_LOGIN} await ACTIONS.saveTeacher({ code: "Kl", name: "Klein" }); ${addTom()};
+    await ACTIONS.saveSubject({ code: "M", name: "Rechnen", short: "R", color: 1, icon: "star.fill" }); await ACTIONS.saveTeacher({ code: "Kl", name: "Klaus" });
+    const both = x => [x.subjects.find(s => s.code === "M").name, x.teachers[0].name]; const b = both(await ACTIONS.kid({ id: "konto2" })), a = both(await ACTIONS.kid({ id: "erstes" })); return [a, b];` });
+  assert.deepEqual(r, [["Mathe", "Klein"], ["Rechnen", "Klaus"]]);
+  // Nach einem Neustart steht alles noch genauso da
+  assert.deepEqual(await d.run({ extra: `return [S.teachers.Kl, (useKid("konto2"), S.teachers.Kl), S.subjects.M.name];` }), ["Klein", "Klaus", "Rechnen"]);
+});
+
+for (const beta of [true, false]) test(`Zwei Schulen, ${beta ? "Beta" : "normal"}: ein falsches Passwort sperrt nur das eine Kind`, async () => {
+  const server = twoSchools(), d = device({ now: THURSDAY, beta, server });
+  await d.run({ extra: `${FIRST_LOGIN} ${addTom()};` });
+  server.o.deny = "xyz.webuntis.com";
+  d.clock.now = "2026-12-17T12:05";
+  server.log.length = 0;
+  for (const param of ["tom", "tom", "lena"]) await d.run({ widget: "small", param });
+  assert.deepEqual(server.log.map(x => x[0]), ["xyz.webuntis.com", "abc.webuntis.com"]);
+  assert.deepEqual([settings(d).blocked, settings(d).accounts[0].blocked], [false, true]);
+  // Neu anmelden hebt die Sperre auf und legt kein drittes Kind an
+  server.o.deny = null;
+  await d.run({ extra: `await ACTIONS.login({ school: S.accounts[0].school, user: "papa", pass: "zwei", account: "konto2" });` });
+  assert.deepEqual(settings(d).accounts.map(a => [a.id, a.name, a.blocked]), [["konto2", "Tom", false]]);
+  assert.equal(settings(d).school.name, "Schule A");
+});
+
+for (const beta of [true, false]) test(`Zwei Schulen, ${beta ? "Beta" : "normal"}: misslungenes Hinzufügen, Entfernen und Abmelden lassen nichts zurück`, async () => {
+  const server = twoSchools(), d = device({ now: THURSDAY, beta, server });
+  await d.run({ extra: FIRST_LOGIN });
+  const before = [settings(d), { ...d.keys }, Object.keys(d.files).sort()];
+  const same = () => assert.deepEqual([settings(d), { ...d.keys }, Object.keys(d.files).sort()], before);
+  assert.ok((await d.run({ extra: `return ${addTom("falsch")};` })).wrong);
+  same();
+  // Angemeldet, aber kein Plan: auch das zählt nicht als neues Kind
+  server.o.noPlan = "xyz.webuntis.com";
+  assert.ok((await d.run({ extra: `return ${addTom()};` })).error);
+  same();
+  server.o.noPlan = null;
+  await d.run({ extra: `${addTom()}; await ACTIONS.removeAccount({ id: "konto2" });` });
+  assert.deepEqual(settings(d).accounts, []);
+  assert.deepEqual([{ ...d.keys }, Object.keys(d.files).sort()], before.slice(1));
+  await d.run({ extra: `${addTom()}; await ACTIONS.logout();` });
+  assert.deepEqual(Object.keys(d.keys), []);
+  assert.deepEqual(Object.keys(d.files).filter(f => /cache|extra/.test(f)), []);
+});
+
+for (const beta of [true, false]) test(`Zwei Schulen, ${beta ? "Beta" : "normal"}: „check“ meldet Änderungen mit dem Namen des Kindes`, async () => {
+  const server = twoSchools(), d = device({ now: THURSDAY, beta, server });
+  await d.run({ extra: `${FIRST_LOGIN} ${addTom()};` });
+  server.o.off = "xyz.webuntis.com";
+  d.clock.now = "2026-12-17T15:05";
+  d.log.notes.length = 0;
+  await d.run({ shortcut: "check" });
+  const now = d.log.notes.filter(n => !n.at);
+  assert.equal(now.length, 1);
+  assert.match(now[0].title, /^Tom: .*1 Änderung/);
+  assert.match(now[0].url, /kind=konto2/);
+});
+
+test("Zwei Schulen: Eltern-Login mit mehreren Kindern an der ersten oder zweiten Schule", async () => {
+  const both = parentServer(), other = twoSchools(), server = r => (r.url.includes("//abc.") ? both : other)(r);
+  const d = device({ now: THURSDAY, beta: true, server });
+  await d.run({ extra: parentLogin({ child: 31 }) });
+  const r = await d.run({ extra: `const a = await ACTIONS.login({ school: { server: "xyz.webuntis.com", login: "xyz", name: "B" }, user: "papa", pass: "zwei", account: "neu", name: "Max" }); return [a.kids.map(k => [k.id, k.param]), a.accounts.map(x => x.name)];` });
+  assert.deepEqual(r, [[[31, "lena"], [32, "tom"], ["konto2", "max"]], ["Lena, Tom", "Max"]]);
+  assert.match((await d.run({ widget: "medium", param: "tag tom" })).texts.join(" "), /^Tom .*Mathe/);
+  // Umgekehrt: Gehören zum zweiten Login mehrere Kinder, fragt Gong und behält nur das gewählte
+  const e = device({ now: THURSDAY, beta: true, server: r => (r.url.includes("//abc.") ? other : both)(r) });
+  const add = child => `await ACTIONS.login({ school: { server: "xyz.webuntis.com", login: "xyz", name: "B"${child ? `, child: ${child}` : ""} }, user: "eltern", pass: "geheim", account: "neu", name: "Tom", nick: "Mia" })`;
+  const [ask, done] = await e.run({ extra: `${FIRST_LOGIN} return [${add()}, ${add(32)}];` });
+  assert.equal(ask.choose, "child");
+  assert.deepEqual(done.kids.map(k => k.label), ["Mia", "Tom"]);
+  assert.deepEqual([done.subjects.map(s => s.code).join(), done.info.homework.map(h => h.text).join()], ["M", "Toms Aufgabe"]);
+});
+
 test("Mehrere Kinder: Die normale Version zeigt nur das gewählte Kind und nie still den falschen Plan", async () => {
   const server = parentServer(), d = device({ now: THURSDAY, server, beta: true });
   // Stand aus 1.12.0: zwei Kinder, Tom hat schon einen eigenen Plan und geplante Mitteilungen
@@ -699,6 +901,36 @@ test("Mehrere Kinder: neue Anmeldung in der normalen Version nimmt bei WebUntis 
   // In der Beta kann man danach sofort wechseln, ohne neue Anmeldung
   const b = device({ now: THURSDAY, server: parentServer(), beta: true, files: d.files, keys: d.keys });
   assert.deepEqual(await b.run({ extra: `return appState().kids.map(k => [k.label, k.on]);` }), [["Lena", true], ["Tom", false]]);
+});
+
+test("Mehrere Kinder: eigenes Login geht in der normalen Version auch neben einem Elternkonto mit mehreren Kindern", async () => {
+  const both = parentServer(), other = twoSchools();
+  const d = device({ now: THURSDAY, beta: false, server: r => (r.url.includes("//abc.") ? both : other)(r) });
+  await d.run({ extra: parentLogin() });
+  const add = (name, nick) => `await ACTIONS.login({ school: { server: "xyz.webuntis.com", login: "xyz", name: "B" }, user: "papa", pass: "zwei", account: "neu", name: "${name}", nick: "${nick}" })`;
+  const [one, r] = await d.run({ extra: `return [appState().oneKid, ${add("Max", "Lena")}];` });
+  assert.equal(one, true, "Gong fragt nach dem Vornamen vom ersten Kind");
+  assert.deepEqual(r.kids.map(k => [k.id, k.param]), [["erstes", "lena"], ["konto2", "max"]]);
+  assert.deepEqual(r.accounts.map(x => x.name), ["Lena", "Max"]);
+  const show = async param => (await d.run({ widget: "medium", param })).texts.join(" ");
+  assert.match(await show("tag max"), /^Max .*Englisch/);
+  assert.match(await show("tag lena"), /Deutsch/);
+  // Tom hängt nur am Elternkonto: Hinweis statt falscher Plan
+  const tom = await show("tag tom");
+  assert.match(tom, /nur in der Beta/);
+  assert.ok(!/Deutsch|Englisch/.test(tom));
+  for (const [q, want] of [["Was hat Tom heute?", /nur in der Beta/], ["Was hat Max heute?", /Englisch/], ["Was hat Lena heute?", /Deutsch/]]) { await d.run({ shortcut: q }); assert.match(d.log.output.at(-1), want, q); }
+});
+
+test("Mehrere Kinder: gehören zum weiteren Login mehrere, fragt auch die normale Version, welches gemeint ist", async () => {
+  const both = parentServer(), other = twoSchools();
+  const d = device({ now: THURSDAY, beta: false, server: r => (r.url.includes("//abc.") ? other : both)(r) });
+  const add = child => `await ACTIONS.login({ school: { server: "xyz.webuntis.com", login: "xyz", name: "B"${child ? `, child: ${child}` : ""} }, user: "eltern", pass: "geheim", account: "neu", name: "Tom", nick: "Mia" })`;
+  const [ask, done] = await d.run({ extra: `${FIRST_LOGIN} return [${add()}, ${add(32)}];` });
+  assert.equal(ask.choose, "child");
+  assert.deepEqual([done.subjects.map(s => s.code).join(), done.info.homework.map(h => h.text).join()], ["M", "Toms Aufgabe"]);
+  d.clock.now = "2026-12-17T10:35";
+  assert.match((await d.run({ widget: "medium", param: "tag tom" })).texts.join(" "), /^Tom .*Mathe/);
 });
 
 test("Hausaufgaben abhaken kommt über die echte Brücke der Seite an", async () => {
@@ -1292,6 +1524,8 @@ function iservServer(o = {}) {
     if (path === "/iserv/auth/auth") return '<meta http-equiv="refresh" content="0;url=/iserv/app/authentication/redirect?code=k&amp;x=1">';
     if (path === "/iserv/app/authentication/redirect") return q.x === "1" ? jump(r, "/iserv/", "IServSession", (o.dead = false, "s" + ++sid)) : fail(r, 400);
     const open = sid && cookie.includes("IServSession=s" + sid) && !o.dead && !(o.expire && o.expire());
+    if (path === "/iserv/app/logout") { r.response = { cookies: [{ name: "IServSession", value: "" }] }; return ""; }
+    if (path === "/iserv/auth/logout" && q.finished === "1") return jump(r, "/iserv/auth/login", "IServSAT", "deleted");
     if (path === "/iserv/") return open ? "<h1>Start</h1>" : jump(r, "/iserv/auth/login");
     if (!open) return path.includes("/api/") ? fail(r, 401) : jump(r, "/iserv/auth/login");
     if (path.startsWith("/iserv/dieschulapp/")) {
@@ -1409,12 +1643,83 @@ test("IServ: Sitzung erneuern, falsches Passwort, Zwei-Faktor und fremde Server"
   assert.ok(!JSON.stringify(other.log).includes("anderesportal"));
 });
 
-test("IServ: Adresse finden, nur in der Beta angeboten", async () => {
+// Ein iPhone, das sich Cookies selbst merkt und sie statt der eigenen mitschickt
+function cookiePhone(server) {
+  const kept = {};
+  return r => {
+    if (Object.keys(kept).length) r.headers = { ...r.headers, Cookie: Object.entries(kept).map(([k, v]) => `${k}=${v}`).join("; ") };
+    const out = server(r);
+    for (const c of (r.response && r.response.cookies) || []) if (c.value && c.value !== "deleted") kept[c.name] = c.value; else delete kept[c.name];
+    return out;
+  };
+}
+test("IServ: Schule und Anmeldung gehen auch, wenn das iPhone die alte Sitzung noch kennt", async () => {
+  const o = { app: { plan: [[3, 1, "D", "Neu", "R1", 1]] }, remember: true }, server = iservServer(o), d = device({ now: THURSDAY, beta: true, server: cookiePhone(server) }), logins = () => server.log.filter(x => x.body._password).length;
+  assert.equal((await d.run({ extra: iservGoCode() })).error, undefined);
+  assert.equal((await d.run({ extra: `return await ACTIONS.url({ q: "schule.example" });` })).server, "schule.example");
+  assert.equal((await d.run({ extra: iservGoCode() })).error, undefined);
+  // Ohne den Umweg über die Suche, und nie mit der Sitzung vom Konto davor
+  assert.match((await d.run({ extra: iservGoCode({}, "falsch") })).error, /Benutzername oder Passwort/);
+  assert.equal((await d.run({ extra: iservGoCode() })).error, undefined);
+  assert.match((await d.run({ extra: iservGoCode({}, "falsch") })).error, /Benutzername oder Passwort/);
+  assert.equal(logins(), 5);
+});
+
+test("IServ: zwei Fächer im wöchentlichen Wechsel", async () => {
+  // THURSDAY ist der 17.12.2026, die Montage danach sind der 21. und 28.
+  const days = [20261214, 20261221, 20261228, 20270104], show = `return ${JSON.stringify(days)}.map(d => { planCache = {}; return planDay(d).map(p => [p.subj, p.kind, p.teacher].join("|")).join(); });`;
+  const setup = async (plan, more = {}) => { const d = device({ now: THURSDAY, beta: true, server: iservServer({ slots: true, alt: { plan, ...more } }) }); assert.equal((await d.run({ extra: iservGoCode({ weg: more.weg || [], wechsel: [] }) })).error, undefined); return d; };
+  const both = [[0, 1, "ITG", "Neu", "R1"], [0, 1, "WAT", "Ri", "R2"], [3, 1, "D", "Smi", "R1"]], swap = `await ACTIONS.swap({ d: 20261214, s: 800, e: 845, subj: "ITG", other: "WAT" });`, right = ["ITG|std|Neu", "WAT|std|Ri", "ITG|std|Neu", "WAT|std|Ri"];
+  // IServ schickt jede Woche beide
+  const d = await setup(both);
+  assert.equal((await d.run({ extra: show }))[0], "ITG|std|Neu,WAT|std|Ri");
+  await d.run({ extra: swap });
+  assert.deepEqual(await d.run({ extra: show }), right);
+  // Tauschen und wieder entfernen
+  await d.run({ extra: `await ACTIONS.swap({ d: 20261214, s: 800, e: 845, subj: "WAT", other: "ITG" });` });
+  assert.deepEqual(await d.run({ extra: show }), [right[1], right[0], right[1], right[0]]);
+  await d.run({ extra: `await ACTIONS.swap({ d: 20261214, s: 800, e: 845, subj: "WAT", other: "" });` });
+  assert.equal((await d.run({ extra: show }))[1], "ITG|std|Neu,WAT|std|Ri");
+  // Beim Einrichten wurde WAT abgewählt
+  const x = await setup(both, { weg: ["WAT|Ri"] });
+  assert.equal((await x.run({ extra: show }))[1], "ITG|std|Neu");
+  await x.run({ extra: swap });
+  assert.deepEqual(await x.run({ extra: show }), right);
+  // IServ kennt nur ITG
+  const only = await setup([both[0], both[2]]);
+  await only.run({ extra: swap });
+  assert.deepEqual(await only.run({ extra: show }), ["ITG|std|Neu", "WAT|std|", "ITG|std|Neu", "WAT|std|"]);
+  // Der reguläre Plan nennt immer ITG, der aktuelle abwechselnd: Das ist keine Vertretung
+  const odd = mon => (new Date(mon + "T12:00Z") - new Date("2026-12-14T12:00Z")) / 6048e5 % 2;
+  const y = await setup([both[0], both[2]], { current: (mon, l) => odd(mon) ? [{ ...l[0], subject: "WAT", teacher: "Ri" }, l[1]] : l });
+  assert.equal((await y.run({ extra: show }))[1], "WAT|subst|Ri");
+  await y.run({ extra: swap });
+  assert.deepEqual(await y.run({ extra: show }), right);
+  // Das andere Kind im selben Konto und andere Portale betrifft das nicht
+  assert.deepEqual(await y.run({ extra: `S.school.type = "sm"; return swapsAt(20261214, 800, 845);` }), []);
+});
+
+test("IServ: beim Einrichten nach dem Wechsel fragen, zwei Lehrkräfte zusammen sind eine Stunde", async () => {
+  // Wie in echt: beide Fächer als Doppelstunde jede Woche im Plan, danach ein Fach mit zwei Lehrkräften im selben Raum
+  const plan = [[0, 1, "XA", "Aa", "R1", 1], [0, 1, "XB", "Bb", "R2", 2], [0, 2, "XA", "Aa", "R1", 1], [0, 2, "XB", "Bb", "R2", 2], [0, 3, "XC", "Cc", "R3", 3], [0, 3, "XC", "Dd", "R3", 4]];
+  const d = device({ now: "2026-12-25T12:30", beta: true, server: iservServer({ app: { plan } }) });
+  const one = await d.run({ extra: iservGoCode() });
+  assert.deepEqual([one.choose, one.list.map(x => x.name)], ["weg", ["XA", "XB"]]);
+  assert.equal((await d.run({ extra: iservGoCode({ weg: ["XB|Bb"] }) })).error, undefined, "nur ein Kurs: keine weitere Frage");
+  const two = await d.run({ extra: iservGoCode({ weg: [] }) });
+  // Der 28.12. und 4.1. liegen in den Ferien
+  assert.deepEqual([two.choose, two.list], ["wechsel", [{ wd: 1, s: 800, e: 930, d: 20270111, when: "Mo, 11. Jan", subs: ["XA", "XB"] }]]);
+  const done = await d.run({ extra: iservGoCode({ weg: [], wechsel: [{ wd: 1, s: 800, e: 930, a: 20270111, subs: ["XB", "XA"] }] }) });
+  assert.equal(done.error, undefined);
+  const show = "return [20270111, 20270118].map(d => planDay(d).map(p => [p.s, p.e, p.subj, p.kind, p.teacher].join('|')));";
+  assert.deepEqual(await d.run({ extra: show }), [["800|930|XB|std|Bb", "950|1035|XC|std|Cc, Dd"], ["800|930|XA|std|Aa", "950|1035|XC|std|Cc, Dd"]]);
+});
+
+test("IServ: Adresse finden, für alle angeboten", async () => {
   const d = device({ now: THURSDAY, server: iservServer() });
-  const [beta, ...r] = await d.run({ extra: `return [BETA, ...await Promise.all(["https://schule.example/iserv/mail?x=1", "vor.nach@Schule.example", "www.schule.example", "andere.example", "abc.webuntis.com", "nur text"].map(iservFromURL)), await ACTIONS.url({ q: "schule.example" })];` });
+  const r = await d.run({ extra: `return [...await Promise.all(["https://schule.example/iserv/mail?x=1", "vor.nach@Schule.example", "www.schule.example", "andere.example", "abc.webuntis.com", "nur text"].map(iservFromURL)), await ACTIONS.url({ q: "schule.example" })];` });
   assert.deepEqual(r.slice(0, 6).map(x => x && x.server), ["schule.example", "schule.example", "schule.example", null, null, null]);
-  assert.equal(r[6].type, beta ? "iserv" : undefined);
-  assert.equal(!!r[6].error, !beta);
+  assert.equal(r[6].type, "iserv");
 });
 
 // ---------- EduPage ----------
@@ -1742,7 +2047,131 @@ test("DieSchulApp: Sitzung erneuern, Eltern, Fehler und fremde Server", async ()
   assert.deepEqual(await e.run({ extra: `${dayRows} return show(20261217);` }), ["800|std|L|B|R2|"]);
 });
 
-test("DieSchulApp: über den Namen finden, nur in der Beta", async () => {
-  const [beta, ...r] = await device({ now: THURSDAY, server: () => ({ result: { schools: [] } }) }).run({ extra: `return [BETA, (await ACTIONS.search({ q: "DieSchulApp" })).list.length, ...["die schulapp", "https://www.dieschulapp.de/app/login", "Schulappel", "Schule"].map(x => !!appFromText(x))];` });
-  assert.deepEqual(r, [beta ? 1 : 0, true, true, false, false]);
+test("DieSchulApp: über den Namen finden, für alle", async () => {
+  const r = await device({ now: THURSDAY, server: () => ({ result: { schools: [] } }) }).run({ extra: `return [(await ACTIONS.search({ q: "DieSchulApp" })).list.length, ...["die schulapp", "https://www.dieschulapp.de/app/login", "Schulappel", "Schule"].map(x => !!appFromText(x))];` });
+  assert.deepEqual(r, [1, true, true, false, false]);
+});
+
+// Jedes Portal als erste und als weitere Anmeldung, gemischt mit WebUntis und zweimal dasselbe Portal
+const PORTALS = {
+  WebUntis: () => [{ server: "abc.webuntis.com", login: "abc", name: "Schule A" }, "mama", "eins", twoSchools()],
+  "WebUntis mit Schlüssel": () => [{ server: "key.webuntis.com", login: "key", name: "Schule K", auth: "key" }, "max", "GEZDGNBVGY3TQOJQ", r => {
+    if (r.url.includes("jsonrpc_intern.do")) { r.response = { cookies: [{ name: "JSESSIONID", value: "S1" }] }; return { result: {} }; }
+    if (r.url.endsWith("/api/token/new")) return "T";
+    if (r.url.endsWith("/app/data")) return { user: { person: { id: 9 }, roles: [] } };
+    return r.url.includes("weekly/data") ? { data: { result: { data: { elements: [{ type: 3, id: 1, name: "BIO" }], elementPeriods: { 9: [{ date: 20261217, startTime: 1100, endTime: 1145, elements: [{ type: 3, id: 1 }], is: {} }] } } } } } : {};
+  }],
+  Schulmanager: () => [SM, "a@b.de", "geheim", smServer()],
+  Sdui: () => [SDUI, "anna", "geheim", sduiServer()],
+  "Schulportal Hessen": () => [{ ...LANIS, plan: "all", weg: [] }, "vor.nach", "geheim", lanisServer()],
+  IServ: () => [ISERV, "vor.nach", "geheim", iservServer({ app: { plan: [[3, 1, "D", "Neu", "2.02", 1], [3, 2, "Ma", "Ri", "2.02", 2]] } })],
+  EduPage: () => [EDU, "henri", "geheim", eduServer({ items: eduPlan })],
+  DieSchulApp: () => [APP, "vor.nach", "geheim", appServer({ plan: () => [[3, 1, "BW", "Neu", "R1", 1]].map(appEntry) })],
+};
+for (const [a, b] of Object.keys(PORTALS).flatMap(p => p === "WebUntis" ? [] : [["WebUntis", p], [p, "WebUntis"], [p, p]])) for (const beta of [true, false]) test(`Zwei Anmeldungen, ${beta ? "Beta" : "normal"}: ${a} und ${b}`, async () => {
+  const A = PORTALS[a](), B = a === b ? A : PORTALS[b](), host = x => x[0].server.split(".").slice(-2).join(".");
+  const uses = (x, r) => { const h = new URL(r.url).hostname; return x[0].server.endsWith("webuntis.com") ? h === x[0].server : h.endsWith(host(x)); };
+  const d = device({ now: THURSDAY, beta, server: r => uses(A, r) ? A[3](r) : uses(B, r) ? B[3](r) : null });
+  const enter = (x, more = {}) => `await ACTIONS.login(${JSON.stringify({ school: x[0], user: x[1], pass: x[2], ...more })})`;
+  const [one, two] = await d.run({ extra: `const one = ${enter(A)}; await ACTIONS.finish(); return [one, ${enter(B, { account: "neu", name: "Tom", nick: "Lena" })}];` });
+  assert.deepEqual([one.error, one.choose, two.error, two.choose], [undefined, undefined, undefined, undefined]);
+  assert.deepEqual([one.portal, two.portal], [a, b].map(p => p.replace(" mit Schlüssel", "")));
+  assert.deepEqual(two.accounts.map(x => [x.name, x.school.name, x.user]), [["Lena", A[0].name, A[1]], ["Tom", B[0].name, B[1]]]);
+  // Später laden beide Widgets und die Automation mit dem jeweils eigenen Login neu, ohne Fehler und ohne Sperre
+  const codes = async () => await d.run({ extra: `const c = () => [...new Set(Object.values(store.weeks).flatMap(w => w.p.map(p => p.subj)))].sort().join(); const x = c(); useKid("konto2"); return [x, c()];` }), before = await codes();
+  assert.ok(before.every(Boolean), before.join(" / "));
+  d.clock.now = "2026-12-17T10:35";
+  await d.run({ widget: "medium", param: "tag lena" });
+  assert.match((await d.run({ widget: "medium", param: "tag tom" })).texts.join(" "), /^Tom /);
+  d.clock.now = "2026-12-17T10:55";
+  await d.run({ shortcut: "check" });
+  const s = settings(d), ok = f => JSON.parse(d.files[f]).ok;
+  assert.deepEqual([s.blocked, s.accounts[0].blocked], [false, false]);
+  assert.deepEqual([ok("docs/gong-cache.json"), ok("docs/gong-cache-konto2.json")], Array(2).fill(new Date("2026-12-17T10:55").getTime()));
+  assert.deepEqual(await codes(), before);
+  assert.deepEqual([d.keys["gong-user"], d.keys["gong-pass"], d.keys["gong-user-konto2"], d.keys["gong-pass-konto2"]], [A[1], A[2], B[1], B[2]]);
+});
+
+// ---------- Eigener Plan ----------
+// Donnerstag, 17.12.2026 liegt in KW 51. Mathe doppelt, dann Bio, in der B-Woche stattdessen Sport
+const OWN = (more = {}) => { const day = (...l) => [0, 1, 2, 3].map(i => l[i] || 0), M = ["Mathe", "112"], none = day();
+  return { times: [[800, 845], [845, 930], [945, 1030], [1030, 1115]], ab: true, a: 20261214, free: [], off: [],
+    days: [[day(M), none, none, day(M, M, ["Biologie", ""]), day(0, ["Förder Mathe", ""], 0, ["Kunst", ""]), none], [day(["Sport", "Halle"]), none, none, day(M, M, ["Sport", "Halle"]), none, none]], ...more }; };
+const saveOwn = (plan = OWN(), more = "") => `await ACTIONS.login({ school: { type: "eigen", eigen: ${JSON.stringify(plan)} }, user: "", pass: ""${more} })`;
+const ownDevice = async (plan, now = THURSDAY) => { const d = device({ now }); const state = await d.run({ extra: `await ACTIONS.finish(); return ${saveOwn(plan)};` }); return { d, state }; };
+
+test("Eigener Plan: A- und B-Woche, Widgets und Siri ohne Netz", async () => {
+  const { d, state } = await ownDevice();
+  assert.equal(state.error, undefined);
+  const of = n => state.days.find(x => x.d === n);
+  assert.deepEqual(of(20261217).list.map(p => [p.s, p.e, p.name, p.room]), [["08:00", "09:30", "Mathe", "112"], ["09:45", "10:30", "Biologie", ""]]);
+  assert.deepEqual(of(20261224).list.map(p => p.name), ["Mathe", "Sport"]);
+  assert.match(of(20261217).full, /KW 51, A-Woche$/);
+  assert.match(of(20261224).full, /KW 52, B-Woche$/);
+  // Selbst eingetippte Fächer heißen, wie man sie nennt
+  assert.deepEqual(of(20261218).list.map(p => p.name), ["Förder Mathe", "Kunst"]);
+  // Der Wechsel geht über den Jahreswechsel weiter, obwohl KW 53 und KW 1 beide ungerade sind
+  const weeks = await d.run({ extra: `return [20261221, 20261228, 20270104, 20270111].map(m => (store.weeks[m].p[0] || {}).subj);` });
+  assert.deepEqual(weeks, ["Sport", "Mathe", "Sport", "Mathe"]);
+  d.clock.now = "2027-01-04T07:00";
+  for (const f of ["small", "medium", "large", "accessoryInline", "accessoryCircular", "accessoryRectangular"]) for (const v of ["jetzt", "tag", "woche", "countdown", "ausfall", "klausur"]) {
+    const t = (await d.run({ widget: f, param: v })).texts.join(" ");
+    assert.ok(t && !/undefined|NaN|Alles normal|keine Ausfälle/.test(t), `${f} ${v}: ${t}`);
+  }
+  await d.run({ shortcut: "heute", siri: true });
+  assert.match(d.log.output.at(-1), /08:00 bis 08:45: Sport/);
+  await d.run({ shortcut: "ausfall", siri: true });
+  assert.match(d.log.output.at(-1), /Von selbst erkennt Gong/);
+  assert.equal(d.log.requests.filter(r => !r.url.startsWith("https://raw.githubusercontent.com/")).length, 0);
+  assert.ok(await d.run({ extra: `return !BETA || channel() === "beta";` }));
+});
+
+test("Eigener Plan: Ausfall für einen Tag markieren und zurücknehmen, ohne Mitteilung an sich selbst", async () => {
+  const { d } = await ownDevice();
+  d.log.notes.length = 0;
+  const kinds = s => s.days.find(x => x.d === 20261217).list.map(p => [p.s, p.e, p.kind]);
+  const set = (s, e, off, day = 20261217) => d.run({ extra: `return await ACTIONS.ownDay({ d: ${day}, s: ${s}, e: ${e}, off: ${off} });` });
+  assert.deepEqual(kinds(await set(845, 930, true)), [["08:00", "08:45", "std"], ["08:45", "09:30", "cancel"], ["09:45", "10:30", "std"]]);
+  assert.deepEqual(kinds(await set(800, 930, true)), [["08:00", "09:30", "cancel"], ["09:45", "10:30", "std"]]);
+  const other = (await d.run({ extra: `return appState();` })).days.find(x => x.d === 20261224).list;
+  assert.ok(other.every(p => p.kind === "std"), "die Woche danach bleibt");
+  assert.deepEqual(kinds(await set(800, 930, false)), [["08:00", "09:30", "std"], ["09:45", "10:30", "std"]]);
+  await set(845, 930, true, 20261218);
+  assert.deepEqual(d.log.notes.filter(n => !n.at), []);
+  assert.match(d.log.notes.filter(n => n.id === "gong-abend").at(-1).body, /Förder Mathe entfällt/);
+});
+
+test("Eigener Plan: Ferien und freie Tage", async () => {
+  const { d } = await ownDevice();
+  const s = await d.run({ extra: `return await ACTIONS.ownFree({ free: [{ a: 20261221, b: 20270103, name: "" }, { a: 20261218, b: 20261218, name: "" }, { a: 20270105, b: 20270104 }, { a: "x", b: 1 }] });` });
+  assert.equal(s.school.eigen.free.length, 2);
+  assert.deepEqual(s.days.filter(x => x.d === 20261218).map(x => [x.list.length, x.holiday]), [[0, "Freier Tag"]]);
+  assert.equal(await d.run({ extra: `buildView(new Date()); return nextSchoolDay(20261218);` }), 20270104);
+  // Den Plan bearbeiten lässt sie stehen, weil die Seite den ganzen Plan zurückschickt
+  assert.equal((await d.run({ extra: `return ${saveOwn(s.school.eigen)};` })).school.eigen.free.length, 2);
+});
+
+test("Eigener Plan: Unsinn wird abgelehnt, vorgeschlagene Fächer werden erkannt", async () => {
+  const d = device({ now: THURSDAY });
+  const r = await d.run({ extra: `
+    const bad = [null, {}, { times: [] }, ${JSON.stringify(OWN({ days: [] }))}, ${JSON.stringify(OWN({ times: [[800, 700]] }))}, ${JSON.stringify(OWN({ times: [[800, 845], [830, 900]] }))}];
+    const errors = []; for (const eigen of bad) errors.push(!!(await ACTIONS.login({ school: { type: "eigen", eigen }, user: "", pass: "" })).error);
+    const only = ${JSON.stringify(OWN())}; only.days[0] = []; only.ab = false;
+    return [errors, cleanOwn(only), S.school, OWN_FIRST.filter(n => subject({ subj: n }).name !== n)];` });
+  assert.deepEqual(r, [Array(6).fill(true), null, null, []]);
+});
+
+test("Eigener Plan: als zweites Kind, und beim Wechsel zu einem Portal bleibt er als Entwurf", async () => {
+  const server = twoSchools(), d = device({ now: THURSDAY, server, beta: true });
+  const r = await d.run({ extra: `${FIRST_LOGIN} const a = ${saveOwn(OWN(), `, account: "neu", name: "Tom", nick: "Lena"`)}; await ACTIONS.ownDay({ d: 20261217, s: 800, e: 930, off: true }); return [a, await ACTIONS.kid({ id: "erstes" })];` });
+  assert.deepEqual([r[0].own.on, r[1].own.on, r[1].school.name], [true, false, "Schule A"]);
+  assert.match((await d.run({ widget: "medium", param: "tag tom" })).texts.join(" "), /^Tom .*Mathe/);
+  assert.equal(settings(d).accounts[0].school.eigen.off.length, 2);
+  assert.equal(d.keys["gong-user"], "mama");
+  // Tom bekommt ein Portal, der getippte Plan ist nicht weg
+  await d.run({ extra: `await ACTIONS.login({ school: { server: "xyz.webuntis.com", login: "xyz", name: "Schule B" }, user: "papa", pass: "zwei", account: "konto2" });` });
+  assert.deepEqual([settings(d).accounts[0].school.name, settings(d).draft.acc, settings(d).draft.eigen.times.length], ["Schule B", "konto2", 4]);
+  assert.ok(server.log.every(([, u]) => u !== "-"), "der Platzhalter geht nie an ein Portal");
+  const draft = await d.run({ extra: `await ACTIONS.ownDraft({ acc: "", eigen: ${JSON.stringify(OWN({ days: [] }))} }); return appState().own.draft;` });
+  assert.deepEqual([draft.acc, draft.eigen.days[0].length], ["", 6]);
 });

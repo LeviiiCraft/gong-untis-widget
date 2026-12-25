@@ -1,7 +1,7 @@
 // ---------- DieSchulApp ----------
 // Inoffiziell: Gong fragt dasselbe ab wie die Webseite dieschulapp.de/app. Eine Schule mit type "schulapp" läuft hierüber.
 // Das neue Stundenplan-Modul von IServ ist dieselbe App, deshalb liest iservLessons in 28-iserv.js die Stunden von beiden.
-// Noch mit keinem echten Konto bestätigt, deshalb gibt es DieSchulApp nur in der Beta.
+// Bisher mit einem echten Konto bestätigt, Ausfälle und Vertretungen noch nicht.
 const isApp = () => !!S.school && S.school.type === "schulapp";
 const APP_HOST = "www.dieschulapp.de", APP_API = `https://${APP_HOST}/api/1.0/`;
 const appOdd = (step, status) => new Error(tr("DieSchulApp hat anders geantwortet als erwartet ({w}).", { w: `${step}, ${status}` }));
