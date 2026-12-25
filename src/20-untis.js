@@ -254,14 +254,14 @@ async function update(today, all, ready, quick = null) {
   try { await both(); } catch (e) {
     // Ein eigener Plan, der schon einmal ging, wird nie durch den der Klasse ersetzt. S.person allein beweist das nicht,
     // denn bis 1.4.1 stand es schon vor dem ersten geladenen Plan fest
-    if (!e.noPlan || KID || session.type === 2 || (store.ok && S.person && S.person.type !== 1)) throw e;
+    if (!e.noPlan || (KID && !ACC) || session.type === 2 || (store.ok && S.person && S.person.type !== 1)) throw e;
     const found = await findClass(session.sid, session.user, session.klasse, e);
     if (session.type === 1 && session.id === found.id) throw e;
     Object.assign(session, found);
     await both();
   }
   if (session) S.person = { id: session.id, type: session.type };
-  if (session && KIDS) S.kids = KIDS;
+  if (session && KIDS && !ACC) S.kids = KIDS;
   KIDS = null;
 
   const todo = [];
@@ -318,7 +318,7 @@ const parseAbsences = d => ((d && d.absences) || []).map(a => ({
 async function fetchExtras(session, today, all, only = null) {
   const h = { Cookie: cookie(session.sid) }, now = Date.now();
   const jobs = {
-    homework: async () => { extra.homework = parseHomework((await get(`${base()}/api/homeworks/lessons?startDate=${addDays(today, -7)}&endDate=${addDays(today, 28)}`, h)).data, S.kids.length > 1 ? session.id : 0); },
+    homework: async () => { extra.homework = parseHomework((await get(`${base()}/api/homeworks/lessons?startDate=${addDays(today, -7)}&endDate=${addDays(today, 28)}`, h)).data, (ACC ? S.school.child : S.kids.length > 1) ? session.id : 0); },
     news: async () => { extra.news = parseNews((await get(`${base()}/api/public/news/newsWidgetData?date=${today}`, h)).data); },
     inbox: async () => { extra.inbox = parseInbox(await get(`${base()}/api/rest/view/v1/messages`, { ...h, Authorization: `Bearer ${await bearer(session.sid)}` })); },
     absences: async () => {

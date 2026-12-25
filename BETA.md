@@ -1,6 +1,6 @@
 # Gong-Beta testen
 
-Danke fürs Testen! Neu sind **IServ** als eigenes Portal und die Anmeldung bei **WebUntis** und **Schulmanager** mit Microsoft oder IServ. Das alles ist noch nicht mit echten Konten erprobt, es kann also haken. Alles andere hier gibt es auch im normalen Gong. Du brauchst ein iPhone oder iPad, es dauert etwa fünf Minuten.
+Danke fürs Testen! Neu sind **IServ** als eigenes Portal und die Anmeldung bei **WebUntis** und **Schulmanager** mit Microsoft oder IServ. Außerdem kannst du Kinder an verschiedenen Schulen hinzufügen. Das alles ist noch nicht mit echten Konten erprobt, es kann also haken. Alles andere hier gibt es auch im normalen Gong. Du brauchst ein iPhone oder iPad, es dauert etwa fünf Minuten.
 
 ## Installieren
 
@@ -28,7 +28,7 @@ await ok.present();
 Safari.open("scriptable:///run/Gong");
 ```
 
-Hast du Gong schon, wird es durch die Beta ersetzt. Deine Einstellungen bleiben. Ab Version 1.9.4 bietet dir Gong Updates selbst an: Nutzt du etwas, das es nur in der Beta gibt (DieSchulApp, IServ oder die Anmeldung mit Microsoft, IServ oder Zwei-Faktor), bekommst du die nächste Beta. Sonst bekommst du neue Betas, bis das normale Gong dieselben Neuerungen hat, und kommst dann von selbst dorthin zurück. Unter **Mehr** steht hinter der Version „Beta“, solange du sie hast. Hast du eine ältere Beta, installiere sie einmal mit dem Code oben neu und nicht über das Update in der App.
+Hast du Gong schon, wird es durch die Beta ersetzt. Deine Einstellungen bleiben. Ab Version 1.9.4 bietet dir Gong Updates selbst an: Nutzt du etwas, das es nur in der Beta gibt (DieSchulApp, IServ die Anmeldung mit Microsoft, IServ oder Zwei-Faktor oder mehrere Kinder mit eigenem Login), bekommst du die nächste Beta. Sonst bekommst du neue Betas, bis das normale Gong dieselben Neuerungen hat, und kommst dann von selbst dorthin zurück. Unter **Mehr** steht hinter der Version „Beta“, solange du sie hast. Hast du eine ältere Beta, installiere sie einmal mit dem Code oben neu und nicht über das Update in der App.
 
 Willst du zurück zum normalen Gong, installiere es neu von [gong-widget.github.io](https://gong-widget.github.io). Deine Einstellungen bleiben auch dann.
 
@@ -51,6 +51,10 @@ Willst du zurück zum normalen Gong, installiere es neu von [gong-widget.github.
 **WebUntis ohne Konto:** Such deine Schule, tippe auf **Ohne Konto** und wähl deine Klasse. Das geht nur, wenn deine Schule es freigegeben hat, so wie „Anonym anmelden“ in der Untis-App. Hausaufgaben und Nachrichten gibt es dabei nicht.
 
 **WebUntis mit einem gemeinsamen Login für die ganze Klasse:** Melde dich ganz normal an. Gong zeigt dann den Plan der Klasse, auch mit Kursen, die du nicht hast. Kommt eine Fehlermeldung, schick uns den Text in den Klammern mit.
+
+## Kinder an verschiedenen Schulen
+
+Richte Gong zuerst für ein Kind ein. Tippe dann unter **Mehr** auf **Weiteres Kind hinzufügen**, trag die Vornamen ein, such die andere Schule und melde dich dort an. Das geht auch, wenn beide Kinder an derselben Schule sind, aber jedes ein eigenes Login hat. Oben im Plan wechselst du zwischen den Kindern. Damit ein Widget ein bestimmtes Kind zeigt, schreib den Vornamen ins Feld **Parameter**, zum Beispiel `tag tom`. Den fertigen Text gibt es im Tab **Widgets**. Unter **Mehr** kannst du ein hinzugefügtes Kind auch wieder entfernen.
 
 ## Bitte prüfen
 

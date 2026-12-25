@@ -14,6 +14,7 @@ function iconCSS() {
   return `:root{${out.join(";")}}`;
 }
 
+const loginName = (school, key) => !school ? "" : school.auth === "guest" ? tr("Ohne Konto") : school.type === "sm" && school.web ? tr("Schul-Login") : Keychain.contains(key) ? Keychain.get(key) : "";
 function appState(open = null) {
   const view = buildView(new Date()), { today, t } = view;
   const lesson = (d, p) => {
@@ -35,7 +36,9 @@ function appState(open = null) {
   const facts = store.ok && view.next ? countdownLine(view) : "";
   const names = map => Object.fromEntries(Object.entries(map).map(([k, v]) => [k, Array.isArray(v) ? [tr(v[0]), ...v.slice(1)] : tr(v)]));
   return {
-    version: VERSION, label: VERSION + (BETA ? " Beta" : ""), beta: BETA, ready: S.ready, demo: S.demo, blocked: S.blocked, loggedIn: hasLogin(), school: S.school, portal: portal(), guest: !!S.school && S.school.auth === "guest", user: S.demo ? "Demo" : S.school && S.school.auth === "guest" ? tr("Ohne Konto") : smWebUser() ? tr("Schul-Login") : Keychain.contains(KEY_USER) ? Keychain.get(KEY_USER) : "",
+    version: VERSION, label: VERSION + (BETA ? " Beta" : ""), beta: BETA, ready: S.ready, demo: S.demo, blocked: S.blocked, loggedIn: hasLogin(), school: S.school, portal: portal(), guest: !!S.school && S.school.auth === "guest", user: S.demo ? "Demo" : loginName(S.school, KEY_USER), account: KID && ACC ? KID : "",
+    accounts: S.demo || !S.accounts.length ? [] : family().filter((k, i) => !i || S.accounts.includes(k)).map((k, i) => { const school = i ? k === ACC ? S.school : k.school : ACC ? MAIN.school : S.school; return { id: i ? k.id : "", name: !i && S.kids.length > 1 ? S.kids.map(kidLabel).join(", ") : kidLabel(k), school, guest: !!school && school.auth === "guest", user: loginName(school, i ? accountKeys(k.id).user : MAIN_KEYS.user) }; }),
+    nick: S.nick, oneKid: S.kids.length < 2,
     today, day: view.day || today, facts, stand: store.ok ? stand(view) : "", days, exam: view.exam ? tr("Klausur {n} {w}", { n: subject(view.exam).name, w: inDays(dayDiff(today, view.exam.d)) }) : "",
     subjects: codes.map(code => ({ code, long: store.names[code] || code, own: !!S.subjects[code], ...subject({ subj: code }) })),
     teachers: people.map(code => ({ code, name: S.teachers[code] || "" })), push: S.push, look: S.look,
@@ -45,7 +48,7 @@ function appState(open = null) {
     update: pendingUpdate(), updates: S.updates !== false,
     lang: S.lang || "auto", t: DICT, glass: GLASS_FROM, ios: Device.systemVersion ? Device.systemVersion() : "",
     questions: QUESTIONS.map(([code, q, name]) => ({ code, q: tr(q), name: tr(name), a: siriAnswer(code, view), link: !!shortcutLink(code) })), ask: !!shortcutLink("frag"),
-    info: schoolInfo(today), open, kids: S.demo || S.kids.length < 2 ? [] : S.kids.map(k => ({ id: k.id, label: kidLabel(k), param: kidParam(k), on: k === shownKid() })),
+    info: schoolInfo(today), open, kids: S.demo || family().length < 2 ? [] : family().map(k => ({ id: k.id, label: kidLabel(k), param: kidParam(k), on: k.id === (shownKid() || {}).id })),
   };
 }
 const ACCENTS = ["#FFC93C", "#FF9550", "#FF6A63", "#FF7AB2", "#A77BFF", "#4F86FF", "#22BFA9", "#7CCB4B"];
@@ -67,7 +70,7 @@ function schoolInfo(today) {
 // Fragt höchstens zweimal am Tag bei GitHub, ob es eine neue Version gibt. Installiert wird nur auf Knopfdruck
 // Was es nur in der Beta gibt. Wer davon nichts benutzt, kommt mit dem nächsten Update zurück zur normalen Version.
 // Ist etwas für alle fertig, hier streichen: Dann wechseln auch diese Tester. Die neue Version in main muss höher sein als die Beta
-const BETA_ONLY = [() => isIserv(), () => isApp(), () => smWebUser(), () => S.school.auth === "key"];
+const BETA_ONLY = [() => isIserv(), () => isApp(), () => smWebUser(), () => S.school.auth === "key", () => S.accounts.length > 0];
 const channel = () => BETA && (!S.ready || S.demo || !S.school || BETA_ONLY.some(uses => uses())) ? "beta" : "main";
 const rawURL = (file, branch) => `https://raw.githubusercontent.com/${REPO}/${branch}/${file}`;
 function newer(a, b) {
@@ -139,18 +142,23 @@ const ACTIONS = {
   // Antwortet mit { code } oder { choose, list }, wenn Schulmanager noch einen Code oder eine Auswahl braucht
   // Meldet sich die Schule bei Schulmanager über Microsoft oder IServ an?
   async providers({ school }) { return BETA && school && school.type === "sm" ? { list: await smProviders(school.id).catch(() => []) } : { list: [] }; },
-  async login({ school, user, pass, code }) {
+  // account: "" für die erste Anmeldung, sonst die Nummer einer weiteren oder "neu"
+  async login({ school, user, pass, code, account = "", name = "", nick = "" }) {
     useMain();
+    const adding = account === "neu", acc = adding ? newAccount(String(name).trim().slice(0, 24)) : S.accounts.find(a => a.id === account);
+    if (account && !acc) return { error: tr("Unbekannte Aktion") };
     const link = school.auth === "key" ? keyFromLink(pass) : null;
     if (link) { school = { ...school, server: link.server, login: link.login }; user = link.user; pass = link.key; }
     if (school.type === "sm" ? school.server !== SM_HOST : school.type === "sdui" ? school.server !== SDUI_HOST : school.type === "lanis" ? school.server !== LANIS_HOST || !/^\d+$/.test(school.login) : school.type === "iserv" ? !ISERV_HOST.test(school.server) : school.type === "edupage" ? !EDU_HOST.test(school.server) : school.type === "schulapp" ? school.server !== APP_HOST : !/^[a-z0-9-]+\.webuntis\.com$/i.test(school.server)) return { error: tr("Unbekannter Server.") };
     if (school.web) { user = SM_WEB; pass = ""; }
+    // Eine weitere Anmeldung hat eigene Schlüssel und Dateien. An der ersten ändert sich dabei nichts
+    if (acc) useAccount(acc);
     const old = { school: S.school, person: S.person, demo: S.demo, kids: S.kids }, before = S.school;
     const other = !before || !!school.web || ["server", "login", "id", "userId", "child", "klasse"].some(k => (before[k] || "") !== (school[k] || "")) || ["plan", "zeiten", "weg"].some(k => JSON.stringify(before[k] || "") !== JSON.stringify(school[k] || "")) || (Keychain.contains(KEY_USER) && Keychain.get(KEY_USER) !== user);
     let saved = false;
     S.school = school;
     S.demo = false;
-    S.kids = [];
+    if (!acc) S.kids = [];
     KIDS = null;
     // Beim Anmelden neu herausfinden, wessen Plan das Konto sehen darf. Das kann sich geändert haben
     S.person = school.klasse ? { id: school.klasse, type: 1 } : null;
@@ -160,10 +168,11 @@ const ACTIONS = {
       Keychain.set(KEY_USER, user);
       Keychain.set(KEY_PASS, pass);
       saved = true;
-      await forgetKids(old.kids);
+      if (!acc) await forgetKids(old.kids);
       S.blocked = false;
       if (other || old.demo) { store = emptyCache(); extra = emptyExtra(); }
       await update(toInt(new Date()), true, session);
+      if (adding) { S.accounts.push(acc); if (nick) S.nick = String(nick).trim().slice(0, 24); }
       await notify(buildView(new Date()));
     } catch (e) {
       const error = e.message === "WAHL" ? { choose: e.what, list: e.list } : (e.classes || []).length && !school.klasse ? { choose: "klasse", list: e.classes } : e.message === "CODE" && !code ? { code: true } : { error: explain(e), code: e.message === "CODE", wrong: e.message === "LOGIN" };
@@ -172,6 +181,8 @@ const ACTIONS = {
         : tr("Deine Schule bietet auch die Anmeldung mit {n} an. Die geht bisher nur in der Beta: gong-widget.github.io/beta", { n: sso }));
       // Nicht angemeldet: alte Schule behalten, damit ihr Login nie an ein anderes Portal geht
       if (!saved) Object.assign(S, old);
+      // Eine neue Anmeldung zählt erst, wenn ihr Plan da ist
+      if (adding && !S.accounts.includes(acc)) { useMain(); await forgetKids([acc]); }
       return error;
     } finally { saveSettings(); saveCache(); }
     return appState();
@@ -198,13 +209,19 @@ const ACTIONS = {
     const error = Date.now() - store.ok > FRESH ? await refresh(false) : "";
     return { ...appState(), error: error ? explain(error) : "" };
   },
+  async removeAccount({ id }) {
+    useMain();
+    const acc = S.accounts.find(a => a.id === id);
+    if (acc) { await forgetKids([acc]); S.accounts = S.accounts.filter(a => a !== acc); saveSettings(); }
+    return appState();
+  },
   async gallery({ family, theme, dark }) {
     const view = buildView(new Date());
     return Object.keys(VIEWS).map(v => ({ view: v, ...previewHTML(view, family, { view: v, theme }, dark) }));
   },
   // Nur Parameter aus Ansicht und Design, die Seite kann nichts anderes in die Zwischenablage legen
   async copy({ text }) {
-    const kid = S.kids.length > 1 && S.kids.find(k => String(text).endsWith(" " + kidParam(k)));
+    const kid = family().length > 1 && family().find(k => String(text).endsWith(" " + kidParam(k)));
     const [v, th, more] = String(text || "").slice(0, kid ? -kidParam(kid).length - 1 : undefined).split(" ");
     if (VIEWS[v] && (!th || THEMES[th]) && !more) Pasteboard.copyString(text);
     return {};
@@ -271,7 +288,7 @@ const ACTIONS = {
   async finish() { S.ready = true; saveSettings(); return appState(); },
   async logout() {
     useMain();
-    await forgetKids(S.kids);
+    await forgetKids([...S.kids, ...S.accounts]);
     for (const k of [KEY_USER, KEY_PASS, KEY_TOKEN, KEY_DEVICE]) if (Keychain.contains(k)) Keychain.remove(k);
     for (const f of Object.values(FILES)) if (fm.fileExists(f)) fm.remove(f);
     await unplan(["gong-abend", "gong-morgen", ...(store.planned || [])]);
@@ -319,7 +336,7 @@ async function runApp(query = {}) {
     for (;;) {
       const raw = await Promise.race([done, waiting]);
       if (raw === closed) return;
-      const { id, t, ...data } = JSON.parse(raw);
+      const { id, t, data = {} } = JSON.parse(raw);
       await steady;
       if (t === "touched") {
         if (!S.start || !S.start.ok) { S.start = { ok: true, tries: 0 }; saveSettings(); }

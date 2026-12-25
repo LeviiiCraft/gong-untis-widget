@@ -98,10 +98,10 @@ nav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-b
 @media(prefers-reduced-transparency:reduce){.glass,.sheet{background:var(--card);backdrop-filter:none;-webkit-backdrop-filter:none}}
 </style></head><body><div id="app"></div>
 <script>
-// Brücke zum Script: call() schickt eine Aktion, die Antwort kommt über Gong.reply
+// Brücke zum Script: call() schickt eine Aktion. data bleibt getrennt, denn viele Aktionen haben selbst eine id. Die Antwort kommt über Gong.reply
 const queue=[],pending={};let waiter=null,ids=0;
 window.Gong={next(cb){queue.length?cb(queue.shift()):waiter=cb},reply(id,data){const f=pending[id];delete pending[id];f&&f(data)}};
-const call=(t,data={})=>new Promise(r=>{const id=++ids;pending[id]=r;const m=JSON.stringify({...data,id,t});if(waiter){const w=waiter;waiter=null;w(m)}else queue.push(m)});
+const call=(t,data={})=>new Promise(r=>{const id=++ids;pending[id]=r;const m=JSON.stringify({id,t,data});if(waiter){const w=waiter;waiter=null;w(m)}else queue.push(m)});
 
 const $=(s,e=document)=>e.querySelector(s),$$=(s,e=document)=>[...e.querySelectorAll(s)],app=$("#app");
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
@@ -133,7 +133,9 @@ function twins(s,list){
 const STEPS=["school","login","subjects","push","siri","widget","done"];
 const bar=()=>`<div class="steps"><button id="back" aria-label="${t("Zurück")}">${ico("chevron.left")}</button>${STEPS.map(s=>`<span class="${STEPS.indexOf(s)<=STEPS.indexOf(step)?"on":""}"></span>`).join("")}</div>`;
 function go(s){step=s;paint();({welcome,school,login,subjects:wizSubjects,push:wizPush,siri:wizSiri,widget:wizWidget,done})[s]();const m=$("main");if(m)m.scrollTop=0}
-function wizard(body,foot,back){app.className="";app.innerHTML=bar()+`<main class="in">${body}</main><div class="foot">${foot}</div>`;on("#back",()=>go(back))}
+function wizard(body,foot,back){app.className="";app.innerHTML=bar()+`<main class="in">${body}</main><div class="foot">${foot}</div>`;on("#back",()=>back==="welcome"&&pick.acc?cancelAccount():go(back))}
+// Eine weitere Anmeldung abbrechen: zurück zum Plan, den Gong vorher gezeigt hat
+async function cancelAccount(){pick.acc="";A=await call("state");tab="more";home()}
 
 function welcome(){
   const c=A.palette,order=[5,6,2,0,4,0,9,5,3,6,2,4,8,10,1,6,3,0,5,12,1,7,4,2,9];
@@ -147,7 +149,7 @@ function welcome(){
 function loading(text,sub=""){app.className="";app.innerHTML=`<div class="load"><div class="logo ringing">${ico("bell.fill")}</div><h1 style="font-size:26px">${text}</h1><p>${sub}</p></div>`}
 
 function school(){
-  wizard(`<h1>${t("Auf welche Schule gehst du?")}</h1><p>${t("Such nach Name oder Ort.")}</p>
+  wizard(`<h1>${pick.acc==="neu"?t("Auf welche Schule geht {n}?",{n:esc(pick.name)}):t("Auf welche Schule gehst du?")}</h1><p>${t("Such nach Name oder Ort.")}</p>
   <label class="field">${ico("magnifyingglass")}<input id="q" type="search" placeholder="${t("z. B. Goethe-Gymnasium")}" autocomplete="off" autocorrect="off" aria-label="${t("Schule suchen")}"></label>
   <div id="res" class="list" aria-live="polite"></div><button class="cta ghost" id="url" style="margin-top:8px">${ico("link")} ${A.beta?t("IServ, EduPage oder Adresse eingeben"):t("EduPage oder Adresse eingeben")}</button>`,"","welcome");
   $(".foot").remove();
@@ -192,15 +194,15 @@ function login(error,wrong){
 }
 async function signIn(user,pass,code=""){
   loading(t("Hole deinen Stundenplan"),t("Das dauert beim ersten Mal ein paar Sekunden."));
-  const r=await call("login",{school:pick.school,user,pass,code});
+  const r=await call("login",{school:pick.school,user,pass,code,account:pick.acc||"",name:pick.name,nick:pick.nick});
   if(r.choose)return chooseAccount(r,x=>{pick.school={...pick.school,[r.choose]:x};signIn(user,pass,code)});
   if(r.code)return askCode(r.error,c=>signIn(user,pass,c));
   if(r.error){delete pick.school.klasse;return login(r.error,r.wrong)}
-  A=r;if(A.ready){home();toast(t("Angemeldet"))}else go("subjects");
+  A=r;if(pick.acc==="neu"){tab="plan";day=0;pick.kid=null}pick.acc="";if(A.ready){home();toast(t("Angemeldet"))}else go("subjects");
 }
 function chooseAccount(r,next){
   if(r.choose==="zeiten")return askTimes(r.list,next);if(r.choose==="weg")return askCourses(r.list,next);
-  wizard(`<h1>${r.choose==="child"?t("Wessen Stundenplan?"):r.choose==="klasse"?t("Welche Klasse?"):r.choose==="plan"?t("Welcher Plan?"):t("Welche Schule?")}</h1><p>${r.choose==="plan"?t("Stimmt dein persönlicher Plan nicht ganz, nimm den der Klasse. Danach wählst du deine Kurse."):r.choose==="child"?r.list.some(x=>x.id==="selbst")?pick.school.type==="sm"?t("Dein Konto gehört zu einer Lehrkraft und zu mindestens einem Kind. Du kannst später im Plan wechseln."):t("Sdui nennt zu deinem Konto mehrere Personen. Bist du selbst Schülerin oder Schüler, nimm deinen eigenen Plan."):t("Zu deinem Konto gehören mehrere Kinder. Nimm erst mal eins, zwischen den anderen wechselst du später im Plan."):r.choose==="klasse"?pick.school.auth==="guest"?t("Gong zeigt den Plan der ganzen Klasse, auch mit Kursen, die du nicht hast."):t("Dein Konto hat keinen eigenen Stundenplan. Gong zeigt dann den Plan deiner Klasse."):t("Mit dieser E-Mail gibt es mehrere Konten.")}</p><div class="list" style="margin-top:16px">${r.list.map((x,i)=>`<button class="item tap" data-i="${i}"><span class="tile" style="${grad(...A.palette[6])}">${ico(r.choose==="child"?"person.crop.circle.fill":"building.2.fill")}</span><span class="grow b">${esc(x.name)}</span>${ico("chevron.right")}</button>`).join("")}</div>`,"","login");
+  wizard(`<h1>${r.choose==="child"?t("Wessen Stundenplan?"):r.choose==="klasse"?t("Welche Klasse?"):r.choose==="plan"?t("Welcher Plan?"):t("Welche Schule?")}</h1><p>${r.choose==="plan"?t("Stimmt dein persönlicher Plan nicht ganz, nimm den der Klasse. Danach wählst du deine Kurse."):r.choose==="child"?pick.acc?t("Zu diesem Login gehören mehrere Kinder. Wähl {n} aus.",{n:esc(pick.name)}):r.list.some(x=>x.id==="selbst")?pick.school.type==="sm"?t("Dein Konto gehört zu einer Lehrkraft und zu mindestens einem Kind. Du kannst später im Plan wechseln."):t("Sdui nennt zu deinem Konto mehrere Personen. Bist du selbst Schülerin oder Schüler, nimm deinen eigenen Plan."):t("Zu deinem Konto gehören mehrere Kinder. Nimm erst mal eins, zwischen den anderen wechselst du später im Plan."):r.choose==="klasse"?pick.school.auth==="guest"?t("Gong zeigt den Plan der ganzen Klasse, auch mit Kursen, die du nicht hast."):t("Dein Konto hat keinen eigenen Stundenplan. Gong zeigt dann den Plan deiner Klasse."):t("Mit dieser E-Mail gibt es mehrere Konten.")}</p><div class="list" style="margin-top:16px">${r.list.map((x,i)=>`<button class="item tap" data-i="${i}"><span class="tile" style="${grad(...A.palette[6])}">${ico(r.choose==="child"?"person.crop.circle.fill":"building.2.fill")}</span><span class="grow b">${esc(x.name)}</span>${ico("chevron.right")}</button>`).join("")}</div>`,"","login");
   $(".foot").remove();on("[data-i]",e=>next(r.list[e.dataset.i].id));
 }
 // Das Schulportal nennt keine Uhrzeiten. Ändert man eine, rücken die Stunden danach mit
@@ -389,6 +391,7 @@ function plan(){
   ${A.kids.length?`<div class="seg" style="overflow-x:auto" role="group" aria-label="${t("Kind")}">${A.kids.map((k,i)=>`<button data-kid="${i}" aria-pressed="${k.on}">${esc(k.label)}</button>`).join("")}</div>`:""}
   <div class="days">${A.days.map((x,i)=>`<button class="day tap ${kindOf(x)} ${i&&x.label===A.days[0].label?"gap":""}" data-d="${x.d}" aria-pressed="${x.d===d.d}" aria-label="${esc(x.full)}"><small>${esc(x.label)}</small><strong>${x.n}</strong></button>`).join("")}</div>
   ${A.update?`<button class="ban new tap" id="upd">${ico("sparkles")}<span class="grow">${t("Gong {v} ist da",{v:upVer(A.update)})}</span><span class="b" style="text-decoration:underline">${t("Ansehen")}</span></button>`:""}
+  ${A.blocked&&A.account?`<div class="ban">${ico("lock.fill")}<span class="grow">${t("Die Anmeldung wurde abgelehnt. Melde dich unter Mehr → Ändern neu an.")}</span></div>`:""}
   ${A.demo?`<div class="ban">${ico("sparkles")}<span class="grow">${t("Das sind Beispieldaten.")}</span><button class="b" id="real" style="text-decoration:underline">${t("Anmelden")}</button></div>`:""}${news}${A.exam?`<div class="ban">${ico("pencil.and.list.clipboard")}<span>${esc(A.exam)}</span></div>`:""}
   ${rows||`<div class="empty in">${ico(d.holiday?"airplane":"checkmark.circle.fill")}<h1 style="font-size:26px">${esc(d.holiday||t("Kein Unterricht"))}</h1><p>${d.holiday?t("Genieß die freie Zeit."):t("Für diesen Tag steht nichts im Plan.")}</p></div>`}
   ${d.homework.length?`<h2>${t("Hausaufgaben für diesen Tag")}</h2>${d.homework.map(hwRow).join("")}`:""}
@@ -443,7 +446,8 @@ function subjects(){
 }
 function more(){
   const item=(id,icon,title,sub="")=>`<button class="item tap" id="${id}"><span class="tile" style="background:var(--soft);color:var(--text);width:36px;height:36px;border-radius:11px">${ico(icon)}</span><span class="grow"><span class="b" style="display:block">${title}</span>${sub?`<span class="small">${sub}</span>`:""}</span>${ico("chevron.right")}</button>`;
-  $("main").innerHTML=`<h1>${t("Mehr")}</h1><h2>${t("Konto")}</h2><div class="card row"><span class="tile" style="${grad(...A.palette[6])}">${ico("building.2.fill")}</span><div class="grow"><div class="b cut">${A.demo?t("Beispieldaten"):esc(A.school?.name)}</div><div class="small cut">${A.demo?t("Kein Konto verbunden"):esc(A.user)}</div></div><button class="b" id="re" style="padding:10px">${A.demo?t("Anmelden"):t("Ändern")}</button></div>
+  $("main").innerHTML=`<h1>${t("Mehr")}</h1><h2>${t("Konto")}</h2>${A.accounts.length?A.accounts.map((x,i)=>`<div class="card row" style="margin-top:${i?8:0}px"><span class="tile" style="${grad(...A.palette[6])}">${ico("person.crop.circle.fill")}</span><div class="grow"><div class="b cut">${esc(x.name)}</div><div class="small cut">${esc([x.school?.name,x.user].filter(Boolean).join(" · "))}</div></div>${x.id?`<button class="step" data-rm="${i}" aria-label="${t("{n} entfernen",{n:esc(x.name)})}">${ico("trash.fill")}</button>`:""}<button class="b" data-re="${i}" style="padding:10px">${t("Ändern")}</button></div>`).join(""):`<div class="card row"><span class="tile" style="${grad(...A.palette[6])}">${ico("building.2.fill")}</span><div class="grow"><div class="b cut">${A.demo?t("Beispieldaten"):esc(A.school?.name)}</div><div class="small cut">${A.demo?t("Kein Konto verbunden"):esc(A.user)}</div></div><button class="b" id="re" style="padding:10px">${A.demo?t("Anmelden"):t("Ändern")}</button></div>`}
+  ${A.beta&&!A.demo&&A.school?`<div class="list">${item("addkid","plus",t("Weiteres Kind hinzufügen"),t("Mit eigenem Login, auch an einer anderen Schule"))}</div>`:""}
   <h2>${t("Anpassen")}</h2><div class="list" style="margin-top:0">${item("subj","book.fill",t("Fächer und Lehrkräfte"),t("Namen, Farben und Symbole"))}${item("siri","mic.fill","Siri",t("Frag nach deiner nächsten Stunde"))}</div>
   <h2>${t("Sprache")}</h2><div class="chips" role="group" aria-label="${t("Sprache")}">${Object.entries({auto:t("Automatisch"),...A.names.langs}).map(([k,n])=>`<button data-lang="${k}" aria-pressed="${k===A.lang}">${esc(n)}</button>`).join("")}</div>
   <h2>${t("Farbe der App")}</h2><div class="dots">${A.accents.map(c=>`<button data-acc="${c}" aria-label="${c}" aria-pressed="${c.toUpperCase()===A.look.accent.toUpperCase()}" style="background:${c}"></button>`).join("")}</div>
@@ -461,10 +465,22 @@ function more(){
   on("[data-u]",async e=>{A=await call("saveUpdates",{on:e.getAttribute("aria-checked")!=="true"});again()});
   on("#look",async e=>{e.firstChild.style.animation="spin 1s linear infinite";const r=await call("checkUpdate",{force:true});A=r;if(tab==="more"&&!step)again();toast(r.error||(A.update?t("Version {v} ist verfügbar",{v:A.update.version}):t("Du hast die neueste Version")))});
   on("#diag",async()=>{await call("diagnose");toast(t("Kopiert"))});
-  on("#re",()=>{if(A.demo||!A.school)return go("school");pick.zeiten=A.school.zeiten;pick.school={...A.school,plan:undefined,zeiten:undefined,weg:undefined};pick.user=A.guest||A.school.web?"":A.user;go("login")});
+  const change=(x,acc)=>{pick.acc=acc;pick.name=x.name;pick.found=[];pick.zeiten=x.school.zeiten;pick.school={...x.school,plan:undefined,zeiten:undefined,weg:undefined};pick.user=x.guest||x.school.web?"":x.user;go("login")};
+  on("#re",()=>A.demo||!A.school?go("school"):change(A,""));
+  on("[data-re]",e=>{const x=A.accounts[e.dataset.re];change(x,x.id)});
+  on("[data-rm]",e=>{const x=A.accounts[e.dataset.rm];sheet(`<h1 style="font-size:26px">${t("{n} entfernen?",{n:esc(x.name)})}</h1><p>${t("Login und Plan von {n} werden von diesem iPhone gelöscht. Alles andere bleibt.",{n:esc(x.name)})}</p><button class="cta" id="yes" style="margin-top:18px;background:var(--red);color:var(--bg)">${t("Entfernen")}</button><button class="cta ghost" id="no">${t("Abbrechen")}</button>`,()=>{on("#no",closeSheet);on("#yes",async()=>{A=await call("removeAccount",{id:x.id});pick.kid=null;closeSheet();again()})})});
+  on("#addkid",addKid);
   on("#out",()=>sheet(`<h1 style="font-size:26px">${t("Wirklich alles löschen?")}</h1><p>${t("Login, Fächer, Designs und der gespeicherte Plan werden von diesem iPhone entfernt.")}</p><button class="cta" id="yes" style="margin-top:18px;background:var(--red);color:var(--bg)">${t("Alles löschen")}</button><button class="cta ghost" id="no">${t("Abbrechen")}</button>`,()=>{on("#no",closeSheet);on("#yes",async()=>{A=await call("logout");closeSheet();go("welcome")})}));
 }
 
+// Den Namen kennt Gong bei einem einzelnen Login nicht. Er steht oben im Plan, im Widget und in Mitteilungen
+function addKid(){
+  const field=(id,label,value)=>`<label class="field">${ico("person.crop.circle.fill")}<input id="${id}" value="${esc(value)}" maxlength="24" placeholder="${label}" autocorrect="off" aria-label="${label}"></label>`;
+  sheet(`<h1 style="font-size:26px">${t("Weiteres Kind hinzufügen")}</h1><p>${t("Danach suchst du die Schule und meldest dich mit dem Login für dieses Kind an. Oben im Plan wechselst du dann zwischen den Kindern.")}</p><p class="small" style="margin-top:10px">${t("Die Vornamen bleiben auf diesem iPhone.")}</p>${A.oneKid?field("nick",t("Vorname vom Kind, das schon in Gong ist"),A.nick):""}${field("name",t("Vorname vom neuen Kind"),"")}<div id="ne"></div><button class="cta" id="ok" style="margin-top:16px">${t("Weiter")}</button>`,()=>on("#ok",()=>{
+    const name=$("#name").value.trim(),nick=A.oneKid?$("#nick").value.trim():"";
+    if(!name||A.oneKid&&!nick)return $("#ne").innerHTML=`<div class="err" role="alert">${t("Trag bitte den Vornamen ein.")}</div>`;
+    Object.assign(pick,{acc:"neu",name,nick,school:null,user:"",found:[],zeiten:null});closeSheet();go("school")}));
+}
 function updateSheet(){
   const u=A.update;if(!u)return;
   sheet(`<div class="logo">${ico("sparkles")}</div><h1 style="font-size:26px">Gong ${upVer(u)}</h1><p>${t("Du hast {v}. Deine Einstellungen und dein Login bleiben erhalten.",{v:esc(A.label)})}</p>
@@ -489,7 +505,7 @@ addEventListener("pointerdown",()=>{const m=JSON.stringify({t:"touched"});if(wai
   const o=A.open;if(o&&o.tab&&o.tab!=="update"){tab="school";seg=o.tab==="homework"?"homework":"news"}else if(o&&o.day){tab="plan";day=o.day}
   home();
   if(o&&o.tab==="update")updateSheet();
-  if(A.blocked){pick.school=A.school;pick.user=A.school.web?"":A.user;step="login";return login(t("{p} hat die Anmeldung abgelehnt. Hast du dein Passwort geändert? Dann melde dich neu an.",{p:A.portal}))}
+  if(A.blocked){pick.acc=A.account;pick.name=(A.accounts.find(x=>x.id===A.account)||{}).name;pick.school=A.school;pick.user=A.school.web?"":A.user;step="login";return login(t("{p} hat die Anmeldung abgelehnt. Hast du dein Passwort geändert? Dann melde dich neu an.",{p:A.portal}))}
   await new Promise(r=>setTimeout(r,1500));
   const r=await call("refresh");if(!r.error){A=r;if(!step&&!$(".veil")&&["plan","school"].includes(tab))home()}else toast(r.error);
   const u=await call("checkUpdate",{force:false});if(u.update&&!A.update){A=u;if(!step&&!$(".veil"))home()}})();

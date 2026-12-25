@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.12.2
+
+- Neu in der Beta: Kinder an verschiedenen Schulen. Unter Mehr fügst du ein weiteres Kind mit eigenem Login hinzu.
+- Oben im Plan wechselst du zwischen den Kindern. Jedes hat eigene Fächer, Widgets und Mitteilungen.
+- Behoben: Das Wechseln zwischen Kindern in der App und das Abhaken von Hausaufgaben haben nicht funktioniert.
+
 ## 1.12.1
 
 - Neu in der Beta: Bei Schulmanager kannst du dich jetzt auch über Microsoft, IServ oder das Login deiner Schule anmelden.
