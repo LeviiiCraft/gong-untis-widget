@@ -1,5 +1,10 @@
 # Änderungen
 
+## 1.11.8
+
+- Mittleres Jetzt-Widget: Die erste Stunde rechts ist nicht mehr abgeschnitten.
+- Auf kleineren iPhones passen Klausur, Countdown und Jetzt jetzt besser ins Widget.
+
 ## 1.11.7
 
 - Schulmanager: Gong zeigt jetzt auch den Stundenplan von Lehrkräften, mit der Klasse zu jeder Stunde.
