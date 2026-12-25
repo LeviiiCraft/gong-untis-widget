@@ -1,5 +1,12 @@
 # Änderungen
 
+## 1.15.0
+
+- Neu: WebUntis geht jetzt auch, wenn du dich sonst über Microsoft, IServ oder mit Zwei-Faktor anmeldest.
+- Such deine Schule, tippe auf „Microsoft, IServ oder Zwei-Faktor?“ und folge den drei Schritten auf dem Bildschirm.
+- Du brauchst dafür den Schlüssel für die Untis-App. Er steht in WebUntis unter „Freigaben“.
+- Der Schlüssel bleibt im Schlüsselbund deines iPhones. Schick ihn niemandem.
+
 ## 1.14.0
 
 - Neu: Hat deine Schule keinen Online-Stundenplan, trägst du deinen Plan jetzt selbst ein.

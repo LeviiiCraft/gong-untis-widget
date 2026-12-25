@@ -1,10 +1,9 @@
 {
-  "version": "1.14.0",
+  "version": "1.15.0",
   "notes": [
-    "Neu: Hat deine Schule keinen Online-Stundenplan, trägst du deinen Plan jetzt selbst ein.",
-    "Tippe bei der Schulsuche auf „Kein Online-Plan? Selbst eintragen“, leg die Uhrzeiten fest und tippe deine Fächer an.",
-    "A- und B-Woche gehen auch, Räume sind freiwillig. Widgets, Countdown und Siri laufen damit wie gewohnt.",
-    "Ausfälle kann Gong dabei nicht von selbst melden. Fällt etwas aus, tippst du im Plan auf die Stunde.",
-    "Ferien und freie Tage trägst du unter dem Plan ein."
+    "Neu: WebUntis geht jetzt auch, wenn du dich sonst über Microsoft, IServ oder mit Zwei-Faktor anmeldest.",
+    "Such deine Schule, tippe auf „Microsoft, IServ oder Zwei-Faktor?“ und folge den drei Schritten auf dem Bildschirm.",
+    "Du brauchst dafür den Schlüssel für die Untis-App. Er steht in WebUntis unter „Freigaben“.",
+    "Der Schlüssel bleibt im Schlüsselbund deines iPhones. Schick ihn niemandem."
   ]
 }

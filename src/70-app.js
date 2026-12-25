@@ -71,7 +71,7 @@ function schoolInfo(today) {
 // Fragt höchstens zweimal am Tag bei GitHub, ob es eine neue Version gibt. Installiert wird nur auf Knopfdruck
 // Was es nur in der Beta gibt. Wer davon nichts benutzt, kommt mit dem nächsten Update zurück zur normalen Version.
 // Ist etwas für alle fertig, hier streichen: Dann wechseln auch diese Tester. Die neue Version in main muss höher sein als die Beta
-const BETA_ONLY = [s => s.type === "sm" && s.web && s.sso !== SM_OPEN, s => s.auth === "key"];
+const BETA_ONLY = [s => s.type === "sm" && s.web && s.sso !== SM_OPEN];
 // Zählt für alle Anmeldungen, egal welches Kind Gong gerade zeigt
 const allSchools = () => [(MAIN || S).school, ...S.accounts.map(a => a === ACC ? S.school : a.school)].filter(Boolean);
 const channel = () => BETA && (!S.ready || S.demo || !S.school || S.kids.length > 1 || allSchools().some(s => BETA_ONLY.some(uses => uses(s)))) ? "beta" : "main";
@@ -197,8 +197,7 @@ const ACTIONS = {
     } catch (e) {
       const error = e.message === "WAHL" ? { choose: e.what, list: e.list } : (e.classes || []).length && !school.klasse ? { choose: "klasse", list: e.classes } : e.message === "CODE" && !code ? { code: true } : { error: explain(e), code: e.message === "CODE", wrong: e.message === "LOGIN" };
       const sso = e.message === "LOGIN" && portal() === "WebUntis" && school.auth !== "key" ? await ssoName() : "";
-      if (sso) error.error += " " + (BETA ? tr("Deine Schule bietet auch die Anmeldung mit {n} an. Nutzt du die, tippe unten auf „Microsoft, IServ oder Zwei-Faktor?“.", { n: sso })
-        : tr("Deine Schule bietet auch die Anmeldung mit {n} an. Die geht bisher nur in der Beta: gong-widget.github.io/beta", { n: sso }));
+      if (sso) error.error += " " + tr("Deine Schule bietet auch die Anmeldung mit {n} an. Nutzt du die, tippe unten auf „Microsoft, IServ oder Zwei-Faktor?“.", { n: sso });
       // Nicht angemeldet: alte Schule behalten, damit ihr Login nie an ein anderes Portal geht
       if (!saved) Object.assign(S, old);
       // Eine neue Anmeldung zählt erst, wenn ihr Plan da ist
