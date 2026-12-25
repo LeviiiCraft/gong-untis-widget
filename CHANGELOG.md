@@ -1,5 +1,10 @@
 # Änderungen
 
+## 1.14.1
+
+- WebUntis ohne Passwort: Hat deine Schule nur einen gemeinsamen Benutzernamen, lass das Passwort in Gong einfach leer.
+- Danach wählst du deine Klasse. Gong zeigt den Plan der ganzen Klasse, auch mit Kursen, die du nicht hast.
+
 ## 1.13.1
 
 - Den eigenen Stundenplan gibt es bald im normalen Gong. Nutzt du sonst nichts aus der Beta, wechselt Gong von selbst.

@@ -117,7 +117,8 @@ async function login(user, pass) {
   let sid = j.result && j.result.sessionId, person = sid ? { id: j.result.personId, type: j.result.personType } : null;
   const klasse = (sid && j.result.klasseId) || 0;
   if (!sid) {
-    if (j.error && j.error.code === -8504) throw new Error("LOGIN");
+    // Ohne Passwort lehnt JSON-RPC vielleicht auch dann ab, wenn das Formular geht
+    if (j.error && j.error.code === -8504 && !S.school.nopass) throw new Error("LOGIN");
     if (j.error && j.error.code === -8500) throw new Error("SCHULE");
     // Zweiter Weg: das Anmeldeformular der Webseite
     const form = Object.entries({ school: S.school.login, j_username: user, j_password: pass, token: "" }).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&");
@@ -125,6 +126,11 @@ async function login(user, pass) {
     const c = (response.cookies || []).find(x => x.name === "JSESSIONID");
     if (json.state !== "SUCCESS" || !c) throw new Error("LOGIN");
     sid = c.value;
+  }
+  // Ein Login ohne Passwort gehört der ganzen Schule. Was Untis dazu nennt, ist also nicht der eigene Plan, deshalb gleich nach der Klasse fragen
+  if (S.school.nopass && !S.person) {
+    const found = await findClass(sid, user, 0, new Error(tr("Kein persönlicher Stundenplan gefunden"))).catch(e => { if (e.classes.length) throw e; return klasse > 0 ? { id: klasse, type: 1 } : null; });
+    if (found) return { sid, user, klasse: 0, ...found };
   }
   // Hat jemand ein Kind gewählt, gilt das und nicht, was Untis bei der Anmeldung nennt
   if (S.school.child) person = S.person;

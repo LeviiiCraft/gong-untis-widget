@@ -140,6 +140,8 @@ const EN = {
   "Adresse eingeben": "Enter address", "Adresse": "Address", "Weiter": "Continue",
   "Melde dich an": "Sign in", "Mit den gleichen Daten wie bei {p}.": "With the same details as on {p}.", "Benutzername": "Username", "Passwort": "Password", "Passwort anzeigen": "Show password",
   "Dein Passwort bleibt im Schlüsselbund dieses iPhones. Gong schickt es nur an {s}.": "Your password stays in this iPhone's keychain. Gong only sends it to {s}.",
+  "Das Passwort ist leer. Meldet ihr euch an deiner Schule alle mit demselben Benutzernamen und ohne Passwort an?": "The password is empty. Does everyone at your school sign in with the same username and no password?", "Ohne Passwort anmelden": "Sign in without a password",
+  "WebUntis hat die Anmeldung ohne Passwort abgelehnt. Prüfe Benutzername und Schule.": "WebUntis rejected the sign-in without a password. Check the username and school.",
   "Anmelden": "Sign in", "Gib Benutzername und Passwort ein.": "Enter your username and password.", "Hole deinen Stundenplan": "Getting your timetable", "Das dauert beim ersten Mal ein paar Sekunden.": "The first time takes a few seconds.",
   "Angemeldet": "Signed in", "Deine Fächer": "Your subjects", "Noch keine Fächer": "No subjects yet",
   "Gong hat Namen, Farben und Symbole vorgeschlagen. Tippe auf ein Fach, um es zu ändern.": "Gong suggested names, colours and symbols. Tap a subject to change it.",

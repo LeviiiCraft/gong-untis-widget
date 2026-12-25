@@ -71,7 +71,7 @@ function schoolInfo(today) {
 // Fragt höchstens zweimal am Tag bei GitHub, ob es eine neue Version gibt. Installiert wird nur auf Knopfdruck
 // Was es nur in der Beta gibt. Wer davon nichts benutzt, kommt mit dem nächsten Update zurück zur normalen Version.
 // Ist etwas für alle fertig, hier streichen: Dann wechseln auch diese Tester. Die neue Version in main muss höher sein als die Beta
-const BETA_ONLY = [s => s.type === "sm" && s.web && s.sso !== SM_OPEN, s => s.auth === "key"];
+const BETA_ONLY = [s => s.type === "sm" && s.web && s.sso !== SM_OPEN, s => s.auth === "key", s => s.nopass];
 // Zählt für alle Anmeldungen, egal welches Kind Gong gerade zeigt
 const allSchools = () => [(MAIN || S).school, ...S.accounts.map(a => a === ACC ? S.school : a.school)].filter(Boolean);
 const channel = () => BETA && (!S.ready || S.demo || !S.school || S.kids.length > 1 || allSchools().some(s => BETA_ONLY.some(uses => uses(s)))) ? "beta" : "main";
@@ -137,7 +137,7 @@ const explain = e => {
     : m === "LOGIN" && isIserv() ? tr("Benutzername oder Passwort stimmt nicht. Der Benutzername ist meistens vorname.nachname, wie auf der IServ-Seite deiner Schule.")
     : m === "LOGIN" && isEdu() ? tr("EduPage hat die Anmeldung abgelehnt ({w}). Prüfe Benutzername, Passwort und Schule.", { w: e.why || "?" })
     : m === "CAPTCHA" ? tr("EduPage will gerade prüfen, ob du ein Mensch bist. Melde dich einmal im Browser bei EduPage an, warte ein paar Minuten und versuch es dann noch mal.")
-    : m === "LOGIN" ? isSM() ? tr("E-Mail oder Passwort stimmt nicht, oder es ist die falsche Schule.") : S.school && S.school.auth === "key" ? tr("Benutzername oder Schlüssel stimmt nicht.") : tr("Benutzername oder Passwort stimmt nicht.")
+    : m === "LOGIN" ? isSM() ? tr("E-Mail oder Passwort stimmt nicht, oder es ist die falsche Schule.") : S.school && S.school.auth === "key" ? tr("Benutzername oder Schlüssel stimmt nicht.") : S.school && S.school.nopass ? tr("WebUntis hat die Anmeldung ohne Passwort abgelehnt. Prüfe Benutzername und Schule.") : tr("Benutzername oder Passwort stimmt nicht.")
     : m === "GAST" ? tr("Deine Schule hat den Zugang ohne Konto nicht freigegeben. Melde dich mit deinem Login an.")
     : m === "CODE" ? tr("Der Code stimmt nicht oder ist abgelaufen.") : m === "UHR" ? tr("Die Uhr deines iPhones geht falsch. Stell sie auf automatisch und versuch es noch mal.")
      : m === "SCHULE" ? tr("Diese Schule kennt der Untis-Server nicht. Prüfe die Adresse.")
@@ -168,6 +168,9 @@ const ACTIONS = {
       user = pass = "-";
     } else if (school.type === "sm" ? school.server !== SM_HOST : school.type === "sdui" ? school.server !== SDUI_HOST : school.type === "lanis" ? school.server !== LANIS_HOST || !/^\d+$/.test(school.login) : school.type === "iserv" ? !ISERV_HOST.test(school.server) : school.type === "edupage" ? !EDU_HOST.test(school.server) : school.type === "schulapp" ? school.server !== APP_HOST : !/^[a-z0-9-]+\.webuntis\.com$/i.test(school.server)) return { error: tr("Unbekannter Server.") };
     if (school.web) { user = SM_WEB; pass = ""; }
+    // Manche Schulen haben bei WebUntis einen gemeinsamen Benutzernamen ohne Passwort
+    const nopass = BETA && !school.type && !school.auth && !pass;
+    if (nopass || school.nopass) school = { ...school, nopass };
     // Eine weitere Anmeldung hat eigene Schlüssel und Dateien. An der ersten ändert sich dabei nichts
     if (acc) useAccount(acc);
     const old = { school: S.school, person: S.person, demo: S.demo, kids: S.kids }, before = S.school;

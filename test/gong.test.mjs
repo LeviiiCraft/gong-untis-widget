@@ -152,7 +152,7 @@ test("Updates: Die Beta bleibt nur in der Beta, solange man etwas daraus benutzt
   // Seit 1.14.0 für alle: der eigene Plan, auch für ein zweites Kind
   for (const x of [`${UNTIS}; S.school = { type: "eigen", name: "A", eigen: ${JSON.stringify(OWN())} }`, second(`{ type: "eigen", eigen: ${JSON.stringify(OWN())} }`)]) from(await look(x), "main", "9.0.0");
   // Was unbestätigt ist, hält auch dann in der Beta, wenn es nur das zweite Kind benutzt oder Gong es gerade zeigt
-  for (const x of [`S.accounts = []; S.school = { type: "sm", id: 1, web: "oidc", sso: "iserv", name: "A" }`, second(`{ server: "xyz.webuntis.com", auth: "key" }`), `${UNTIS}; S.school.auth = "key"; S.accounts = [{ id: "konto2", name: "B", subjects: {}, teachers: {}, done: [], school: { server: "xyz.webuntis.com" } }]; useKid("konto2")`]) from(await look(x), b, bv);
+  for (const x of [`S.accounts = []; S.school = { type: "sm", id: 1, web: "oidc", sso: "iserv", name: "A" }`, second(`{ server: "xyz.webuntis.com", auth: "key" }`), `${UNTIS}; S.school.nopass = true`, second(`{ server: "xyz.webuntis.com", nopass: true }`), `${UNTIS}; S.school.auth = "key"; S.accounts = [{ id: "konto2", name: "B", subjects: {}, teachers: {}, done: [], school: { server: "xyz.webuntis.com" } }]; useKid("konto2")`]) from(await look(x), b, bv);
 });
 
 test("Updates: Wer sich in 1.12.6 bei Schulmanager über Microsoft angemeldet hat, kommt von selbst zur normalen Version", async () => {
@@ -1091,6 +1091,46 @@ test("Klassenkonto ohne erkennbare Klasse: Gong fragt nach der Klasse", async ()
   d.log.requests.length = 0;
   await d.run({ extra: `await update(20261217, false); return 1;` });
   assert.ok(d.log.requests.filter(q => q.url.includes("weekly/data")).every(q => q.url.includes("elementType=1&elementId=77")));
+});
+
+test("WebUntis ohne Passwort: gemeinsames Konto fragt nach der Klasse, nur in der Beta", async () => {
+  const klassen = [{ id: 80, name: "10b" }, { id: 77, name: "9a" }], school = JSON.stringify(CLASS_SCHOOL);
+  const go = (x = {}, pass = "") => `await (async () => { const r = await ACTIONS.login({ school: { ...${school}, ...${JSON.stringify(x)} }, user: "gemeinsam", pass: "${pass}" }); return r.choose ? [r.choose, r.list.map(x => x.name)] : r.error || S.person; })()`;
+  // Untis nennt irgendeine Person und Klasse und erlaubt sogar deren leeren Plan. Gefragt wird trotzdem
+  for (const auth of [{ personType: 5, personId: 3, klasseId: 80 }, { personType: 0, personId: 0 }]) {
+    const d = device({ now: THURSDAY, beta: true, server: classServer({ auth, klassen, allow: () => true }) });
+    const r = await d.run({ extra: `return [${go()}, ${go({ klasse: 77 })}, S.school.nopass, channel(), hasLogin()];` });
+    assert.deepEqual(r.slice(0, 2), [["klasse", ["9a", "10b"]], { id: 77, type: 1 }]);
+    assert.equal(r[2], true);
+    assert.equal(r[4], true);
+    assert.equal(await d.run({ extra: `S.ready = true; saveSettings(); return channel();` }), "beta");
+    d.log.requests.length = 0;
+    d.clock.now = "2026-12-17T13:05";
+    assert.ok((await d.run({ widget: "small" })).texts.length);
+    const weeks = d.log.requests.filter(q => q.url.includes("weekly/data"));
+    assert.ok(weeks.length && weeks.every(q => q.url.includes("elementType=1&elementId=77")));
+    // Mit Passwort angemeldet gilt wieder das eigene Konto
+    if (auth.personId) assert.deepEqual(await d.run({ extra: `${go({ nopass: true }, "x")}; return [S.school.nopass, channel()];` }), [false, "main"]);
+  }
+  // Lehnt JSON-RPC das leere Passwort ab, klappt es über das Formular. Mit Passwort bleibt es bei einem Versuch
+  const base = classServer({ auth: {}, klassen, allow: type => type === 1 });
+  const form = ok => r => {
+    if (r.url.includes("j_spring_security_check")) { r.response = { cookies: ok ? [{ name: "JSESSIONID", value: "s2" }] : [] }; return { state: ok ? "SUCCESS" : "ERROR" }; }
+    return r.url.includes("jsonrpc.do") && JSON.parse(r.body).method === "authenticate" ? { error: { code: -8504 } } : base(r);
+  };
+  const viaForm = device({ now: THURSDAY, beta: true, server: form(true) });
+  assert.deepEqual(await viaForm.run({ extra: `return ${go()};` }), ["klasse", ["9a", "10b"]]);
+  const denied = device({ now: THURSDAY, beta: true, server: form(false) });
+  assert.match(await denied.run({ extra: `return ${go()};` }), /ohne Passwort abgelehnt/);
+  denied.log.requests.length = 0;
+  assert.match(await denied.run({ extra: `return ${go({}, "x")};` }), /Benutzername oder Passwort stimmt nicht/);
+  assert.ok(!denied.log.requests.some(q => q.url.includes("j_spring")));
+  // Ohne Klassenliste zählt, was Untis bei der Anmeldung nennt
+  const bare = device({ now: THURSDAY, beta: true, server: classServer({ auth: { personType: 0, personId: 0, klasseId: 77 }, allow: type => type === 1 }) });
+  assert.deepEqual(await bare.run({ extra: `return ${go()};` }), { id: 77, type: 1 });
+  // Die normale Version merkt sich nichts davon
+  const main = device({ now: THURSDAY, beta: false, server: classServer({ auth: { personType: 5, personId: 3 }, klassen, allow: () => true }) });
+  assert.equal(await main.run({ extra: `${go()}; return S.school.nopass;` }), undefined);
 });
 
 test("Klassenkonto, das an einer älteren Version gescheitert ist, bekommt den Klassenplan", async () => {
