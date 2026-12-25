@@ -169,6 +169,7 @@ function school(){
 }
 
 function login(error,wrong){
+  if(pick.school.web)pick.school={...pick.school,web:undefined};
   if(pick.school.auth==="guest")pick.school={...pick.school,auth:"",klasse:undefined};
   const s=pick.school,sm=!!PORTAL[s.type],key=s.auth==="key",also=wrong===true?twins(s,pick.found):[];
   wizard(`<h1>${t("Melde dich an")}</h1>${key?`<p>${t("Mit dem Schlüssel für die Untis-App. Das klappt auch, wenn du dich sonst über Microsoft, IServ oder mit Zwei-Faktor anmeldest.")}</p><div class="card" style="margin-top:14px"><ol><li><span>${t("Öffne WebUntis im Browser und melde dich wie gewohnt an.")}</span></li><li><span>${t("Tippe auf deinen Namen, dann auf „Freigaben“ und bei „Zugriff über Untis Mobile“ auf „Anzeigen“.")}</span></li><li><span>${t("Übertrag Benutzername und Schlüssel hierher.")}</span></li></ol></div>`:`<p>${t("Mit den gleichen Daten wie bei {p}.",{p:PORTAL[s.type]||"WebUntis"})}</p>`}
@@ -177,9 +178,12 @@ function login(error,wrong){
   <label class="field">${ico("lock.fill")}<input id="pass" type="${key?"text":"password"}" placeholder="${key?t("Schlüssel"):t("Passwort")}" autocapitalize="off" autocorrect="off" autocomplete="${key?"off":"current-password"}" aria-label="${key?t("Schlüssel"):t("Passwort")}">${key?"":`<button type="button" id="eye" aria-label="${t("Passwort anzeigen")}">${ico("eye.fill")}</button>`}</label><button hidden></button></form>
   ${typeof error==="string"?`<div class="err" role="alert">${esc(error)}</div>`:""}
   ${also.map((x,i)=>`<div class="card" style="margin-top:12px"><p>${t("Deine Schule gibt es auch bei {p}. Meldest du dich sonst dort an?",{p:PORTAL[x.type]||"WebUntis"})}</p><p class="small" style="margin-top:4px">${[x.name,x.address].filter(Boolean).map(esc).join(" · ")}</p><button class="cta ghost" data-also="${i}" style="margin-top:10px">${t("Mit {p} anmelden",{p:PORTAL[x.type]||"WebUntis"})}</button></div>`).join("")}
-  ${s.type==="iserv"?"":s.type==="edupage"?`<p class="small" style="margin-top:16px">${t("Anmelden mit Google, Microsoft oder zweitem Faktor geht bei EduPage noch nicht.")}</p>`:sm?`<p class="small" style="margin-top:16px">${t("Anmelden über Microsoft oder IServ geht bei {p} noch nicht.",{p:PORTAL[s.type]})}</p>`:`${A.beta||key?`<button class="cta ghost" id="how" style="margin-top:12px">${key?t("Mit Passwort anmelden"):t("Microsoft, IServ oder Zwei-Faktor?")}</button>`:""}${key?"":`<button class="cta ghost" id="guest"${A.beta?"":' style="margin-top:12px"'}>${t("Ohne Konto")}</button>`}`}
+  ${s.type==="iserv"?"":s.type==="edupage"?`<p class="small" style="margin-top:16px">${t("Anmelden mit Google, Microsoft oder zweitem Faktor geht bei EduPage noch nicht.")}</p>`:sm?`<p class="small" id="web" style="margin-top:16px">${t("Anmelden über Microsoft oder IServ geht bei {p} noch nicht.",{p:PORTAL[s.type]})}</p>`:`${A.beta||key?`<button class="cta ghost" id="how" style="margin-top:12px">${key?t("Mit Passwort anmelden"):t("Microsoft, IServ oder Zwei-Faktor?")}</button>`:""}${key?"":`<button class="cta ghost" id="guest"${A.beta?"":' style="margin-top:12px"'}>${t("Ohne Konto")}</button>`}`}
   <p class="small" style="margin-top:16px">${key?t("Der Schlüssel ist so geheim wie ein Passwort. Er bleibt im Schlüsselbund dieses iPhones, Gong schickt nur Einmalcodes daraus an {s}.",{s:esc(s.server)}):t("Dein Passwort bleibt im Schlüsselbund dieses iPhones. Gong schickt es nur an {s}.",{s:esc(s.server)})}</p>`,`<button class="cta" id="ok">${t("Anmelden")}</button>`,"school");
   on("[data-also]",e=>{pick.user=$("#user").value.trim();pick.school=also[e.dataset.also];login()});
+  if(A.beta&&s.type==="sm")call("providers",{school:s}).then(r=>{const w=$("#web");if(!w||pick.school!==s||!r.list||!r.list.length)return;
+    w.outerHTML=r.list.map((x,i)=>`<button class="cta ghost" data-web="${i}" style="margin-top:12px">${t("Mit {p} anmelden",{p:esc(x.name)})}</button>`).join("");
+    on("[data-web]",e=>{pick.user="";pick.school={...s,web:r.list[e.dataset.web].web};signIn("","")})});
   on("#eye",e=>{const p=$("#pass"),h=p.type==="password";p.type=h?"text":"password";e.innerHTML=ico(h?"eye.slash.fill":"eye.fill")});
   on("#guest",()=>{pick.school={...s,auth:"guest"};signIn("#anonymous#","")});
   on("#how",()=>{pick.user=$("#user").value.trim();pick.school={...s,auth:key?"":"key"};login()});
@@ -457,7 +461,7 @@ function more(){
   on("[data-u]",async e=>{A=await call("saveUpdates",{on:e.getAttribute("aria-checked")!=="true"});again()});
   on("#look",async e=>{e.firstChild.style.animation="spin 1s linear infinite";const r=await call("checkUpdate",{force:true});A=r;if(tab==="more"&&!step)again();toast(r.error||(A.update?t("Version {v} ist verfügbar",{v:A.update.version}):t("Du hast die neueste Version")))});
   on("#diag",async()=>{await call("diagnose");toast(t("Kopiert"))});
-  on("#re",()=>{if(A.demo||!A.school)return go("school");pick.zeiten=A.school.zeiten;pick.school={...A.school,plan:undefined,zeiten:undefined,weg:undefined};pick.user=A.guest?"":A.user;go("login")});
+  on("#re",()=>{if(A.demo||!A.school)return go("school");pick.zeiten=A.school.zeiten;pick.school={...A.school,plan:undefined,zeiten:undefined,weg:undefined};pick.user=A.guest||A.school.web?"":A.user;go("login")});
   on("#out",()=>sheet(`<h1 style="font-size:26px">${t("Wirklich alles löschen?")}</h1><p>${t("Login, Fächer, Designs und der gespeicherte Plan werden von diesem iPhone entfernt.")}</p><button class="cta" id="yes" style="margin-top:18px;background:var(--red);color:var(--bg)">${t("Alles löschen")}</button><button class="cta ghost" id="no">${t("Abbrechen")}</button>`,()=>{on("#no",closeSheet);on("#yes",async()=>{A=await call("logout");closeSheet();go("welcome")})}));
 }
 
@@ -485,7 +489,7 @@ addEventListener("pointerdown",()=>{const m=JSON.stringify({t:"touched"});if(wai
   const o=A.open;if(o&&o.tab&&o.tab!=="update"){tab="school";seg=o.tab==="homework"?"homework":"news"}else if(o&&o.day){tab="plan";day=o.day}
   home();
   if(o&&o.tab==="update")updateSheet();
-  if(A.blocked){pick.school=A.school;pick.user=A.user;step="login";return login(t("{p} hat die Anmeldung abgelehnt. Hast du dein Passwort geändert? Dann melde dich neu an.",{p:A.portal}))}
+  if(A.blocked){pick.school=A.school;pick.user=A.school.web?"":A.user;step="login";return login(t("{p} hat die Anmeldung abgelehnt. Hast du dein Passwort geändert? Dann melde dich neu an.",{p:A.portal}))}
   await new Promise(r=>setTimeout(r,1500));
   const r=await call("refresh");if(!r.error){A=r;if(!step&&!$(".veil")&&["plan","school"].includes(tab))home()}else toast(r.error);
   const u=await call("checkUpdate",{force:false});if(u.update&&!A.update){A=u;if(!step&&!$(".veil"))home()}})();

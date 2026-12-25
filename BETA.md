@@ -1,6 +1,6 @@
 # Gong-Beta testen
 
-Danke fürs Testen! Neu sind **IServ** als eigenes Portal und die Anmeldung bei **WebUntis mit Microsoft, IServ oder Zwei-Faktor**. Das alles ist noch nicht mit echten Konten erprobt, es kann also haken. Alles andere hier gibt es auch im normalen Gong. Du brauchst ein iPhone oder iPad, es dauert etwa fünf Minuten.
+Danke fürs Testen! Neu sind **IServ** als eigenes Portal und die Anmeldung bei **WebUntis** und **Schulmanager** mit Microsoft oder IServ. Das alles ist noch nicht mit echten Konten erprobt, es kann also haken. Alles andere hier gibt es auch im normalen Gong. Du brauchst ein iPhone oder iPad, es dauert etwa fünf Minuten.
 
 ## Installieren
 
@@ -28,13 +28,13 @@ await ok.present();
 Safari.open("scriptable:///run/Gong");
 ```
 
-Hast du Gong schon, wird es durch die Beta ersetzt. Deine Einstellungen bleiben. Ab Version 1.9.4 bietet dir Gong Updates selbst an: Nutzt du etwas, das es nur in der Beta gibt (DieSchulApp, IServ oder WebUntis mit Microsoft, IServ oder Zwei-Faktor), bekommst du die nächste Beta. Sonst bekommst du neue Betas, bis das normale Gong dieselben Neuerungen hat, und kommst dann von selbst dorthin zurück. Unter **Mehr** steht hinter der Version „Beta“, solange du sie hast. Hast du eine ältere Beta, installiere sie einmal mit dem Code oben neu und nicht über das Update in der App.
+Hast du Gong schon, wird es durch die Beta ersetzt. Deine Einstellungen bleiben. Ab Version 1.9.4 bietet dir Gong Updates selbst an: Nutzt du etwas, das es nur in der Beta gibt (DieSchulApp, IServ oder die Anmeldung mit Microsoft, IServ oder Zwei-Faktor), bekommst du die nächste Beta. Sonst bekommst du neue Betas, bis das normale Gong dieselben Neuerungen hat, und kommst dann von selbst dorthin zurück. Unter **Mehr** steht hinter der Version „Beta“, solange du sie hast. Hast du eine ältere Beta, installiere sie einmal mit dem Code oben neu und nicht über das Update in der App.
 
 Willst du zurück zum normalen Gong, installiere es neu von [gong-widget.github.io](https://gong-widget.github.io). Deine Einstellungen bleiben auch dann.
 
 ## Anmelden
 
-**Schulmanager:** Such deine Schule und nimm den Eintrag, unter dem „Schulmanager“ steht. Melde dich mit E-Mail oder Benutzername und Passwort von Schulmanager an. Anmelden über Microsoft oder IServ geht dort noch nicht.
+**Schulmanager:** Such deine Schule und nimm den Eintrag, unter dem „Schulmanager“ steht. Melde dich mit E-Mail oder Benutzername und Passwort von Schulmanager an. Bietet deine Schule dort Microsoft, IServ oder ein eigenes Schul-Login an, erscheint unter dem Passwort ein Knopf dafür. Melde dich im neuen Fenster wie gewohnt an und tippe auf **Close**, sobald dort „Geschafft“ steht.
 
 **Schulportal Hessen (Lanis):** Such deine Schule und nimm den Eintrag, unter dem „Schulportal Hessen“ steht. Melde dich mit deinem Login vom Schulportal an, der Benutzername ist meistens vorname.nachname. Gong fragt danach, was im Portal fehlt: welchen Plan du willst, wann die Stunden sind und welche Kurse du hast. Ausfälle kommen aus dem Vertretungsplan, Ferien aus dem hessischen Ferienkalender. Hausaufgaben und Nachrichten lädt Gong noch nicht. Stimmt etwas nicht, tippe unter **Mehr** auf **Schulportal-Diagnose kopieren** und schick uns den Text.
 

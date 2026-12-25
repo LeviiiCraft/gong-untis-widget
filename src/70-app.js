@@ -35,7 +35,7 @@ function appState(open = null) {
   const facts = store.ok && view.next ? countdownLine(view) : "";
   const names = map => Object.fromEntries(Object.entries(map).map(([k, v]) => [k, Array.isArray(v) ? [tr(v[0]), ...v.slice(1)] : tr(v)]));
   return {
-    version: VERSION, label: VERSION + (BETA ? " Beta" : ""), beta: BETA, ready: S.ready, demo: S.demo, blocked: S.blocked, loggedIn: hasLogin(), school: S.school, portal: portal(), guest: !!S.school && S.school.auth === "guest", user: S.demo ? "Demo" : S.school && S.school.auth === "guest" ? tr("Ohne Konto") : Keychain.contains(KEY_USER) ? Keychain.get(KEY_USER) : "",
+    version: VERSION, label: VERSION + (BETA ? " Beta" : ""), beta: BETA, ready: S.ready, demo: S.demo, blocked: S.blocked, loggedIn: hasLogin(), school: S.school, portal: portal(), guest: !!S.school && S.school.auth === "guest", user: S.demo ? "Demo" : S.school && S.school.auth === "guest" ? tr("Ohne Konto") : smWebUser() ? tr("Schul-Login") : Keychain.contains(KEY_USER) ? Keychain.get(KEY_USER) : "",
     today, day: view.day || today, facts, stand: store.ok ? stand(view) : "", days, exam: view.exam ? tr("Klausur {n} {w}", { n: subject(view.exam).name, w: inDays(dayDiff(today, view.exam.d)) }) : "",
     subjects: codes.map(code => ({ code, long: store.names[code] || code, own: !!S.subjects[code], ...subject({ subj: code }) })),
     teachers: people.map(code => ({ code, name: S.teachers[code] || "" })), push: S.push, look: S.look,
@@ -67,7 +67,7 @@ function schoolInfo(today) {
 // Fragt höchstens zweimal am Tag bei GitHub, ob es eine neue Version gibt. Installiert wird nur auf Knopfdruck
 // Was es nur in der Beta gibt. Wer davon nichts benutzt, kommt mit dem nächsten Update zurück zur normalen Version.
 // Ist etwas für alle fertig, hier streichen: Dann wechseln auch diese Tester. Die neue Version in main muss höher sein als die Beta
-const BETA_ONLY = [() => isIserv(), () => isApp(), () => S.school.auth === "key"];
+const BETA_ONLY = [() => isIserv(), () => isApp(), () => smWebUser(), () => S.school.auth === "key"];
 const channel = () => BETA && (!S.ready || S.demo || !S.school || BETA_ONLY.some(uses => uses())) ? "beta" : "main";
 const rawURL = (file, branch) => `https://raw.githubusercontent.com/${REPO}/${branch}/${file}`;
 function newer(a, b) {
@@ -137,13 +137,16 @@ const ACTIONS = {
   async search({ q }) { const app = BETA && appFromText(q); return app ? { list: [app] } : await searchSchools(q); },
   async url({ q }) { return schoolFromURL(q) || (BETA && appFromText(q)) || await eduFromURL(q) || (BETA && await iservFromURL(q)) || { error: BETA ? tr("Unter dieser Adresse findet Gong weder WebUntis noch IServ oder EduPage. Sie sieht etwa so aus: schule.webuntis.com, schule.de oder schule.edupage.org") : tr("Unter dieser Adresse findet Gong weder WebUntis noch EduPage. Sie sieht etwa so aus: schule.webuntis.com oder schule.edupage.org") }; },
   // Antwortet mit { code } oder { choose, list }, wenn Schulmanager noch einen Code oder eine Auswahl braucht
+  // Meldet sich die Schule bei Schulmanager über Microsoft oder IServ an?
+  async providers({ school }) { return BETA && school && school.type === "sm" ? { list: await smProviders(school.id).catch(() => []) } : { list: [] }; },
   async login({ school, user, pass, code }) {
     useMain();
     const link = school.auth === "key" ? keyFromLink(pass) : null;
     if (link) { school = { ...school, server: link.server, login: link.login }; user = link.user; pass = link.key; }
     if (school.type === "sm" ? school.server !== SM_HOST : school.type === "sdui" ? school.server !== SDUI_HOST : school.type === "lanis" ? school.server !== LANIS_HOST || !/^\d+$/.test(school.login) : school.type === "iserv" ? !ISERV_HOST.test(school.server) : school.type === "edupage" ? !EDU_HOST.test(school.server) : school.type === "schulapp" ? school.server !== APP_HOST : !/^[a-z0-9-]+\.webuntis\.com$/i.test(school.server)) return { error: tr("Unbekannter Server.") };
+    if (school.web) { user = SM_WEB; pass = ""; }
     const old = { school: S.school, person: S.person, demo: S.demo, kids: S.kids }, before = S.school;
-    const other = !before || ["server", "login", "id", "userId", "child", "klasse"].some(k => (before[k] || "") !== (school[k] || "")) || ["plan", "zeiten", "weg"].some(k => JSON.stringify(before[k] || "") !== JSON.stringify(school[k] || "")) || (Keychain.contains(KEY_USER) && Keychain.get(KEY_USER) !== user);
+    const other = !before || !!school.web || ["server", "login", "id", "userId", "child", "klasse"].some(k => (before[k] || "") !== (school[k] || "")) || ["plan", "zeiten", "weg"].some(k => JSON.stringify(before[k] || "") !== JSON.stringify(school[k] || "")) || (Keychain.contains(KEY_USER) && Keychain.get(KEY_USER) !== user);
     let saved = false;
     S.school = school;
     S.demo = false;
@@ -152,7 +155,7 @@ const ACTIONS = {
     // Beim Anmelden neu herausfinden, wessen Plan das Konto sehen darf. Das kann sich geändert haben
     S.person = school.klasse ? { id: school.klasse, type: 1 } : null;
     try {
-      const session = await (isSM() ? smLogin(user, pass, String(code || "").trim()) : isSdui() ? sduiLogin(user, pass) : isLanis() ? lanisLogin(user, pass) : isIserv() ? iservLogin(user, pass, String(code || "").replace(/\s/g, "")) : isEdu() ? eduLogin(user, pass) : isApp() ? appLogin(user, pass) : login(user, pass));
+      const session = await (isSM() ? school.web ? smWebLogin() : smLogin(user, pass, String(code || "").trim()) : isSdui() ? sduiLogin(user, pass) : isLanis() ? lanisLogin(user, pass) : isIserv() ? iservLogin(user, pass, String(code || "").replace(/\s/g, "")) : isEdu() ? eduLogin(user, pass) : isApp() ? appLogin(user, pass) : login(user, pass));
       if (!isSM()) for (const k of isSdui() || isLanis() || isIserv() || isEdu() || isApp() ? [KEY_DEVICE] : [KEY_TOKEN, KEY_DEVICE]) if (Keychain.contains(k)) Keychain.remove(k);
       Keychain.set(KEY_USER, user);
       Keychain.set(KEY_PASS, pass);

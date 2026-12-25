@@ -533,6 +533,51 @@ test("Schulmanager: Lehrerkonto zeigt den eigenen Plan mit Klassen", async () =>
   assert.match((await device({ now: THURSDAY, server: smServer({ login: () => ({ jwt: "J", user: {} }) }) }).run({ extra: smLoginCode() })).error, /hängt kein Stundenplan/);
 });
 
+test("Schulmanager: Anmeldung über Microsoft", async () => {
+  const user = { associatedParents: [{ student: { id: 1, firstname: "Ada", lastname: "B", classId: 5 } }, { student: { id: 2, firstname: "Ben", lastname: "B", classId: 6 } }] };
+  let key = "k1", sso = "o365", valid = true;
+  const sm = smServer({ device: (b, deny) => b.device.key === key ? (key = "k2", valid = true, { jwt: "J" + key, user, userDevice: { id: 5, key } }) : deny(), calls: () => valid });
+  const server = r => r.url.endsWith("/api/calls") && r.body.includes("get-sso-provider") ? { results: [{ status: 200, data: sso }, { status: 200, data: null }] } : sm(r);
+  const page = "https://login.schulmanager-online.de/oidc-empty-page#userdevice=", seen = [];
+  let steps = [];
+  class Web {
+    async loadURL(u) { seen.push(u); }
+    async loadHTML(h) { this.html = h; }
+    async present() { for (const url of steps) if (!this.shouldAllowRequest({ url })) seen.push("Schlüssel"); }
+    async evaluateJavaScript() { return "https://login.microsoftonline.com/x"; }
+  }
+  const d = device({ now: THURSDAY, server, webView: Web }), school = { ...SM, web: "oidc" };
+  const go = (more = {}) => d.run({ extra: `return await ACTIONS.login(${JSON.stringify({ school: { ...school, ...more }, user: "", pass: "" })});` });
+  const [beta, list] = await d.run({ extra: `return [BETA, (await ACTIONS.providers({ school: ${JSON.stringify(SM)} })).list];` });
+  assert.deepEqual(list, beta ? [{ web: "oidc", name: "Microsoft" }] : []);
+  // Abgebrochen, oder eine fremde Seite schiebt einen Schlüssel unter: nicht angemeldet
+  steps = ["https://login.microsoftonline.com/x", "https://boese.de/oidc-empty-page#userdevice=" + encodeURIComponent('{"id":5,"key":"k1"}'), "https://login.schulmanager-online.de.boese.de/oidc-empty-page#userdevice=%7B%22id%22%3A5%7D"];
+  assert.match((await go()).error, /nicht bei Gong angekommen/);
+  assert.ok(!seen.includes("Schlüssel") && !d.keys["gong-user"]);
+  steps = ["https://login.microsoftonline.com/x", page + encodeURIComponent('{"id":5,"key":"k1"}')];
+  const r = await d.run({ extra: `const go = x => ACTIONS.login({ school: { ...${JSON.stringify(school)}, ...x }, user: "", pass: "" }); return [(await go({})).choose, await go({ child: 2 })];` });
+  assert.equal(r[0], "child");
+  assert.equal(r[1].error, undefined);
+  assert.equal(r[1].user, "Schul-Login");
+  assert.equal(seen.filter(x => x === "https://login.schulmanager-online.de/oidc/7?mobile-app=true").length, 2, "nach der Wahl des Kindes keine zweite Anmeldung");
+  await d.run({ extra: "await ACTIONS.finish();" });
+  assert.deepEqual(JSON.parse(d.keys["gong-device"]), { id: 5, key: "k2" });
+  // Sitzung abgelaufen: das Widget meldet sich mit dem Geräteschlüssel neu an
+  valid = false;
+  d.clock.now = "2026-12-17T11:05";
+  await d.run({ widget: "small" });
+  assert.equal(JSON.parse(d.files["docs/gong-settings.json"]).blocked, false);
+  assert.ok(valid);
+  // Schlüssel ungültig: einmal versuchen, dann sperren, nie mit leerem Passwort anmelden
+  valid = false; key = "anders";
+  d.clock.now = "2026-12-17T12:05";
+  for (let i = 0; i < 3; i++) await d.run({ widget: "small" });
+  assert.equal(JSON.parse(d.files["docs/gong-settings.json"]).blocked, true);
+  assert.equal(sm.log.filter(x => x.path === "login").length, 0);
+  sso = null;
+  assert.match((await go()).error, /bietet diese Anmeldung/);
+});
+
 test("Schulmanager: Zwei-Faktor fragt einmal nach dem Code und merkt sich das Gerät", async () => {
   let valid = true, known = true;
   const user = { associatedStudent: { id: 1, classId: 5 } };

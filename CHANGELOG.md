@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.12.1
+
+- Neu in der Beta: Bei Schulmanager kannst du dich jetzt auch über Microsoft, IServ oder das Login deiner Schule anmelden.
+
 ## 1.11.9
 
 - Lehrkräfte bei Schulmanager und mehrere Kinder gibt es jetzt im normalen Gong. Gong wechselt beim nächsten Update.
