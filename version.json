@@ -1,8 +1,6 @@
 {
-  "version": "1.12.7",
+  "version": "1.13.1",
   "notes": [
-    "IServ, DieSchulApp und Kinder mit eigenem Login gibt es bald im normalen Gong. Gong wechselt beim nächsten Update.",
-    "Dasselbe gilt für Schulmanager mit Microsoft. Mit IServ oder Schul-Login bleibt das in der Beta.",
-    "Mehrere Kinder in einem Elternkonto, WebUntis mit Schlüssel und der eigene Plan bleiben auch in der Beta."
+    "Den eigenen Stundenplan gibt es bald im normalen Gong. Nutzt du sonst nichts aus der Beta, wechselt Gong von selbst."
   ]
 }

@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.13.1
+
+- Den eigenen Stundenplan gibt es bald im normalen Gong. Nutzt du sonst nichts aus der Beta, wechselt Gong von selbst.
+
 ## 1.12.7
 
 - IServ, DieSchulApp und Kinder mit eigenem Login gibt es bald im normalen Gong. Gong wechselt beim nächsten Update.

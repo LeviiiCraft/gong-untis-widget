@@ -71,7 +71,7 @@ function schoolInfo(today) {
 // Fragt höchstens zweimal am Tag bei GitHub, ob es eine neue Version gibt. Installiert wird nur auf Knopfdruck
 // Was es nur in der Beta gibt. Wer davon nichts benutzt, kommt mit dem nächsten Update zurück zur normalen Version.
 // Ist etwas für alle fertig, hier streichen: Dann wechseln auch diese Tester. Die neue Version in main muss höher sein als die Beta
-const BETA_ONLY = [s => s.type === "sm" && s.web && s.sso !== SM_OPEN, s => s.auth === "key", s => s.type === "eigen"];
+const BETA_ONLY = [s => s.type === "sm" && s.web && s.sso !== SM_OPEN, s => s.auth === "key"];
 // Zählt für alle Anmeldungen, egal welches Kind Gong gerade zeigt
 const allSchools = () => [(MAIN || S).school, ...S.accounts.map(a => a === ACC ? S.school : a.school)].filter(Boolean);
 const channel = () => BETA && (!S.ready || S.demo || !S.school || S.kids.length > 1 || allSchools().some(s => BETA_ONLY.some(uses => uses(s)))) ? "beta" : "main";
