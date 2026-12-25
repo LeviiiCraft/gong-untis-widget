@@ -45,7 +45,7 @@ function appState(open = null) {
     update: pendingUpdate(), updates: S.updates !== false,
     lang: S.lang || "auto", t: DICT, glass: GLASS_FROM, ios: Device.systemVersion ? Device.systemVersion() : "",
     questions: QUESTIONS.map(([code, q, name]) => ({ code, q: tr(q), name: tr(name), a: siriAnswer(code, view), link: !!shortcutLink(code) })), ask: !!shortcutLink("frag"),
-    info: schoolInfo(today), open, kids: S.demo || S.kids.length < 2 ? [] : S.kids.map(k => ({ id: k.id, label: kidLabel(k), param: kidParam(k), on: k === shownKid() })),
+    info: schoolInfo(today), open, notice: "", kids: !MULTI || S.demo || S.kids.length < 2 ? [] : S.kids.map(k => ({ id: k.id, label: kidLabel(k), param: kidParam(k), on: k === shownKid() })),
   };
 }
 const ACCENTS = ["#FFC93C", "#FF9550", "#FF6A63", "#FF7AB2", "#A77BFF", "#4F86FF", "#22BFA9", "#7CCB4B"];
@@ -201,7 +201,7 @@ const ACTIONS = {
   },
   // Nur Parameter aus Ansicht und Design, die Seite kann nichts anderes in die Zwischenablage legen
   async copy({ text }) {
-    const kid = S.kids.length > 1 && S.kids.find(k => String(text).endsWith(" " + kidParam(k)));
+    const kid = MULTI && S.kids.length > 1 && S.kids.find(k => String(text).endsWith(" " + kidParam(k)));
     const [v, th, more] = String(text || "").slice(0, kid ? -kidParam(kid).length - 1 : undefined).split(" ");
     if (VIEWS[v] && (!th || THEMES[th]) && !more) Pasteboard.copyString(text);
     return {};
@@ -292,7 +292,7 @@ async function runApp(query = {}) {
   if (query.kind) useKid(query.kind);
   const web = new WebView(), closed = { closed: true };
   const open = query.day || query.tab ? { day: Number(query.day) || 0, tab: String(query.tab || "") } : null;
-  const html = APP_HTML.replace("/*ICONS*/", () => iconCSS()).replace("/*START*/null", () => inline(appState(open)));
+  const html = APP_HTML.replace("/*ICONS*/", () => iconCSS()).replace("/*START*/null", () => inline({ ...appState(open), notice: query.kind && !MULTI ? tr(KIDS_BETA) : "" }));
   const listen = () => web.evaluateJavaScript("Gong.next(completion)", true);
   // Hat beim letzten Start niemand die Seite berührt, war sie wohl leer: dann die andere Reihenfolge versuchen
   const start = S.start || { ok: false, tries: 0 }, presentFirst = !start.ok && start.tries % 2 === 1;
@@ -316,7 +316,7 @@ async function runApp(query = {}) {
     for (;;) {
       const raw = await Promise.race([done, waiting]);
       if (raw === closed) return;
-      const { id, t, ...data } = JSON.parse(raw);
+      const { id, t, data = {} } = JSON.parse(raw);
       await steady;
       if (t === "touched") {
         if (!S.start || !S.start.ok) { S.start = { ok: true, tries: 0 }; saveSettings(); }

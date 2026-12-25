@@ -1,5 +1,10 @@
 # Änderungen
 
+## 1.12.3
+
+- Hausaufgaben abhaken funktioniert jetzt.
+- Mehrere Kinder gibt es vorerst nur in der Beta: gong-widget.github.io/beta. Gong zeigt das Kind von der Anmeldung.
+
 ## 1.12.0
 
 - Neu für Eltern mit mehreren Kindern: Oben im Plan wechselst du mit einem Tipp zwischen den Kindern.

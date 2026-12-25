@@ -23,12 +23,16 @@ const FRESH = 4 * 60e3, SIRI_FRESH = 60e3, SIRI_WAIT = 6000;
 const siriArgs = args.siriShortcutArguments || {};
 let question = String(args.shortcutParameter || siriArgs.frage || siriArgs.question || Object.values(siriArgs)[0] || "").trim().toLowerCase();
 if (config.runsInWidget) {
+  // Aus 1.12.0 übrig: geplante Mitteilungen und Pläne der anderen Kinder würden sonst veralten
+  if (!MULTI) await forgetKids(kidsInUse());
   const family = config.widgetFamily || "medium", hit = findKid(args.widgetParameter);
-  if (hit) { useKid(hit.kid.id); NAME = kidLabel(hit.kid); }
+  const other = otherKid(args.widgetParameter);
+  if (hit && MULTI) { useKid(hit.kid.id); NAME = kidLabel(hit.kid); }
   if (Date.now() - store.ok > FRESH) await refresh(false);
-  const widget = createWidget(buildView(new Date()), family, chosen(family, args.widgetParameter));
+  const widget = createWidget(buildView(new Date()), family, { ...chosen(family, args.widgetParameter), other });
   // Antippen öffnet Gong gleich bei diesem Kind
   if (KID) widget.url = openLink();
+  if (other) widget.url = BETA_PAGE;
   Script.setWidget(widget);
   // Erst wenn das Widget fertig ist, damit es nie auf GitHub wartet
   await notifyUpdate();
@@ -38,24 +42,25 @@ if (config.runsInWidget) {
   // Kurzbefehle: "check" prüft nur und meldet Änderungen, alles andere ist eine Frage an Gong.
   // Siri gibt Scripts nur wenige Sekunden. Dauert es länger, holt iOS Scriptable nach vorn.
   // Deshalb lädt Gong für eine Frage nur das Nötigste und antwortet spätestens nach SIRI_WAIT mit dem letzten Stand.
-  const hit = findKid(question);
+  const hit = findKid(question), other = otherKid(question);
   if (hit) { useKid(hit.kid.id); question = hit.rest || "naechste"; }
   if (question === "check") {
     await refresh(false);
     for (const k of kidsInUse()) { useKid(k.id); if (KID) await refresh(false); }
     await notifyUpdate();
   }
-  else if (Date.now() - store.ok > SIRI_FRESH) {
+  else if (!other && Date.now() - store.ok > SIRI_FRESH) {
     const code = questionCode(question || "naechste");
     await Promise.race([refresh(false, { extras: code === "hausaufgaben" ? ["homework"] : [] }), new Promise(r => Timer.schedule(SIRI_WAIT, false, r))]);
   }
   if (question !== "check") {
-    const text = siriAnswer(question || "naechste", buildView(new Date()));
+    const text = other ? tr(KIDS_BETA) : siriAnswer(question || "naechste", buildView(new Date()));
     Script.setShortcutOutput(text);
     // Aus der Kurzbefehle-App liest Siri das Ergebnis selbst vor, sonst würde es doppelt gesprochen
     if (config.runsWithSiri && !args.shortcutParameter) Speech.speak(text);
   }
 } else {
+  if (!MULTI) await forgetKids(kidsInUse());
   await runApp(args.queryParameters || {});
 }
 Script.complete();

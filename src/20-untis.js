@@ -161,7 +161,7 @@ async function bearer(sid) {
 async function whoAmI(sid) {
   const d = await get(`${base()}/api/rest/view/v1/app/data`, { Cookie: cookie(sid), Authorization: `Bearer ${await bearer(sid)}` });
   const u = d.user || {}, kids = (Array.isArray(u.students) ? u.students : []).filter(s => s && s.id).map((s, i) => ({ id: s.id, name: String(s.displayName || s.name || "").trim() || tr("Kind {n}", { n: i + 1 }) }));
-  if (kids.length > 1) askChild(kids);
+  if (kids.length > 1) { if (MULTI) askChild(kids); else { KIDS = kids; if (!S.school.child) S.school = { ...S.school, child: kids[0].id }; } }
   if (kids.length) return { id: (kids.find(k => k.id === S.school.child) || kids[0]).id, type: 5 };
   if (u.person && u.person.id) return { id: u.person.id, type: (u.roles || []).includes("TEACHER") ? 2 : 5 };
   throw new Error(tr("Kein persönlicher Stundenplan gefunden"));

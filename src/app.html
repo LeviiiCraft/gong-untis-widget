@@ -98,10 +98,10 @@ nav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-b
 @media(prefers-reduced-transparency:reduce){.glass,.sheet{background:var(--card);backdrop-filter:none;-webkit-backdrop-filter:none}}
 </style></head><body><div id="app"></div>
 <script>
-// Brücke zum Script: call() schickt eine Aktion, die Antwort kommt über Gong.reply
+// Brücke zum Script: call() schickt eine Aktion. data bleibt getrennt, denn manche Aktionen haben selbst eine id. Die Antwort kommt über Gong.reply
 const queue=[],pending={};let waiter=null,ids=0;
 window.Gong={next(cb){queue.length?cb(queue.shift()):waiter=cb},reply(id,data){const f=pending[id];delete pending[id];f&&f(data)}};
-const call=(t,data={})=>new Promise(r=>{const id=++ids;pending[id]=r;const m=JSON.stringify({...data,id,t});if(waiter){const w=waiter;waiter=null;w(m)}else queue.push(m)});
+const call=(t,data={})=>new Promise(r=>{const id=++ids;pending[id]=r;const m=JSON.stringify({id,t,data});if(waiter){const w=waiter;waiter=null;w(m)}else queue.push(m)});
 
 const $=(s,e=document)=>e.querySelector(s),$$=(s,e=document)=>[...e.querySelectorAll(s)],app=$("#app");
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
@@ -196,7 +196,7 @@ async function signIn(user,pass,code=""){
 }
 function chooseAccount(r,next){
   if(r.choose==="zeiten")return askTimes(r.list,next);if(r.choose==="weg")return askCourses(r.list,next);
-  wizard(`<h1>${r.choose==="child"?t("Wessen Stundenplan?"):r.choose==="klasse"?t("Welche Klasse?"):r.choose==="plan"?t("Welcher Plan?"):t("Welche Schule?")}</h1><p>${r.choose==="plan"?t("Stimmt dein persönlicher Plan nicht ganz, nimm den der Klasse. Danach wählst du deine Kurse."):r.choose==="child"?r.list.some(x=>x.id==="selbst")?pick.school.type==="sm"?t("Dein Konto gehört zu einer Lehrkraft und zu mindestens einem Kind. Du kannst später im Plan wechseln."):t("Sdui nennt zu deinem Konto mehrere Personen. Bist du selbst Schülerin oder Schüler, nimm deinen eigenen Plan."):t("Zu deinem Konto gehören mehrere Kinder. Nimm erst mal eins, zwischen den anderen wechselst du später im Plan."):r.choose==="klasse"?pick.school.auth==="guest"?t("Gong zeigt den Plan der ganzen Klasse, auch mit Kursen, die du nicht hast."):t("Dein Konto hat keinen eigenen Stundenplan. Gong zeigt dann den Plan deiner Klasse."):t("Mit dieser E-Mail gibt es mehrere Konten.")}</p><div class="list" style="margin-top:16px">${r.list.map((x,i)=>`<button class="item tap" data-i="${i}"><span class="tile" style="${grad(...A.palette[6])}">${ico(r.choose==="child"?"person.crop.circle.fill":"building.2.fill")}</span><span class="grow b">${esc(x.name)}</span>${ico("chevron.right")}</button>`).join("")}</div>`,"","login");
+  wizard(`<h1>${r.choose==="child"?t("Wessen Stundenplan?"):r.choose==="klasse"?t("Welche Klasse?"):r.choose==="plan"?t("Welcher Plan?"):t("Welche Schule?")}</h1><p>${r.choose==="plan"?t("Stimmt dein persönlicher Plan nicht ganz, nimm den der Klasse. Danach wählst du deine Kurse."):r.choose==="child"?r.list.some(x=>x.id==="selbst")?pick.school.type==="sm"?(A.beta?t("Dein Konto gehört zu einer Lehrkraft und zu mindestens einem Kind. Du kannst später im Plan wechseln."):t("Dein Konto gehört zu einer Lehrkraft und zu mindestens einem Kind.")):t("Sdui nennt zu deinem Konto mehrere Personen. Bist du selbst Schülerin oder Schüler, nimm deinen eigenen Plan."):(A.beta?t("Zu deinem Konto gehören mehrere Kinder. Nimm erst mal eins, zwischen den anderen wechselst du später im Plan."):t("Zu deinem Konto gehören mehrere Kinder.")):r.choose==="klasse"?pick.school.auth==="guest"?t("Gong zeigt den Plan der ganzen Klasse, auch mit Kursen, die du nicht hast."):t("Dein Konto hat keinen eigenen Stundenplan. Gong zeigt dann den Plan deiner Klasse."):t("Mit dieser E-Mail gibt es mehrere Konten.")}</p><div class="list" style="margin-top:16px">${r.list.map((x,i)=>`<button class="item tap" data-i="${i}"><span class="tile" style="${grad(...A.palette[6])}">${ico(r.choose==="child"?"person.crop.circle.fill":"building.2.fill")}</span><span class="grow b">${esc(x.name)}</span>${ico("chevron.right")}</button>`).join("")}</div>`,"","login");
   $(".foot").remove();on("[data-i]",e=>next(r.list[e.dataset.i].id));
 }
 // Das Schulportal nennt keine Uhrzeiten. Ändert man eine, rücken die Stunden danach mit
@@ -483,7 +483,7 @@ addEventListener("pointerdown",()=>{const m=JSON.stringify({t:"touched"});if(wai
   if(!A.ready)return go("welcome");
   // Aus einer Mitteilung geöffnet: gleich zum passenden Tag oder Bereich
   const o=A.open;if(o&&o.tab&&o.tab!=="update"){tab="school";seg=o.tab==="homework"?"homework":"news"}else if(o&&o.day){tab="plan";day=o.day}
-  home();
+  home();if(A.notice)toast(A.notice);
   if(o&&o.tab==="update")updateSheet();
   if(A.blocked){pick.school=A.school;pick.user=A.user;step="login";return login(t("{p} hat die Anmeldung abgelehnt. Hast du dein Passwort geändert? Dann melde dich neu an.",{p:A.portal}))}
   await new Promise(r=>setTimeout(r,1500));

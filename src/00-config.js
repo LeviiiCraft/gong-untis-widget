@@ -7,9 +7,12 @@
 // Copyright (C) 2026 LeviiiCraft. Alle Rechte vorbehalten. Private Nutzung erlaubt, Weitergabe nur mit Erlaubnis:
 // https://github.com/LeviiiCraft/gong-untis-widget/blob/main/LICENSE
 
-const VERSION = "1.12.0";
+const VERSION = "1.12.3";
 // Zeigt, was noch niemand mit echtem Konto bestätigt hat. Nur im Branch beta an
 const BETA = false;
+// Mehrere Kinder sind noch mit keinem echten Elternkonto bestätigt, deshalb nur in der Beta
+const MULTI = BETA;
+const KIDS_BETA = "Mehrere Kinder gehen gerade nur in der Beta: gong-widget.github.io/beta", BETA_PAGE = "https://gong-widget.github.io/beta";
 const REPO = "LeviiiCraft/gong-untis-widget";
 
 // Farben für Fächer: [hell, dunkel, dunkle Schrift]

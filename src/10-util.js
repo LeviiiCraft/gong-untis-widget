@@ -82,7 +82,7 @@ function useMain() {
 function useKid(id) {
   useMain();
   const kid = S.kids.find(k => String(k.id) === String(id));
-  if (S.demo || !S.school || !kid || String(S.school.child) === String(id)) return;
+  if (!MULTI || S.demo || !S.school || !kid || String(S.school.child) === String(id)) return;
   const f = kidFiles(id), { weg, ...school } = S.school;
   MAIN = { school: S.school, person: S.person };
   KID = String(id);
@@ -114,7 +114,9 @@ function findKid(text) {
   return null;
 }
 // Der Name des Kindes, das gerade gezeigt wird. Leer, wenn es nur eins gibt
-const shownKid = () => S.demo || !S.school || S.kids.length < 2 ? null : S.kids.find(k => String(k.id) === String(S.school.child)) || null;
+const shownKid = () => !MULTI || S.demo || !S.school || S.kids.length < 2 ? null : S.kids.find(k => String(k.id) === String(S.school.child)) || null;
+// Ohne MULTI darf ein Widget oder eine Frage für ein anderes Kind nie still den Plan des ersten zeigen. true, wenn genau das passieren würde
+const otherKid = text => { const hit = !MULTI && findKid(text); return !!hit && String(hit.kid.id) !== String(S.school && S.school.child); };
 const kidsInUse = () => S.kids.filter(k => fm.fileExists(kidFiles(k.id).cache));
 // Vor einer neuen Anmeldung und beim Löschen: nichts von den Kindern bleibt zurück
 async function forgetKids(kids) {

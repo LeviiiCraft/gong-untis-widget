@@ -491,7 +491,7 @@ test("Schulmanager: falsches Passwort sperrt weitere Versuche", async () => {
 test("Schulmanager: mehrere Schulen, mehrere Kinder", async () => {
   const kids = [{ student: { id: 1, firstname: "Ada", lastname: "B", classId: 5 } }, { student: { id: 2, firstname: "Ben", lastname: "B", classId: 6 } }];
   const server = smServer({ login: b => b.userId === 11 ? { jwt: "J1", user: { associatedParents: kids } } : { multipleAccounts: [{ id: 11, label: "Schule A" }, { id: 12, label: "Schule B" }] } });
-  const d = device({ now: THURSDAY, server });
+  const d = device({ now: THURSDAY, beta: true, server });
   const r = await d.run({ extra: `const go = async x => { const r = await ACTIONS.login({ school: { ...${JSON.stringify(SM)}, ...x }, user: "a", pass: "b" }); return r.choose ? [r.choose, r.list.map(y => y.name)] : r.error || S.person.id; };
     return [await go({}), S.school, await go({ userId: 11 }), await go({ userId: 11, child: 2 })];` });
   assert.deepEqual(r, [["userId", ["Schule A", "Schule B"]], null, ["child", ["Ada B", "Ben B"]], 2]);
@@ -509,7 +509,7 @@ test("Schulmanager: Lehrerkonto zeigt den eigenen Plan mit Klassen", async () =>
   const teacher = { id: 77, abbreviation: "Kl", firstname: "Kim", lastname: "Klein" }, cls = (l, ...names) => ({ ...l, classes: names.map((name, id) => ({ id, name })) });
   const user = { associatedTeachers: [teacher], associatedParents: [], associatedStudent: null };
   const server = smServer({ login: () => ({ jwt: "J1", user }), lessons: [at("2026-12-17", 3, { actualLesson: cls(M, "7a", "7b") }), at("2026-12-17", 4, { type: "cancelledLesson", originalLessons: [cls(D, "9c")] })] });
-  const d = device({ now: THURSDAY, server }), r = await d.run({ extra: smLoginCode() });
+  const d = device({ now: THURSDAY, beta: true, server }), r = await d.run({ extra: smLoginCode() });
   assert.equal(r.error, undefined);
   await d.run({ extra: "await ACTIONS.finish();" });
   const asked = server.log.filter(x => x.path === "calls").flatMap(x => x.body.requests);
@@ -527,10 +527,10 @@ test("Schulmanager: Lehrerkonto zeigt den eigenen Plan mit Klassen", async () =>
   await d.run({ widget: "small", param: "ada" });
   assert.equal(server.log.filter(x => x.path === "calls").flatMap(x => x.body.requests)[0].parameters.student.id, 1);
   // Wer schon mit dem Kind angemeldet war, wird im Widget nicht plötzlich gefragt
-  const old = device({ now: THURSDAY, server, keys: { "gong-user": "a", "gong-pass": "b" }, files: { "docs/gong-settings.json": JSON.stringify({ ready: true, school: SM, person: { id: 1, type: 5 } }) } });
+  const old = device({ now: THURSDAY, beta: true, server, keys: { "gong-user": "a", "gong-pass": "b" }, files: { "docs/gong-settings.json": JSON.stringify({ ready: true, school: SM, person: { id: 1, type: 5 } }) } });
   await old.run({ widget: "small" });
   assert.equal(JSON.parse(old.keys["gong-token"]).student.id, 1);
-  assert.match((await device({ now: THURSDAY, server: smServer({ login: () => ({ jwt: "J", user: {} }) }) }).run({ extra: smLoginCode() })).error, /hängt kein Stundenplan/);
+  assert.match((await device({ now: THURSDAY, beta: true, server: smServer({ login: () => ({ jwt: "J", user: {} }) }) }).run({ extra: smLoginCode() })).error, /hängt kein Stundenplan/);
 });
 
 test("Schulmanager: Zwei-Faktor fragt einmal nach dem Code und merkt sich das Gerät", async () => {
@@ -613,7 +613,7 @@ const PARENT = { server: "abc.webuntis.com", login: "abc", name: "ABC" };
 const parentLogin = (more = {}, after = "") => `const r = await ACTIONS.login({ school: ${JSON.stringify({ ...PARENT, ...more })}, user: "eltern", pass: "geheim" }); if (!r.choose && !r.error) await ACTIONS.finish(); ${after} return r;`;
 
 test("Mehrere Kinder: WebUntis fragt nach dem Kind, Widgets zeigen über den Parameter jedes", async () => {
-  const server = parentServer(), d = device({ now: THURSDAY, server });
+  const server = parentServer(), d = device({ now: THURSDAY, server, beta: true });
   assert.deepEqual(await d.run({ extra: parentLogin() }), { choose: "child", list: [{ id: 31, name: "Muster Lena" }, { id: 32, name: "Muster Tom" }] });
   const r = await d.run({ extra: parentLogin({ child: 31 }) });
   assert.deepEqual(r.kids, [{ id: 31, label: "Lena", param: "lena", on: true }, { id: 32, label: "Tom", param: "tom", on: false }]);
@@ -634,7 +634,7 @@ test("Mehrere Kinder: WebUntis fragt nach dem Kind, Widgets zeigen über den Par
 });
 
 test("Mehrere Kinder: wechseln in der App, Siri mit Namen, Mitteilungen getrennt", async () => {
-  const o = {}, server = parentServer(o), d = device({ now: THURSDAY, server });
+  const o = {}, server = parentServer(o), d = device({ now: THURSDAY, server, beta: true });
   await d.run({ extra: parentLogin({ child: 31 }) });
   const r = await d.run({ extra: `const a = await ACTIONS.kid({ id: 32 }); await ACTIONS.saveLang({ lang: "de" }); const b = await ACTIONS.kid({ id: 31 }); await ACTIONS.copy({ text: "woche ozean tom" }); await ACTIONS.copy({ text: "woche ozean max" });
     return [a, b].map(x => [x.kids.find(k => k.on).label, x.subjects.map(s => s.code).join(), x.info.homework.map(h => h.text).join()]);` });
@@ -662,7 +662,7 @@ test("Mehrere Kinder: wechseln in der App, Siri mit Namen, Mitteilungen getrennt
 });
 
 test("Mehrere Kinder: falsches Passwort in einem Widget sperrt weitere Versuche für alle", async () => {
-  const server = parentServer(), d = device({ now: THURSDAY, server });
+  const server = parentServer(), d = device({ now: THURSDAY, server, beta: true });
   await d.run({ extra: parentLogin({ child: 31 }) });
   server.o.deny = true;
   d.clock.now = "2026-12-17T12:05";
@@ -670,6 +670,48 @@ test("Mehrere Kinder: falsches Passwort in einem Widget sperrt weitere Versuche 
   for (const param of ["tom", "lena", "tom", ""]) await d.run({ widget: "small", param });
   assert.equal(server.log.filter(x => x === "authenticate").length, 1);
   assert.equal(JSON.parse(d.files["docs/gong-settings.json"]).school.child, 31);
+});
+
+test("Mehrere Kinder: Die normale Version zeigt nur das gewählte Kind und nie still den falschen Plan", async () => {
+  const server = parentServer(), d = device({ now: THURSDAY, server, beta: true });
+  // Stand aus 1.12.0: zwei Kinder, Tom hat schon einen eigenen Plan und geplante Mitteilungen
+  await d.run({ extra: parentLogin({ child: 31 }) });
+  await d.run({ widget: "medium", param: "tom" });
+  assert.ok(d.files["docs/gong-cache-32.json"]);
+  const e = device({ now: "2026-12-17T10:35", server, beta: false, files: d.files, keys: d.keys }), show = async param => await e.run({ widget: "medium", param });
+  for (const p of ["tag tom", "kind2"]) { const w = await show(p); assert.match(w.texts.join(" "), /nur in der Beta/, p); assert.ok(!/Deutsch|Mathe/.test(w.texts.join(" ")), p); assert.match(w.url, /gong-widget\.github\.io\/beta/); }
+  for (const p of ["", "tag", "tag lena"]) { const w = await show(p); assert.match(w.texts.join(" "), /Deutsch/, p); assert.equal(w.url, undefined); }
+  assert.equal(e.files["docs/gong-cache-32.json"], undefined);
+  assert.ok(e.log.removed.includes("gong-abend-32"));
+  const r = await e.run({ extra: `const a = appState(), k = await ACTIONS.kid({ id: 32 }); return [a.kids, k.kids, k.subjects.map(s => s.code).join(), S.school.child];` });
+  assert.deepEqual(r, [[], [], "D", 31]);
+  for (const [q, want] of [["Was hat Tom heute?", /nur in der Beta/], ["heute", /Deutsch/]]) { await e.run({ shortcut: q }); assert.match(e.log.output.at(-1), want, q); }
+  // Zurück in der Beta ist alles wieder da
+  const f = device({ now: "2026-12-17T10:55", server, beta: true, files: e.files, keys: e.keys });
+  assert.match((await f.run({ widget: "medium", param: "tag tom" })).texts.join(" "), /^Tom .*Mathe/);
+});
+
+test("Mehrere Kinder: neue Anmeldung in der normalen Version nimmt bei WebUntis das erste Kind", async () => {
+  const d = device({ now: THURSDAY, server: parentServer(), beta: false }), r = await d.run({ extra: parentLogin() });
+  assert.deepEqual([r.error, r.choose, r.kids, r.subjects.map(s => s.code).join()], [undefined, undefined, [], "D"]);
+  assert.match((await d.run({ widget: "medium", param: "tag tom" })).texts.join(" "), /nur in der Beta/);
+  assert.match((await d.run({ widget: "medium", param: "tag lena" })).texts.join(" "), /Deutsch/);
+  // In der Beta kann man danach sofort wechseln, ohne neue Anmeldung
+  const b = device({ now: THURSDAY, server: parentServer(), beta: true, files: d.files, keys: d.keys });
+  assert.deepEqual(await b.run({ extra: `return appState().kids.map(k => [k.label, k.on]);` }), [["Lena", true], ["Tom", false]]);
+});
+
+test("Hausaufgaben abhaken kommt über die echte Brücke der Seite an", async () => {
+  const { readFileSync } = await import("node:fs"), html = readFileSync(new URL("../src/app.html", import.meta.url), "utf8");
+  const bridge = html.slice(html.indexOf("const queue=[]"), html.indexOf("const $=(s"));
+  const sent = new Function("window", `${bridge}; call("doneHomework",{id:1,done:true}); call("doneHomework",{id:2,done:true}); call("doneHomework",{id:2,done:false}); return queue;`)({});
+  const d = await demo(THURSDAY, { webView: StrictWebView });
+  Object.assign(StrictWebView, { blank: false, answers: [], messages: sent.map(m => JSON.parse(m)) });
+  const app = d.run();
+  while (StrictWebView.answers.length < 3) await new Promise(r => setTimeout(r, 50));
+  StrictWebView.close();
+  await app;
+  assert.deepEqual(JSON.parse(d.files["docs/gong-settings.json"]).done, [1]);
 });
 
 test("WebUntis mit Schlüssel statt Passwort", async () => {
@@ -973,7 +1015,7 @@ test("Sdui: Schüler mit zwei Eltern in der Familie bekommt den eigenen Plan", a
 });
 
 test("Sdui: ein Widget für jedes Kind", async () => {
-  const family = [{ id: 5, firstname: "Ida" }, { id: 6, firstname: "Max" }], server = sduiServer({ family }), d = device({ now: THURSDAY, server });
+  const family = [{ id: 5, firstname: "Ida" }, { id: 6, firstname: "Max" }], server = sduiServer({ family }), d = device({ now: THURSDAY, beta: true, server });
   assert.deepEqual((await d.run({ extra: sduiLoginCode({ child: 5 }) + " " })).kids.map(k => [k.param, k.on]), [["selbst", false], ["ida", true], ["max", false]]);
   await d.run({ extra: "await ACTIONS.finish();" });
   const asked = async param => { server.log.length = 0; d.clock.now = new Date(new Date(d.clock.now).getTime() + 6 * 60e3).toISOString(); await d.run({ widget: "small", param }); return [...new Set(server.log.map(x => x.path).filter(p => p.startsWith("timetables/")))]; };
