@@ -1,5 +1,12 @@
 # Änderungen
 
+## 1.12.5
+
+- Neu in der Beta: Hat deine Schule keinen Online-Stundenplan, trägst du deinen Plan einfach selbst ein.
+- Uhrzeiten einmal festlegen, dann pro Tag die Fächer antippen. Räume sind freiwillig, A- und B-Woche gehen auch.
+- Fällt etwas aus, tippst du im Plan auf die Stunde. Ferien und freie Tage trägst du darunter ein.
+- Ausfälle und Vertretungen kann Gong bei einem eigenen Plan nicht von selbst melden.
+
 ## 1.12.4
 
 - Wer mehrere Kinder nutzt, bleibt jetzt in der Beta. Im normalen Gong gibt es das vorerst nicht mehr.

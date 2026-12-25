@@ -1,7 +1,8 @@
 // ---------- Fächer ----------
 function guessSubject(code) {
   const long = store.names[code] || code, key = `${code}|${long}`.toLowerCase();
-  for (const [test, name, short, color, icon] of RULES) if (test.test(key) || test.test(long.toLowerCase())) return { name, short, color, icon };
+  // Wer sein Fach selbst eingetippt hat, will genau das lesen. Farbe und Symbol kommen trotzdem aus der Liste
+  for (const [test, name, short, color, icon] of RULES) if (test.test(key) || test.test(long.toLowerCase())) return isOwnPlan() && code !== name ? { name: code, short: code.length < 10 ? code : short, color, icon } : { name, short, color, icon };
   let hash = 0;
   for (const c of code) hash = (hash * 31 + c.charCodeAt(0)) % 997;
   return { name: long.length <= 18 ? long : code, short: code.slice(0, 8), color: hash % PALETTE.length, icon: "book.fill" };
@@ -40,6 +41,8 @@ const holidayOn = d => store.holidays.find(h => h.a <= d && d <= h.b) || null;
 // Viele Schulen löschen ausgefallene Stunden einfach aus dem Plan. Deshalb der Vergleich mit den
 // Wochen gleicher Parität (gerade/ungerade KW): Was davor und danach im Plan steht, gilt als regulär.
 function regular(d) {
+  // Im eigenen Plan fehlt nie etwas von selbst
+  if (isOwnPlan()) return [];
   // EduPage und DieSchulApp lassen ausgefallene Stunden markiert im Plan stehen. Fehlt dort eine, war sie nie geplant
   if ((isEdu() || isApp()) && !S.demo) return [];
   const mon = monday(d), offset = dayDiff(mon, d), parity = isoWeek(mon) % 2;

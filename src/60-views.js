@@ -466,7 +466,7 @@ function viewList(w, view, family, exams) {
     w.addSpacer();
     icon(w, exams ? "party.popper.fill" : "checkmark.circle.fill", 30, T.green);
     w.addSpacer(8);
-    txt(w, exams ? tr("Keine Klausur") : tr("Alles normal"), F.heavy(17), T.text);
+    txt(w, exams ? tr("Keine Klausur") : isOwnPlan() ? tr("Nichts markiert") : tr("Alles normal"), F.heavy(17), T.text);
     txt(w, exams ? tr("nichts eingetragen") : tr("nächste 2 Wochen"), F.med(12), T.dim);
     w.addSpacer();
     return;
@@ -530,7 +530,7 @@ function lockFacts(view, kind) {
   if (kind === "woche") {
     const week = weekDays(view), kw = tr("KW {n}", { n: isoWeek(week[1]) }), gone = week.flatMap(planDay).filter(p => p.kind === "cancel").length;
     const ends = week.map(d => { const l = active(planDay(d)); return `${DAYS[weekday(d)]} ${l.length ? hm(Math.max(...l.map(p => p.e))) : tr("frei")}`; });
-    return { inline: `${kw}: ${gone ? lost(gone) : tr("keine Ausfälle")}`, circle: [kw, gone ? `${gone} ✕` : "✓"], rows: [`${tr("Schulschluss")}, ${kw}${gone ? `, ${gone} ✕` : ""}`, ends.slice(0, 3).join("  "), ends.slice(3).join("  ")] };
+    return { inline: `${kw}: ${gone ? lost(gone) : isOwnPlan() ? ownSideName(week[1]) || tr("Eigener Plan") : tr("keine Ausfälle")}`, circle: [kw, gone ? `${gone} ✕` : isOwnPlan() ? (ownSideName(week[1]) || "–")[0] : "✓"], rows: [`${tr("Schulschluss")}, ${kw}${gone ? `, ${gone} ✕` : ""}`, ends.slice(0, 3).join("  "), ends.slice(3).join("  ")] };
   }
   if (kind === "countdown") {
     const g = countdownGoal(view);
@@ -544,7 +544,8 @@ function lockFacts(view, kind) {
       rows: [`${tr("Klausur {n}", { n: name(p) })}`, `${inDays(n)}, ${wd(p.d)}${hm(p.s)}  ${roomOf(p)}`.trim(), q ? tr("Dann {n}", { n: `${name(q)}, ${shortDate(q.d)}` }) : ""] };
   }
   const list = upcoming(today, view.t, 14, p => !["std", "exam", "event"].includes(p.kind)), gone = list.filter(p => p.kind === "cancel").length;
-  if (!list.length) return { inline: tr("Alles normal"), circle: [tr("Ausfälle"), "0"], rows: [tr("Alles normal"), tr("nächste 2 Wochen"), ""] };
+  const calm = isOwnPlan() ? tr("Nichts markiert") : tr("Alles normal");
+  if (!list.length) return { inline: calm, circle: [tr("Ausfälle"), "0"], rows: [calm, tr("nächste 2 Wochen"), ""] };
   // Ausfälle zuerst, wie im mittleren Widget
   const lines = [...list].sort((a, b) => (b.kind === "cancel") - (a.kind === "cancel")).map(p => `${wd(p.d)}${hm(p.s)} ${short(p)} ${p.kind === "cancel" ? tr("entfällt") : tr(TAGS[p.kind] || "Geändert")}`);
   return { inline: lines[0], circle: gone ? [tr("Ausfälle"), String(gone)] : [tr("Änderungen"), String(list.length)], rows: [gone ? lost(gone) : tr("Änderungen"), lines[0], lines[1] || ""] };

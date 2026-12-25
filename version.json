@@ -1,8 +1,9 @@
 {
-  "version": "1.12.4",
+  "version": "1.12.5",
   "notes": [
-    "Wer mehrere Kinder nutzt, bleibt jetzt in der Beta. Im normalen Gong gibt es das vorerst nicht mehr.",
-    "Kinder an verschiedenen Schulen: Unter Mehr fügst du ein weiteres Kind mit eigenem Login hinzu.",
-    "Hausaufgaben abhaken und zwischen Kindern wechseln funktioniert jetzt."
+    "Neu in der Beta: Hat deine Schule keinen Online-Stundenplan, trägst du deinen Plan einfach selbst ein.",
+    "Uhrzeiten einmal festlegen, dann pro Tag die Fächer antippen. Räume sind freiwillig, A- und B-Woche gehen auch.",
+    "Fällt etwas aus, tippst du im Plan auf die Stunde. Ferien und freie Tage trägst du darunter ein.",
+    "Ausfälle und Vertretungen kann Gong bei einem eigenen Plan nicht von selbst melden."
   ]
 }

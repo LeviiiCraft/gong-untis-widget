@@ -238,6 +238,7 @@ function parseWeek(data, id) {
 // Lädt diese und nächste Woche frisch, dazu Vergleichswochen für die Ausfall-Erkennung
 // quick: für Siri nur diese und nächste Woche, damit die Antwort in wenigen Sekunden kommt. quick.extras nennt, was zusätzlich geladen wird
 async function update(today, all, ready, quick = null) {
+  if (isOwnPlan()) return ownUpdate(today);
   const cur = monday(today), stamp = Date.now();
   const session = S.demo ? null : ready || await (isSM() ? smOpen() : isSdui() ? sduiOpen() : isLanis() ? lanisOpen() : isIserv() ? iservOpen() : isEdu() ? eduOpen() : isApp() ? appOpen() : login(Keychain.get(KEY_USER), Keychain.get(KEY_PASS)));
   if (session) session.all = !!all;

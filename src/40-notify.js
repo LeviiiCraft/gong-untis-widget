@@ -65,7 +65,8 @@ async function notify(view) {
       fresh[key] = 1;
       if (!seen[key]) lines.push(`${hm(p.s)} ${describe(p)}${p.text && p.kind !== "event" ? ` (${p.text})` : ""}`);
     }
-    if (first || !S.push.changes) continue;
+    // Am eigenen Plan ändert nur man selbst etwas, das muss Gong nicht melden
+    if (first || !S.push.changes || isOwnPlan()) continue;
     const opts = { day: d, action: tr("Plan ansehen") };
     if (!list.length && store.full[d]) await push(dayName(d), tr("Es ist kein Unterricht mehr eingetragen."), opts);
     else if (lines.length) await push(`${dayLabel(d, today)}: ${changes(lines.length)}`, lines.join("\n"), opts);
@@ -132,7 +133,7 @@ async function planMorning(view) {
   if (!d) return;
   const real = active(planDay(d)), gone = planDay(d).filter(p => p.kind === "cancel").length, exam = planDay(d).find(p => p.kind === "exam"), hw = homeworkFor(d);
   const body = [
-    gone ? tr("{n} entfällt heute", { n: plural(gone, "Stunde", "Stunden") }) : tr("Alles nach Plan."),
+    gone ? tr("{n} entfällt heute", { n: plural(gone, "Stunde", "Stunden") }) : isOwnPlan() ? tr("Nach deinem eigenen Plan.") : tr("Alles nach Plan."),
     exam ? tr("Klausur {n} um {t}", { n: subject(exam).name, t: hm(exam.s) }) : "",
     hw.length ? tr("Hausaufgaben: {l}", { l: hw.map(h => subject({ subj: h.subj }).name).join(", ") }) : "",
   ].filter(Boolean).join("\n");

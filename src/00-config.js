@@ -7,7 +7,7 @@
 // Copyright (C) 2026 LeviiiCraft. Alle Rechte vorbehalten. Private Nutzung erlaubt, Weitergabe nur mit Erlaubnis:
 // https://github.com/LeviiiCraft/gong-untis-widget/blob/main/LICENSE
 
-const VERSION = "1.12.4";
+const VERSION = "1.12.5";
 // Zeigt, was noch niemand mit echtem Konto bestätigt hat. Nur im Branch beta an
 const BETA = true;
 // Mehrere Kinder sind noch mit keinem echten Elternkonto bestätigt, deshalb nur in der Beta
@@ -81,7 +81,7 @@ const SOUNDS = { default: "Standard", popup: "Pop", event: "Ereignis", complete:
 
 const DEFAULT_SETTINGS = {
   school: null, person: null, demo: false, blocked: false, ready: false,
-  subjects: {}, teachers: {}, views: {}, kids: [], accounts: [], nick: "", updates: true, lang: "auto",
+  subjects: {}, teachers: {}, views: {}, kids: [], accounts: [], draft: null, nick: "", updates: true, lang: "auto",
   // Mitteilungen: Uhrzeiten als 1930 für 19:30, Ruhezeit von quietFrom bis quietTo, exams = Tage vorher (0 = aus)
   push: { changes: true, evening: true, hour: 19, morning: false, morningAt: 630, exams: 2, homework: true, news: true, inbox: true, updates: true, quiet: true, quietFrom: 2200, quietTo: 630, sound: "default", rich: true },
   // Anpassungen: was die Widgets zeigen, eigene Designfarben, Akzentfarbe der App

@@ -1971,3 +1971,87 @@ for (const [a, b] of Object.keys(PORTALS).flatMap(p => p === "WebUntis" ? [] : [
   assert.deepEqual(await codes(), before);
   assert.deepEqual([d.keys["gong-user"], d.keys["gong-pass"], d.keys["gong-user-konto2"], d.keys["gong-pass-konto2"]], [A[1], A[2], B[1], B[2]]);
 });
+
+// ---------- Eigener Plan ----------
+// Donnerstag, 17.12.2026 liegt in KW 51. Mathe doppelt, dann Bio, in der B-Woche stattdessen Sport
+const OWN = (more = {}) => { const day = (...l) => [0, 1, 2, 3].map(i => l[i] || 0), M = ["Mathe", "112"], none = day();
+  return { times: [[800, 845], [845, 930], [945, 1030], [1030, 1115]], ab: true, a: 20261214, free: [], off: [],
+    days: [[day(M), none, none, day(M, M, ["Biologie", ""]), day(0, ["Förder Mathe", ""], 0, ["Kunst", ""]), none], [day(["Sport", "Halle"]), none, none, day(M, M, ["Sport", "Halle"]), none, none]], ...more }; };
+const saveOwn = (plan = OWN(), more = "") => `await ACTIONS.login({ school: { type: "eigen", eigen: ${JSON.stringify(plan)} }, user: "", pass: ""${more} })`;
+const ownDevice = async (plan, now = THURSDAY) => { const d = device({ now }); const state = await d.run({ extra: `await ACTIONS.finish(); return ${saveOwn(plan)};` }); return { d, state }; };
+
+test("Eigener Plan: A- und B-Woche, Widgets und Siri ohne Netz", async () => {
+  const { d, state } = await ownDevice();
+  assert.equal(state.error, undefined);
+  const of = n => state.days.find(x => x.d === n);
+  assert.deepEqual(of(20261217).list.map(p => [p.s, p.e, p.name, p.room]), [["08:00", "09:30", "Mathe", "112"], ["09:45", "10:30", "Biologie", ""]]);
+  assert.deepEqual(of(20261224).list.map(p => p.name), ["Mathe", "Sport"]);
+  assert.match(of(20261217).full, /KW 51, A-Woche$/);
+  assert.match(of(20261224).full, /KW 52, B-Woche$/);
+  // Selbst eingetippte Fächer heißen, wie man sie nennt
+  assert.deepEqual(of(20261218).list.map(p => p.name), ["Förder Mathe", "Kunst"]);
+  // Der Wechsel geht über den Jahreswechsel weiter, obwohl KW 53 und KW 1 beide ungerade sind
+  const weeks = await d.run({ extra: `return [20261221, 20261228, 20270104, 20270111].map(m => (store.weeks[m].p[0] || {}).subj);` });
+  assert.deepEqual(weeks, ["Sport", "Mathe", "Sport", "Mathe"]);
+  d.clock.now = "2027-01-04T07:00";
+  for (const f of ["small", "medium", "large", "accessoryInline", "accessoryCircular", "accessoryRectangular"]) for (const v of ["jetzt", "tag", "woche", "countdown", "ausfall", "klausur"]) {
+    const t = (await d.run({ widget: f, param: v })).texts.join(" ");
+    assert.ok(t && !/undefined|NaN|Alles normal|keine Ausfälle/.test(t), `${f} ${v}: ${t}`);
+  }
+  await d.run({ shortcut: "heute", siri: true });
+  assert.match(d.log.output.at(-1), /08:00 bis 08:45: Sport/);
+  await d.run({ shortcut: "ausfall", siri: true });
+  assert.match(d.log.output.at(-1), /Von selbst erkennt Gong/);
+  assert.equal(d.log.requests.filter(r => !r.url.startsWith("https://raw.githubusercontent.com/")).length, 0);
+  assert.ok(await d.run({ extra: `return !BETA || channel() === "beta";` }));
+});
+
+test("Eigener Plan: Ausfall für einen Tag markieren und zurücknehmen, ohne Mitteilung an sich selbst", async () => {
+  const { d } = await ownDevice();
+  d.log.notes.length = 0;
+  const kinds = s => s.days.find(x => x.d === 20261217).list.map(p => [p.s, p.e, p.kind]);
+  const set = (s, e, off, day = 20261217) => d.run({ extra: `return await ACTIONS.ownDay({ d: ${day}, s: ${s}, e: ${e}, off: ${off} });` });
+  assert.deepEqual(kinds(await set(845, 930, true)), [["08:00", "08:45", "std"], ["08:45", "09:30", "cancel"], ["09:45", "10:30", "std"]]);
+  assert.deepEqual(kinds(await set(800, 930, true)), [["08:00", "09:30", "cancel"], ["09:45", "10:30", "std"]]);
+  const other = (await d.run({ extra: `return appState();` })).days.find(x => x.d === 20261224).list;
+  assert.ok(other.every(p => p.kind === "std"), "die Woche danach bleibt");
+  assert.deepEqual(kinds(await set(800, 930, false)), [["08:00", "09:30", "std"], ["09:45", "10:30", "std"]]);
+  await set(845, 930, true, 20261218);
+  assert.deepEqual(d.log.notes.filter(n => !n.at), []);
+  assert.match(d.log.notes.filter(n => n.id === "gong-abend").at(-1).body, /Förder Mathe entfällt/);
+});
+
+test("Eigener Plan: Ferien und freie Tage", async () => {
+  const { d } = await ownDevice();
+  const s = await d.run({ extra: `return await ACTIONS.ownFree({ free: [{ a: 20261221, b: 20270103, name: "" }, { a: 20261218, b: 20261218, name: "" }, { a: 20270105, b: 20270104 }, { a: "x", b: 1 }] });` });
+  assert.equal(s.school.eigen.free.length, 2);
+  assert.deepEqual(s.days.filter(x => x.d === 20261218).map(x => [x.list.length, x.holiday]), [[0, "Freier Tag"]]);
+  assert.equal(await d.run({ extra: `buildView(new Date()); return nextSchoolDay(20261218);` }), 20270104);
+  // Den Plan bearbeiten lässt sie stehen, weil die Seite den ganzen Plan zurückschickt
+  assert.equal((await d.run({ extra: `return ${saveOwn(s.school.eigen)};` })).school.eigen.free.length, 2);
+});
+
+test("Eigener Plan: Unsinn wird abgelehnt, vorgeschlagene Fächer werden erkannt", async () => {
+  const d = device({ now: THURSDAY });
+  const r = await d.run({ extra: `
+    const bad = [null, {}, { times: [] }, ${JSON.stringify(OWN({ days: [] }))}, ${JSON.stringify(OWN({ times: [[800, 700]] }))}, ${JSON.stringify(OWN({ times: [[800, 845], [830, 900]] }))}];
+    const errors = []; for (const eigen of bad) errors.push(!!(await ACTIONS.login({ school: { type: "eigen", eigen }, user: "", pass: "" })).error);
+    const only = ${JSON.stringify(OWN())}; only.days[0] = []; only.ab = false;
+    return [errors, cleanOwn(only), S.school, OWN_FIRST.filter(n => subject({ subj: n }).name !== n)];` });
+  assert.deepEqual(r, [Array(6).fill(true), null, null, []]);
+});
+
+test("Eigener Plan: als zweites Kind, und beim Wechsel zu einem Portal bleibt er als Entwurf", async () => {
+  const server = twoSchools(), d = device({ now: THURSDAY, server, beta: true });
+  const r = await d.run({ extra: `${FIRST_LOGIN} const a = ${saveOwn(OWN(), `, account: "neu", name: "Tom", nick: "Lena"`)}; await ACTIONS.ownDay({ d: 20261217, s: 800, e: 930, off: true }); return [a, await ACTIONS.kid({ id: "erstes" })];` });
+  assert.deepEqual([r[0].own.on, r[1].own.on, r[1].school.name], [true, false, "Schule A"]);
+  assert.match((await d.run({ widget: "medium", param: "tag tom" })).texts.join(" "), /^Tom .*Mathe/);
+  assert.equal(settings(d).accounts[0].school.eigen.off.length, 2);
+  assert.equal(d.keys["gong-user"], "mama");
+  // Tom bekommt ein Portal, der getippte Plan ist nicht weg
+  await d.run({ extra: `await ACTIONS.login({ school: { server: "xyz.webuntis.com", login: "xyz", name: "Schule B" }, user: "papa", pass: "zwei", account: "konto2" });` });
+  assert.deepEqual([settings(d).accounts[0].school.name, settings(d).draft.acc, settings(d).draft.eigen.times.length], ["Schule B", "konto2", 4]);
+  assert.ok(server.log.every(([, u]) => u !== "-"), "der Platzhalter geht nie an ein Portal");
+  const draft = await d.run({ extra: `await ACTIONS.ownDraft({ acc: "", eigen: ${JSON.stringify(OWN({ days: [] }))} }); return appState().own.draft;` });
+  assert.deepEqual([draft.acc, draft.eigen.days[0].length], ["", 6]);
+});

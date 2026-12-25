@@ -14,7 +14,7 @@ function iconCSS() {
   return `:root{${out.join(";")}}`;
 }
 
-const loginName = (school, key) => !school ? "" : school.auth === "guest" ? tr("Ohne Konto") : school.type === "sm" && school.web ? tr("Schul-Login") : Keychain.contains(key) ? Keychain.get(key) : "";
+const loginName = (school, key) => !school ? "" : school.type === "eigen" ? tr("Selbst eingetragen") : school.auth === "guest" ? tr("Ohne Konto") : school.type === "sm" && school.web ? tr("Schul-Login") : Keychain.contains(key) ? Keychain.get(key) : "";
 function appState(open = null) {
   const view = buildView(new Date()), { today, t } = view;
   const lesson = (d, p) => {
@@ -28,7 +28,7 @@ function appState(open = null) {
   for (const d of [cur, ...(later.length ? later : [addDays(cur, 7)])].flatMap(m => [0, 1, 2, 3, 4, 5, 6].map(i => addDays(m, i)))) {
     if (isWeekend(d) && !planDay(d).length) continue;
     const h = holidayOn(d);
-    days.push({ d, label: DAYS[weekday(d)], n: d % 100, title: dayLabel(d, today), full: `${dayName(d)} · ${tr("KW {n}", { n: isoWeek(sundayWeek() ? addDays(d, 1) : d) })}`, holiday: h ? h.name : "", list: planDay(d).map(p => lesson(d, p)),
+    days.push({ d, label: DAYS[weekday(d)], n: d % 100, title: dayLabel(d, today), full: `${dayName(d)} · ${tr("KW {n}", { n: isoWeek(sundayWeek() ? addDays(d, 1) : d) })}${ownSideName(d) ? `, ${ownSideName(d)}` : ""}`, holiday: h ? h.name : "", list: planDay(d).map(p => lesson(d, p)),
       homework: extra.homework.filter(h => h.due === d).map(h => homeworkItem(h, today)) });
   }
   const codes = [...new Set(Object.values(store.weeks).flatMap(w => w.p.map(p => p.subj)))].filter(Boolean).sort();
@@ -38,7 +38,7 @@ function appState(open = null) {
   return {
     version: VERSION, label: VERSION + (BETA ? " Beta" : ""), beta: BETA, ready: S.ready, demo: S.demo, blocked: S.blocked, loggedIn: hasLogin(), school: S.school, portal: portal(), guest: !!S.school && S.school.auth === "guest", user: S.demo ? "Demo" : loginName(S.school, KEY_USER), account: KID && ACC ? KID : "",
     accounts: !MULTI || S.demo || !S.accounts.length ? [] : family().filter((k, i) => !i || S.accounts.includes(k)).map((k, i) => { const school = i ? k === ACC ? S.school : k.school : ACC ? MAIN.school : S.school; return { id: i ? k.id : "", name: !i && S.kids.length > 1 ? S.kids.map(kidLabel).join(", ") : kidLabel(k), school, guest: !!school && school.auth === "guest", user: loginName(school, i ? accountKeys(k.id).user : MAIN_KEYS.user) }; }),
-    nick: S.nick, oneKid: S.kids.length < 2,
+    own: ownState(today), nick: S.nick, oneKid: S.kids.length < 2,
     today, day: view.day || today, facts, stand: store.ok ? stand(view) : "", days, exam: view.exam ? tr("Klausur {n} {w}", { n: subject(view.exam).name, w: inDays(dayDiff(today, view.exam.d)) }) : "",
     subjects: codes.map(code => ({ code, long: store.names[code] || code, own: !!S.subjects[code], ...subject({ subj: code }) })),
     teachers: people.map(code => ({ code, name: S.teachers[code] || "" })), push: S.push, look: S.look,
@@ -70,7 +70,7 @@ function schoolInfo(today) {
 // Fragt höchstens zweimal am Tag bei GitHub, ob es eine neue Version gibt. Installiert wird nur auf Knopfdruck
 // Was es nur in der Beta gibt. Wer davon nichts benutzt, kommt mit dem nächsten Update zurück zur normalen Version.
 // Ist etwas für alle fertig, hier streichen: Dann wechseln auch diese Tester. Die neue Version in main muss höher sein als die Beta
-const BETA_ONLY = [() => isIserv(), () => isApp(), () => smWebUser(), () => S.school.auth === "key", () => S.accounts.length > 0, () => S.kids.length > 1];
+const BETA_ONLY = [() => isIserv(), () => isApp(), () => smWebUser(), () => S.school.auth === "key", () => S.accounts.length > 0, () => S.kids.length > 1, () => isOwnPlan()];
 const channel = () => BETA && (!S.ready || S.demo || !S.school || BETA_ONLY.some(uses => uses())) ? "beta" : "main";
 const rawURL = (file, branch) => `https://raw.githubusercontent.com/${REPO}/${branch}/${file}`;
 function newer(a, b) {
@@ -149,7 +149,12 @@ const ACTIONS = {
     if (account && !acc) return { error: tr("Unbekannte Aktion") };
     const link = school.auth === "key" ? keyFromLink(pass) : null;
     if (link) { school = { ...school, server: link.server, login: link.login }; user = link.user; pass = link.key; }
-    if (school.type === "sm" ? school.server !== SM_HOST : school.type === "sdui" ? school.server !== SDUI_HOST : school.type === "lanis" ? school.server !== LANIS_HOST || !/^\d+$/.test(school.login) : school.type === "iserv" ? !ISERV_HOST.test(school.server) : school.type === "edupage" ? !EDU_HOST.test(school.server) : school.type === "schulapp" ? school.server !== APP_HOST : !/^[a-z0-9-]+\.webuntis\.com$/i.test(school.server)) return { error: tr("Unbekannter Server.") };
+    if (school.type === "eigen") {
+      const eigen = cleanOwn(school.eigen);
+      if (!eigen) return { error: tr("Trag mindestens eine Stunde ein.") };
+      school = { type: "eigen", server: "", login: "", name: tr("Eigener Plan"), eigen };
+      user = pass = "-";
+    } else if (school.type === "sm" ? school.server !== SM_HOST : school.type === "sdui" ? school.server !== SDUI_HOST : school.type === "lanis" ? school.server !== LANIS_HOST || !/^\d+$/.test(school.login) : school.type === "iserv" ? !ISERV_HOST.test(school.server) : school.type === "edupage" ? !EDU_HOST.test(school.server) : school.type === "schulapp" ? school.server !== APP_HOST : !/^[a-z0-9-]+\.webuntis\.com$/i.test(school.server)) return { error: tr("Unbekannter Server.") };
     if (school.web) { user = SM_WEB; pass = ""; }
     // Eine weitere Anmeldung hat eigene Schlüssel und Dateien. An der ersten ändert sich dabei nichts
     if (acc) useAccount(acc);
@@ -163,13 +168,16 @@ const ACTIONS = {
     // Beim Anmelden neu herausfinden, wessen Plan das Konto sehen darf. Das kann sich geändert haben
     S.person = school.klasse ? { id: school.klasse, type: 1 } : null;
     try {
-      const session = await (isSM() ? school.web ? smWebLogin() : smLogin(user, pass, String(code || "").trim()) : isSdui() ? sduiLogin(user, pass) : isLanis() ? lanisLogin(user, pass) : isIserv() ? iservLogin(user, pass, String(code || "").replace(/\s/g, "")) : isEdu() ? eduLogin(user, pass) : isApp() ? appLogin(user, pass) : login(user, pass));
+      const session = await (isSM() ? school.web ? smWebLogin() : smLogin(user, pass, String(code || "").trim()) : isSdui() ? sduiLogin(user, pass) : isLanis() ? lanisLogin(user, pass) : isIserv() ? iservLogin(user, pass, String(code || "").replace(/\s/g, "")) : isEdu() ? eduLogin(user, pass) : isApp() ? appLogin(user, pass) : isOwnPlan() ? null : login(user, pass));
       if (!isSM()) for (const k of isSdui() || isLanis() || isIserv() || isEdu() || isApp() ? [KEY_DEVICE] : [KEY_TOKEN, KEY_DEVICE]) if (Keychain.contains(k)) Keychain.remove(k);
       Keychain.set(KEY_USER, user);
       Keychain.set(KEY_PASS, pass);
       saved = true;
       if (!acc) await forgetKids(old.kids);
       S.blocked = false;
+      // Ein eigener Plan ist mühsam eingetippt. Wer zu einem Portal wechselt, findet ihn später als Entwurf wieder
+      if (isOwnPlan()) S.draft = null;
+      else if (before && before.type === "eigen") S.draft = { acc: account, eigen: before.eigen };
       if (other || old.demo) { store = emptyCache(); extra = emptyExtra(); }
       await update(toInt(new Date()), true, session);
       if (adding) { S.accounts.push(acc); if (nick) S.nick = String(nick).trim().slice(0, 24); }
@@ -208,6 +216,16 @@ const ACTIONS = {
     useKid(id);
     const error = Date.now() - store.ok > FRESH ? await refresh(false) : "";
     return { ...appState(), error: error ? explain(error) : "" };
+  },
+  // Eigener Plan: Entwurf beim Eintippen, Ausfälle und freie Tage. Gespeichert wird der Plan über login
+  async ownDraft({ acc, eigen }) { eigen = cleanOwn(eigen, true); S.draft = eigen ? { acc: String(acc || ""), eigen } : null; saveSettings(); return {}; },
+  async ownDay({ d, s, e, off }) {
+    if (isOwnPlan()) { ownCancel(Number(d), Number(s), Number(e), !!off); await refresh(false); }
+    return appState();
+  },
+  async ownFree({ free }) {
+    if (isOwnPlan()) { S.school.eigen = cleanOwn({ ...S.school.eigen, free }) || S.school.eigen; await refresh(false); }
+    return appState();
   },
   async removeAccount({ id }) {
     useMain();
