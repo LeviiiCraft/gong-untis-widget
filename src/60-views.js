@@ -17,8 +17,11 @@ function title(w, main, sub, view) {
 const lost = n => n === 1 ? tr("1 Ausfall") : tr("{n} Ausfälle", { n });
 
 // ----- Jetzt -----
-function nowBlock(parent, view, width, badge, big = false) {
+function nowBlock(parent, view, width, room, badge, big = false) {
   const p = view.next, s = subject(p), ink = inkOf(p), gone = view.open.filter(q => q.kind === "cancel").length;
+  // Wird es eng, zuerst das Symbol kleiner, dann den Namen des Fachs
+  const free = room - 61 - (view.running ? 11 : 0), size = big ? 36 : free - 24 < 27 ? 20 : 23;
+  if (!big) badge = Math.max(16, Math.min(badge, Math.floor(free - size * 1.2)));
   const top = stack(parent), t = stack(top, { w: badge, h: badge, radius: badge * 0.32, bg: ink(0.2) });
   t.addSpacer();
   icon(t, s.icon, Math.round(badge * 0.54), ink());
@@ -29,9 +32,9 @@ function nowBlock(parent, view, width, badge, big = false) {
   parent.addSpacer();
   const wait = view.day === view.today && !view.running ? mins(p.s) - mins(view.t) : 0;
   txt(parent, view.running ? tr("Jetzt") : wait && wait <= 60 ? tr("Gleich, in {m} Min.", { m: wait }) : dayLabel(view.day, view.today), F.semi(12), ink(0.8));
-  txt(parent, s.name, F.heavy(big ? 36 : 23), ink(), 0.5);
+  txt(parent, s.name, F.heavy(size), ink(), 0.5);
   txt(parent, details(roomOf(p), teacherOf(p)) || p.text || " ", F.med(13), ink(0.9), 0.7);
-  parent.addSpacer(8);
+  parent.addSpacer(size < 23 ? 5 : 8);
   if (view.running) {
     bar(parent, width, (mins(view.t) - mins(p.s)) / (mins(p.e) - mins(p.s)), ink(0.95), ink(0.25));
     parent.addSpacer(5);
@@ -48,7 +51,7 @@ function nowRow(parent, ink, width, height, { sym, name, sub, right, dim = false
   r.addSpacer(8);
   const m = stack(r, { v: true, center: false });
   txt(m, name, F.semi(13), ink(dim ? 0.65 : 1));
-  txt(m, sub || " ", F.med(10.5), ink(dim ? 0.65 : 0.8), 0.7);
+  if (sub) txt(m, sub, F.med(10.5), ink(dim ? 0.65 : 0.8), 0.7);
   r.addSpacer(6);
   r.addSpacer();
   txt(r, right, F.semi(12), ink(dim ? 0.6 : 0.9));
@@ -73,11 +76,11 @@ function viewNow(w, view, family) {
   const p = view.next, ink = inkOf(p), [W, H] = sizes(family), badge = H < 150 ? 24 : 34;
   if (T.glass) ground(w); else w.backgroundGradient = fill(p);
   w.setPadding(14, 14, 14, 14);
-  if (family === "small") return nowBlock(w, view, W - 28, badge);
+  if (family === "small") return nowBlock(w, view, W - 28, H - 28, badge);
   if (family !== "medium") {
     // Groß: oben die aktuelle Stunde, darunter der Rest des Tages, Schluss und der nächste Schultag
     const rh = 44, top = Math.max(150, Math.min(180, H - 28 - 12 - (3 * rh + 12))), max = Math.max(1, Math.floor((H - 28 - top - 12 + 6) / (rh + 6)));
-    nowBlock(stack(w, { v: true, w: W - 28, h: top, center: false }), view, W - 28, badge, true);
+    nowBlock(stack(w, { v: true, w: W - 28, h: top, center: false }), view, W - 28, top, badge, true);
     w.addSpacer(12);
     nowRows(view, max).forEach((r, i) => { if (i) w.addSpacer(6); nowRow(w, ink, W - 28, rh, r); });
     w.addSpacer();
@@ -85,7 +88,7 @@ function viewNow(w, view, family) {
   }
   const rest = view.open.filter(q => q !== p), list = rest.slice(0, 3);
   const row = stack(w, { center: false }), lw = Math.round((W - 28) * 0.45);
-  nowBlock(stack(row, { v: true, w: lw, h: H - 28, center: false }), view, lw, badge);
+  nowBlock(stack(row, { v: true, w: lw, h: H - 28, center: false }), view, lw, H - 28, badge);
   row.addSpacer(14);
   const rw = W - 28 - lw - 14, right = stack(row, { v: true, w: rw, h: H - 28, center: false });
   if (!list.length) {
@@ -106,11 +109,13 @@ function viewNow(w, view, family) {
     r.addSpacer(8);
     const m = stack(r, { v: true, center: false });
     txt(m, subject(q).short, F.semi(13), ink(off ? 0.65 : 1));
-    txt(m, off ? tr("entfällt") : roomOf(q) || clip(q.text, 14) || " ", F.med(10.5), ink(off ? 0.65 : 0.8));
+    const sub = off ? tr("entfällt") : roomOf(q) || clip(q.text, 14);
+    if (sub) txt(m, sub, F.med(10.5), ink(off ? 0.65 : 0.8));
     r.addSpacer();
     txt(r, hm(q.s), F.semi(12), ink(off ? 0.6 : 0.9));
   });
-  right.addSpacer();
+  // iOS macht jeden Abstand mindestens 8 Punkte hoch. Drei Zeilen füllen die Spalte schon, mit ihm würde die erste abgeschnitten
+  if (list.length < 3) right.addSpacer();
 }
 
 // ----- Tag -----
@@ -140,11 +145,11 @@ function viewDay(w, view, family) {
   w.addSpacer(family === "medium" ? 10 : 12);
 
   if (family === "medium") {
-    const g = list.length > 5 ? 5 : 6, n = Math.max(3, list.length), cw = Math.floor((W - 2 * P - (n - 1) * g) / n), ch = H - 2 * P - 32, row = stack(w, { center: false });
+    const g = list.length > 5 ? 5 : 6, n = Math.max(3, list.length), cw = Math.floor((W - 2 * P - (n - 1) * g) / n), ch = H - 2 * P - 32, row = stack(w, { center: false }), slim = ch < 86;
     list.forEach((p, i) => {
       if (i) row.addSpacer(g);
       const off = p.kind === "cancel", past = isPast(view, p), ink = inkOf(p), main = off ? T.dim : past ? T.text : ink(), sub = off || past ? T.dim : ink(0.88);
-      const c = stack(row, { v: true, w: cw, h: ch, radius: 13, center: false, pad: [9, 8, 8, 5], ...(off ? { bg: T.faint } : past ? { bg: paint(colorsOf(p)[1], T.glass ? 0.16 : 0.4) } : { grad: fill(p) }) });
+      const c = stack(row, { v: true, w: cw, h: ch, radius: 13, center: false, pad: slim ? [6, 8, 5, 5] : [9, 8, 8, 5], ...(off ? { bg: T.faint } : past ? { bg: paint(colorsOf(p)[1], T.glass ? 0.16 : 0.4) } : { grad: fill(p) }) });
       if (runs(view, view.day, p)) border(c, 2.5, T.text);
       const top = stack(c);
       icon(top, off ? "xmark" : subject(p).icon, 15, off ? T.red : main);
@@ -153,7 +158,7 @@ function viewDay(w, view, family) {
       c.addSpacer();
       txt(c, subject(p).short, F.bold(12.5), main, 0.65);
       txt(c, off ? tr("entfällt") : roomOf(p) || " ", F.med(11), off ? T.red : sub, 0.6);
-      c.addSpacer(3);
+      if (!slim) c.addSpacer(3);
       txt(c, hm(p.s), F.semi(10.5), sub, 0.8);
     });
     w.addSpacer();
@@ -246,7 +251,7 @@ function weekGrid(parent, view, width, height) {
       }
       b.addSpacer();
     }
-    c.addSpacer();
+    if (body > pos) c.addSpacer(body - pos);
   });
 }
 // Kleine Woche: eine Zeile pro Tag. Jede Stunde steht als Balken an ihrer Uhrzeit, rechts daneben, wann Schluss ist
@@ -408,7 +413,7 @@ function viewCountdown(w, view, family) {
   const [W, H] = sizes(family), P = 14, { main, out } = countdownFacts(view, family), big = family !== "small" && family !== "medium";
   ground(w);
   w.setPadding(P, P, P, P);
-  const size = big ? Math.min(190, H - 2 * P - out.length * 46 - 10) : H - 2 * P, row = stack(w, { center: !big, v: big });
+  const size = big ? Math.min(190, H - 2 * P - out.length * 46 - 14) : H - 2 * P, row = stack(w, { center: !big, v: big });
   const draw = host => {
     const r = stack(host, { v: true, w: size, h: size, image: ring(size, big ? 17 : 12, main.share, "#FFD84A", "#FF7A3D", T.faint) });
     r.addSpacer();
@@ -422,7 +427,8 @@ function viewCountdown(w, view, family) {
   row.addSpacer(big ? 12 : 14);
   const lw = big ? W - 2 * P : W - 2 * P - size - 14, side = stack(row, { v: true, w: lw, h: big ? 0 : size, center: false });
   const rh = big ? 40 : Math.min(40, Math.floor((size - 12) / 3));
-  if (!big) side.addSpacer();
+  const loose = !big && out.length < 3;
+  if (loose) side.addSpacer();
   out.forEach(([sym, name, value, fg, bg], i) => {
     if (i) side.addSpacer(6);
     const r = stack(side, { w: lw, h: rh, radius: 12, bg, pad: [0, 10, 0, 10] });
@@ -433,7 +439,7 @@ function viewCountdown(w, view, family) {
     r.addSpacer();
     txt(r, value, F.bold(13), fg, 0.7);
   });
-  side.addSpacer();
+  if (loose) side.addSpacer();
   if (big) w.addSpacer();
 }
 
@@ -471,7 +477,7 @@ function viewList(w, view, family, exams) {
     top.addSpacer();
     tile(top, first, 28);
     w.addSpacer();
-    txt(w, exams && n < 2 ? (n ? tr("Morgen") : tr("Heute")) : count, F.heavy(exams && n < 2 ? 30 : 42), T.text, 0.6);
+    txt(w, exams && n < 2 ? (n ? tr("Morgen") : tr("Heute")) : count, F.heavy(exams && n < 2 ? 30 : Math.min(42, Math.floor((H - (exams ? 108 : 94)) / 1.2))), T.text, 0.6);
     if (exams && n > 1) txt(w, tr("Tage"), F.semi(12), T.dim);
     w.addSpacer(3);
     txt(w, subject(first).name, F.bold(15), T.text);
@@ -597,7 +603,14 @@ function drawWidget(w, view, family, choice) {
     x.font = F.semi(lock ? 12 : 14);
     if (!lock) x.textColor = T.text;
   } else if (lock) lockWidget(w, view, family, choice.view);
-  else ({ jetzt: viewNow, tag: viewDay, woche: viewWeek, countdown: viewCountdown, ausfall: (a, b, c) => viewList(a, b, c, false), klausur: (a, b, c) => viewList(a, b, c, true) })[choice.view](w, view, family);
+  else {
+    if (NAME) {
+      const row = stack(w, { h: NAME_H }), fresh = choice.view === "jetzt" && !T.glass;
+      txt(row, NAME, F.heavy(12), fresh ? inkOf(view.next)(0.85) : T.gold, 0.7);
+      row.addSpacer();
+    }
+    ({ jetzt: viewNow, tag: viewDay, woche: viewWeek, countdown: viewCountdown, ausfall: (a, b, c) => viewList(a, b, c, false), klausur: (a, b, c) => viewList(a, b, c, true) })[choice.view](w, view, family);
+  }
 }
 function createWidget(view, family, choice) {
   const w = new ListWidget();
@@ -612,7 +625,7 @@ function createWidget(view, family, choice) {
   return w;
 }
 function previewHTML(view, family, choice, dark) {
-  const [w, h] = sizes(family), b = new Box(true);
+  const [w, h] = fullSize(family), b = new Box(true);
   HTML = { dark };
   try {
     drawWidget(b, view, family, choice);

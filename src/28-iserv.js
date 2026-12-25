@@ -205,7 +205,7 @@ async function iservFind(session) {
   const log = session.log = { app: `${me.status}, Rechte ${set.status} ${rights.timetable_availableForGuardiansAndStudents}/${rights.substitutions_availableForGuardiansAndStudents}, Kurse ${ids(self).length}, Kinder ${kids.length}, Zeiten ${slotList.status} ${Object.keys(slots).length}`,
     alt: `${alt.status}, ${altOK ? "erkannt" : "nicht erkannt"}, Kinder ${options.length}`, versuche: [] };
   const people = appOK && kids.length ? kids.map(k => ({ id: String(k.id), name: [k.forename, k.surname].filter(Boolean).join(" ") || String(k.displayname || k.id) })) : altOK ? options : [];
-  if (people.length > 1 && !people.some(p => p.id === child)) throw smAsk(people, "child");
+  if (people.length > 1) askChild(people);
   const who = people.length ? people.find(p => p.id === child) || people[0] : null, tries = [];
   const user = appOK && kids.length ? kids.find(k => String(k.id) === who.id) : self;
   if (appOK && ids(user).length) tries.push({ kind: "app", courses: ids(user), subs: rights.substitutions_availableForGuardiansAndStudents === true });
@@ -256,19 +256,24 @@ const iservEntries = d => (Array.isArray(d.students) ? iservList(d.students).fla
 function iservLessons(data, mon) {
   const seen = new Set(), out = [];
   for (const e of iservEntries(data)) {
-    const c = e.courseSubject || {}, subj = c.subject || {}, slot = e.timeTableSlot || {}, n = Number(slot.number), day = Number(e.weekday), key = `${e.id}/${day}/${n}`;
+    // Bei einem Ausfall steht die eigentliche Stunde in originalTimeTableEntry
+    const mark = iservMark(e), first = e.originalTimeTableEntry || {}, x = mark === "cancel" && first.courseSubject ? first : e, c = x.courseSubject || {}, subj = c.subject || {}, slot = e.timeTableSlot || first.timeTableSlot || {}, n = Number(slot.number);
+    const date = iservDay(e.date), at = e.weekday ?? first.weekday, day = date ? dayDiff(mon, date) : at === undefined || at === null ? -1 : Number(at), key = `${e.id}/${day}/${n}/${mark}`;
     if (!(day >= 0 && day < 7) || !(n >= 0) || (e.id && seen.has(key))) continue;
     seen.add(key);
     const code = String(subj.acronym || subj.name || "").trim();
     out.push({ d: addDays(mon, day), n, s: iservClock(slot.startTime), e: iservClock(slot.endTime), subj: iservText(code), long: String(subj.name || ""), teacher: iservList(c.teachers).map(t => String(t.externalId || t.surname || t.displayname || "").trim()).filter(Boolean).sort().join(", "),
-      room: iservText((e.room || {}).name), group: String((c.course || {}).name || ""), id: e.id || "", course: c.id || "", mark: iservMark(e) });
+      room: iservText((x.room || {}).name), group: String((c.course || {}).name || ""), id: e.id || "", course: c.id || "", mark,
+      was: iservText((((first.courseSubject || {}).subject) || {}).acronym || (((first.courseSubject || {}).subject) || {}).name), note: clip(strip(String(e.message || e.displayText || "")), 200) });
   }
   return out;
 }
-// Wie die Schul-App Ausfälle kennzeichnet, ist nicht bekannt. Gong achtet auf Felder, deren Name danach klingt
+// DieSchulApp nennt die Art in substitutionType. Fehlt das Feld, achtet Gong auf alles, dessen Name danach klingt
 const ISERV_OFF = /cancel|entf[aä]ll|ausfall|dropped/i, ISERV_NEW = /substitut|vertret/i;
 function iservMark(e) {
   let mark = "";
+  const type = e && typeof e.substitutionType === "string" ? e.substitutionType : "", parts = (e && e.changedParts) || {};
+  if (type) return /cancel|school-event|class-absence/.test(type) ? "cancel" : type === "created" ? "add" : parts.room && !parts.subject && !parts.teachers ? "room" : "subst";
   for (const [k, v] of Object.entries(e || {})) {
     if (!v || (typeof v === "object" && !Object.keys(v).length)) continue;
     const says = typeof v === "string" && (ISERV_NEW.test(k) || /type|status|state|kind/i.test(k)) ? v : "";
@@ -318,7 +323,7 @@ function iservRows({ cur, plain, changes }, app) {
     if (app && rows.filter(r => r.kind !== "std").length * 2 > Math.max(cur.length, plain.length)) rows = same;
   }
   const marked = rows.filter(r => r.now.mark);
-  if (marked.length * 2 <= rows.length) for (const r of marked) { if (r.now.mark === "cancel") r.kind = "cancel"; else if (r.kind === "std") r.kind = "subst"; }
+  if (marked.length * 2 <= rows.length) for (const r of marked) { if (r.now.mark === "cancel") r.kind = "cancel"; else if (r.kind === "std") r.kind = r.now.mark; }
   return cur.length || app ? iservApply(rows, changes) : rows;
 }
 // Das alte Modul nennt jede Änderung noch mal einzeln, mit Hinweistext und manchmal, bevor sie im Plan steht

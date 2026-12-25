@@ -73,7 +73,8 @@ async function sduiLogin(user, pass, known = null) {
   const me = (own.ok && own.data) || {}, self = sduiSelf(token), mine = [me.id, me.user_id, self].map(Number), others = people.filter(p => !mine.includes(p.id));
   // Zur Familie zählt Sdui auch Eltern. Wer sich selbst anmeldet, muss deshalb auch den eigenen Plan wählen können
   const { child } = S.school, isMe = child === "selbst" || mine.includes(child);
-  if (others.length > 1 && !child) throw smAsk([{ id: "selbst", name: tr("Mein eigener Plan") }, ...others], "child");
+  if (others.length > 1 && !isMe) askChild([{ id: "selbst", name: tr("Mein eigener Plan") }, ...others]);
+  else if (others.length > 1) KIDS = [{ id: "selbst", name: tr("Mein eigener Plan") }, ...others];
   if (child && !isMe && !people.some(p => p.id === child)) throw new Error(tr("Kein persönlicher Stundenplan gefunden"));
   const plan = await sduiPlan(token, me, isMe ? [] : others, self, isMe ? null : child);
   // Für die Diagnose: welche Wege es gab und welche Felder Sdui nennt, ohne deren Inhalt

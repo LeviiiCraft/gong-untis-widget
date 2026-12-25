@@ -28,7 +28,7 @@ await ok.present();
 Safari.open("scriptable:///run/Gong");
 ```
 
-Hast du Gong schon, wird es durch die Beta ersetzt. Deine Einstellungen bleiben. Ab Version 1.9.4 bietet dir Gong Updates selbst an: Nutzt du etwas, das es nur in der Beta gibt (IServ oder WebUntis mit Microsoft, IServ oder Zwei-Faktor), bekommst du die nächste Beta. Sonst bekommst du neue Betas, bis das normale Gong dieselben Neuerungen hat, und kommst dann von selbst dorthin zurück. Unter **Mehr** steht hinter der Version „Beta“, solange du sie hast. Hast du eine ältere Beta, installiere sie einmal mit dem Code oben neu und nicht über das Update in der App.
+Hast du Gong schon, wird es durch die Beta ersetzt. Deine Einstellungen bleiben. Ab Version 1.9.4 bietet dir Gong Updates selbst an: Nutzt du etwas, das es nur in der Beta gibt (DieSchulApp, IServ oder WebUntis mit Microsoft, IServ oder Zwei-Faktor), bekommst du die nächste Beta. Sonst bekommst du neue Betas, bis das normale Gong dieselben Neuerungen hat, und kommst dann von selbst dorthin zurück. Unter **Mehr** steht hinter der Version „Beta“, solange du sie hast. Hast du eine ältere Beta, installiere sie einmal mit dem Code oben neu und nicht über das Update in der App.
 
 Willst du zurück zum normalen Gong, installiere es neu von [gong-widget.github.io](https://gong-widget.github.io). Deine Einstellungen bleiben auch dann.
 
@@ -41,6 +41,8 @@ Willst du zurück zum normalen Gong, installiere es neu von [gong-widget.github.
 **IServ:** Tippe bei der Schulsuche auf **IServ, EduPage oder Adresse eingeben** und gib die Adresse ein, unter der du IServ im Browser öffnest, zum Beispiel schule.de. Deine IServ-Mailadresse geht auch. Melde dich dann mit deinem Login von IServ an. Gong liest beide Stundenplan-Module, das bunte und das schlichte. Im schlichten stehen keine Uhrzeiten, danach fragt Gong einmal. Laufen Kurse gleichzeitig, zum Beispiel Französisch und Latein, wählst du deine aus. Steht dein Stundenplan nicht in IServ, sondern in WebUntis, nimm WebUntis. Aufgaben und Nachrichten lädt Gong aus IServ noch nicht. Stimmt etwas nicht, tippe unter **Mehr** auf **IServ-Diagnose kopieren** und schick uns den Text. Er enthält keine Namen und keine Fächer.
 
 **EduPage:** Tippe bei der Schulsuche auf **IServ, EduPage oder Adresse eingeben** und gib die Adresse deiner Schule ein, zum Beispiel schule.edupage.org. Kennst du sie nicht, reicht das Wort edupage. Melde dich dann mit Benutzername und Passwort von EduPage an. Google, Microsoft und ein zweiter Faktor gehen noch nicht. Hausaufgaben und Nachrichten lädt Gong aus EduPage noch nicht. Stimmt etwas nicht, tippe unter **Mehr** auf **EduPage-Diagnose kopieren** und schick uns den Text. Er enthält keine Namen und keine Fächer.
+
+**DieSchulApp:** Such bei der Schulsuche nicht nach deiner Schule, sondern nach **DieSchulApp**. Melde dich dann mit demselben Login an wie auf dieschulapp.de/app. Ein zweiter Faktor geht noch nicht. Klassenarbeiten, Termine und Nachrichten lädt Gong von dort noch nicht. Stimmt etwas nicht, tippe unter **Mehr** auf **DieSchulApp-Diagnose kopieren** und schick uns den Text. Er enthält keine Namen und keine Fächer.
 
 **Sdui:** Such deine Schule und nimm den Eintrag, unter dem „Sdui“ steht. Melde dich mit deinem Login von Sdui an. Steht auf der Sdui-Seite deiner Schule „Einloggen mit Sdui“, klappt es wahrscheinlich noch nicht. Probier es trotzdem und schick uns die Fehlermeldung. Hausaufgaben und Nachrichten lädt Gong aus Sdui noch nicht.
 

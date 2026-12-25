@@ -1,7 +1,7 @@
 // ---------- Mitteilungen ----------
 // Tippen öffnet Gong beim passenden Tag. Gedrückt halten zeigt eine Gong-Ansicht mit dem Plan (siehe notificationView).
 // Ein eigenes App-Symbol geht nicht: iOS zeigt bei Scriptable-Mitteilungen immer das Scriptable-Symbol.
-const openLink = ({ day, tab } = {}) => `scriptable:///run/${encodeURIComponent(Script.name())}?${tab ? `tab=${tab}` : `day=${day || ""}`}`;
+const openLink = ({ day, tab } = {}) => `scriptable:///run/${encodeURIComponent(Script.name())}?${tab ? `tab=${tab}` : `day=${day || ""}`}${KID ? `&kind=${encodeURIComponent(KID)}` : ""}`;
 
 // Liegt jetzt in der Ruhezeit, kommt die Mitteilung erst zu deren Ende
 function quietEnd(now) {
@@ -19,10 +19,13 @@ let pushError = "";
 async function safely(run) {
   try { await run(); return true; } catch (e) { pushError = String((e && e.message) || e); console.warn(`Mitteilung: ${pushError}`); return false; }
 }
-const unplan = ids => safely(() => Notification.removePending(ids));
+// Geplante Mitteilungen eines anderen Kindes heißen anders, damit sich die Kinder nicht gegenseitig überschreiben
+const ownId = id => KID ? `${id}-${KID}` : id;
+const unplan = ids => safely(() => Notification.removePending(ids.map(ownId)));
 async function push(title, body, { id = null, at = null, day = 0, tab = "", subtitle = "", action = "" } = {}) {
   const n = new Notification(), link = openLink({ day, tab });
-  n.title = title;
+  const kid = shownKid();
+  n.title = kid && kid.id !== "selbst" && tab !== "update" ? `${kidLabel(kid)}: ${title}` : title;
   n.body = body;
   if (subtitle) n.subtitle = subtitle;
   n.threadIdentifier = tab ? "gong-" + tab : "gong";
@@ -31,10 +34,10 @@ async function push(title, body, { id = null, at = null, day = 0, tab = "", subt
   if (action) n.addAction(action, link, false);
   if (S.push.rich) {
     n.scriptName = Script.name();
-    n.userInfo = { day, tab };
+    n.userInfo = { day, tab, ...(KID ? { kind: KID } : {}) };
     n.preferredContentHeight = 380;
   }
-  if (id) n.identifier = id;
+  if (id) n.identifier = ownId(id);
   const when = at || quietEnd(new Date());
   if (when) n.setTriggerDate(when);
   return await safely(() => n.schedule());
@@ -95,6 +98,7 @@ async function notifyExtras(view) {
 
 // Eine neue Version von Gong meldet sich genau einmal. Hat man sie schon in der App gesehen, gar nicht
 async function notifyUpdate() {
+  useMain();
   if (!S.ready || S.demo || !S.push.updates || S.updates === false) return;
   try { await checkUpdate(false); } catch (e) { return void saveCache(); }
   const u = pendingUpdate();
@@ -181,6 +185,7 @@ time{width:40px;font-size:13px;font-weight:700;color:#8a919e}i{width:30px;height
 }
 async function notificationView() {
   const info = (args.notification && args.notification.userInfo) || {}, web = new WebView();
+  if (info.kind) useKid(info.kind);
   await web.loadHTML(notificationHTML(Number(info.day) || 0, info.tab || "", Device.isUsingDarkAppearance ? Device.isUsingDarkAppearance() : false));
   await web.present(false);
 }

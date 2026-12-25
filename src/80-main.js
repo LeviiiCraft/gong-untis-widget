@@ -10,7 +10,8 @@ async function refresh(all, quick = null) {
   } catch (e) {
     console.warn(String(e));
     // Nach einem falschen Passwort nicht weiter probieren, sonst sperrt das Portal das Konto oder schickt immer neue Codes
-    if (["LOGIN", "CODE", "WAHL", "CAPTCHA"].includes(e.message)) { S.blocked = true; saveSettings(); }
+    // Fehlt nur bei einem anderen Kind eine Auswahl, läuft Gong für das erste weiter
+    if (["LOGIN", "CODE", "CAPTCHA"].includes(e.message) || (e.message === "WAHL" && !KID)) { S.blocked = true; saveSettings(); }
     const hint = (e.classes || []).length ? " " + tr("Melde dich unter Mehr → Ändern noch mal an, dann kannst du deine Klasse auswählen.") : "";
     return (e.message || String(e)) + hint;
   }
@@ -20,11 +21,15 @@ async function refresh(all, quick = null) {
 const FRESH = 4 * 60e3, SIRI_FRESH = 60e3, SIRI_WAIT = 6000;
 // Fragen kommen aus der Kurzbefehle-App (Parameter) oder aus einem in Scriptable angelegten Siri-Kurzbefehl (Argument "frage")
 const siriArgs = args.siriShortcutArguments || {};
-const question = String(args.shortcutParameter || siriArgs.frage || siriArgs.question || Object.values(siriArgs)[0] || "").trim().toLowerCase();
+let question = String(args.shortcutParameter || siriArgs.frage || siriArgs.question || Object.values(siriArgs)[0] || "").trim().toLowerCase();
 if (config.runsInWidget) {
-  const family = config.widgetFamily || "medium";
+  const family = config.widgetFamily || "medium", hit = findKid(args.widgetParameter);
+  if (hit) { useKid(hit.kid.id); NAME = kidLabel(hit.kid); }
   if (Date.now() - store.ok > FRESH) await refresh(false);
-  Script.setWidget(createWidget(buildView(new Date()), family, chosen(family, args.widgetParameter)));
+  const widget = createWidget(buildView(new Date()), family, chosen(family, args.widgetParameter));
+  // Antippen öffnet Gong gleich bei diesem Kind
+  if (KID) widget.url = openLink();
+  Script.setWidget(widget);
   // Erst wenn das Widget fertig ist, damit es nie auf GitHub wartet
   await notifyUpdate();
 } else if (config.runsInNotification) {
@@ -33,7 +38,13 @@ if (config.runsInWidget) {
   // Kurzbefehle: "check" prüft nur und meldet Änderungen, alles andere ist eine Frage an Gong.
   // Siri gibt Scripts nur wenige Sekunden. Dauert es länger, holt iOS Scriptable nach vorn.
   // Deshalb lädt Gong für eine Frage nur das Nötigste und antwortet spätestens nach SIRI_WAIT mit dem letzten Stand.
-  if (question === "check") { await refresh(false); await notifyUpdate(); }
+  const hit = findKid(question);
+  if (hit) { useKid(hit.kid.id); question = hit.rest || "naechste"; }
+  if (question === "check") {
+    await refresh(false);
+    for (const k of kidsInUse()) { useKid(k.id); if (KID) await refresh(false); }
+    await notifyUpdate();
+  }
   else if (Date.now() - store.ok > SIRI_FRESH) {
     const code = questionCode(question || "naechste");
     await Promise.race([refresh(false, { extras: code === "hausaufgaben" ? ["homework"] : [] }), new Promise(r => Timer.schedule(SIRI_WAIT, false, r))]);
