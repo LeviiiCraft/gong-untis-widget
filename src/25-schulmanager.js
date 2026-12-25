@@ -81,14 +81,16 @@ function smSession(json) {
 
 // ----- Microsoft, IServ und andere Schul-Logins -----
 // Geht wie in der App von Schulmanager: Die Anmeldung läuft auf der Seite des Anbieters, Gong sieht das Passwort nie.
-// Am Ende bekommt Gong einen Geräteschlüssel wie nach einem Zwei-Faktor-Code. Noch mit keinem echten Konto bestätigt, deshalb nur in der Beta
-const SM_WEB = "#web#";
+// Am Ende bekommt Gong einen Geräteschlüssel wie nach einem Zwei-Faktor-Code. Mit einem echten Konto bestätigt ist nur Microsoft (SM_OPEN),
+// IServ und eigene Schul-Logins gibt es deshalb nur in der Beta
+const SM_WEB = "#web#", SM_OPEN = "o365";
+const smAllowed = p => BETA || p.sso === SM_OPEN;
 const smWebUser = () => isSM() && !!S.school.web;
 async function smProviders(id) {
   const ask = endpointName => ({ moduleName: null, endpointName, parameters: { institutionId: id } });
   const { json } = await smPost("calls", { bundleVersion: SM_BUNDLE, requests: [ask("get-sso-provider"), ask("get-id-broker-kc-idp-hint")] });
   const [sso, hint] = ((json && json.results) || []).map(x => x && x.status === 200 && typeof x.data === "string" ? x.data : "");
-  return [sso && { web: "oidc", name: { o365: "Microsoft", iserv: "IServ" }[sso] || tr("Schul-Login") }, hint && { web: "broker", hint, name: tr("Schul-Login") }].filter(Boolean);
+  return [sso && { web: "oidc", sso, name: { o365: "Microsoft", iserv: "IServ" }[sso] || tr("Schul-Login") }, hint && { web: "broker", hint, name: tr("Schul-Login") }].filter(Boolean);
 }
 // Nur Schulmanager selbst darf einen Schlüssel liefern
 function smWebDevice(url) {
@@ -98,7 +100,7 @@ function smWebDevice(url) {
 async function smWebLogin() {
   const { id, web: way, child } = S.school;
   if (child && smPending && smPending.user === SM_WEB && smPending.school === id) return smSession(smPending.json);
-  const provider = (await smProviders(id)).find(p => p.web === way), web = new WebView();
+  const provider = (await smProviders(id)).find(p => p.web === way && smAllowed(p)), web = new WebView();
   if (!provider) throw new Error(tr("Deine Schule bietet diese Anmeldung bei Schulmanager nicht an."));
   let device = null;
   web.shouldAllowRequest = r => {

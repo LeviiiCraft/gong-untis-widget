@@ -1,6 +1,6 @@
 # Gong-Beta testen
 
-Danke fürs Testen! Neu sind **IServ** als eigenes Portal und die Anmeldung bei **WebUntis** und **Schulmanager** mit Microsoft oder IServ. Außerdem kannst du zwischen mehreren Kindern wechseln, auch an verschiedenen Schulen, und deinen Stundenplan selbst eintragen. Das alles ist noch nicht mit echten Konten erprobt, es kann also haken. Alles andere hier gibt es auch im normalen Gong. Du brauchst ein iPhone oder iPad, es dauert etwa fünf Minuten.
+Danke fürs Testen! Neu ist die Anmeldung bei **WebUntis** mit Microsoft, IServ oder Zwei-Faktor und bei **Schulmanager** mit IServ oder Schul-Login. Außerdem kannst du zwischen mehreren Kindern in einem Elternkonto wechseln und deinen Stundenplan selbst eintragen. Das alles ist noch nicht mit echten Konten erprobt, es kann also haken. Alles andere hier gibt es auch im normalen Gong. Du brauchst ein iPhone oder iPad, es dauert etwa fünf Minuten.
 
 ## Installieren
 
@@ -28,7 +28,7 @@ await ok.present();
 Safari.open("scriptable:///run/Gong");
 ```
 
-Hast du Gong schon, wird es durch die Beta ersetzt. Deine Einstellungen bleiben. Ab Version 1.9.4 bietet dir Gong Updates selbst an: Nutzt du etwas, das es nur in der Beta gibt (DieSchulApp, IServ, einen eigenen Plan, die Anmeldung mit Microsoft, IServ oder Zwei-Faktor oder mehrere Kinder), bekommst du die nächste Beta. Sonst bekommst du neue Betas, bis das normale Gong dieselben Neuerungen hat, und kommst dann von selbst dorthin zurück. Unter **Mehr** steht hinter der Version „Beta“, solange du sie hast. Hast du eine ältere Beta, installiere sie einmal mit dem Code oben neu und nicht über das Update in der App.
+Hast du Gong schon, wird es durch die Beta ersetzt. Deine Einstellungen bleiben. Ab Version 1.9.4 bietet dir Gong Updates selbst an: Nutzt du etwas, das es nur in der Beta gibt (einen eigenen Plan, WebUntis mit Microsoft, IServ oder Zwei-Faktor, Schulmanager mit IServ oder Schul-Login oder mehrere Kinder in einem Elternkonto), bekommst du die nächste Beta. Sonst bekommst du neue Betas, bis das normale Gong dieselben Neuerungen hat, und kommst dann von selbst dorthin zurück. Unter **Mehr** steht hinter der Version „Beta“, solange du sie hast. Hast du eine ältere Beta, installiere sie einmal mit dem Code oben neu und nicht über das Update in der App.
 
 Willst du zurück zum normalen Gong, installiere es neu von [gong-widget.github.io](https://gong-widget.github.io). Deine Einstellungen bleiben auch dann.
 

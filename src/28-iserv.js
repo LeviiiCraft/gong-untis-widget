@@ -23,7 +23,7 @@
 //   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 //   SOFTWARE.
 // IServ hat zwei Stundenplan-Module: das neue, bunte aus der Schul-App ("app") und das alte, schlichte ("alt").
-// Noch mit keinem echten Konto bestätigt, deshalb findet Gong IServ-Adressen nur in der Beta.
+// Bisher an einer Schule mit echtem Konto bestätigt, Ausfälle und Vertretungen noch nicht.
 const isIserv = () => !!S.school && S.school.type === "iserv";
 const ISERV_HOST = /^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/i;
 const ISERV_API = "/iserv/dieschulapp/api/1.0/", ISERV_ALT = "/iserv/time-table/";

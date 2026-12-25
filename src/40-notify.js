@@ -187,7 +187,7 @@ time{width:40px;font-size:13px;font-weight:700;color:#8a919e}i{width:30px;height
 async function notificationView() {
   const info = (args.notification && args.notification.userInfo) || {}, web = new WebView();
   if (info.kind) useKid(info.kind);
-  if (info.kind && !MULTI) {
+  if (info.kind && !MULTI && !shownKid()) {
     await web.loadHTML(`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>:root{color-scheme:light dark}body{font:500 16px/1.4 ui-rounded,-apple-system,sans-serif;padding:16px}</style>${tr(KIDS_BETA)}`);
     return void await web.present(false);
   }

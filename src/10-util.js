@@ -109,7 +109,7 @@ function useMain() {
 function useKid(id) {
   useMain();
   const acc = S.accounts.find(a => a.id === String(id));
-  if (acc && MULTI && !S.demo) return useAccount(acc);
+  if (acc && !S.demo) return useAccount(acc);
   const kid = S.kids.find(k => String(k.id) === String(id));
   if (!MULTI || S.demo || !S.school || !kid || String(S.school.child) === String(id)) return;
   const f = kidFiles(id), { weg, wechsel, ...school } = S.school;
@@ -128,30 +128,31 @@ function askChild(list) {
   if (!list.some(k => k.id === S.school.child)) throw smAsk(list, "child");
 }
 // Alle, zwischen denen man wechseln kann: die Kinder der ersten Anmeldung, dann die mit eigener Anmeldung.
-// Gehört zur ersten Anmeldung nur ein Kind, kennt Gong den Namen nur aus der App (S.nick)
+// Gehört zur ersten Anmeldung nur ein Kind, kennt Gong den Namen nur aus der App (S.nick). Ohne MULTI zählt sie immer als ein Kind
 const FIRST = "erstes";
-const family = () => !S.accounts.length ? S.kids : [...(S.kids.length > 1 ? S.kids : [{ id: FIRST, name: S.nick }]), ...S.accounts];
+const siblings = () => MULTI && S.kids.length > 1 ? S.kids : [];
+const family = () => !S.accounts.length ? siblings() : [...(siblings().length ? siblings() : [{ id: FIRST, name: S.nick }]), ...S.accounts];
 const kidIndex = k => family().findIndex(o => o.id === k.id);
 // Manche Portale nennen den Nachnamen zuerst. Was nur bei einem Kind vorkommt, ist deshalb der Vorname
-const kidWords = k => k.id === "selbst" ? ["selbst"] : String(k.name).toLowerCase().split(/[\s,]+/).filter(w => w && !VIEWS[w] && !THEMES[w] && !family().some(o => o.id !== k.id && String(o.name).toLowerCase().split(/[\s,]+/).includes(w)));
+const kidWords = (k, all = family()) => k.id === "selbst" ? ["selbst"] : String(k.name).toLowerCase().split(/[\s,]+/).filter(w => w && !VIEWS[w] && !THEMES[w] && !all.some(o => o.id !== k.id && String(o.name).toLowerCase().split(/[\s,]+/).includes(w)));
 const kidParam = k => kidWords(k)[0] || `kind${kidIndex(k) + 1}`;
 const kidLabel = k => k.id === "selbst" ? tr("Ich") : String(k.name).split(/[\s,]+/).find(w => w.toLowerCase() === kidWords(k)[0]) || tr("Kind {n}", { n: kidIndex(k) + 1 });
 // Sucht in einem Parameter oder einer Frage nach einem Kind: "tag tom", "kind2" oder "was hat Tom morgen". rest ist der Text ohne den Namen
-function findKid(text) {
-  const all = family();
+function findKid(text, all = family()) {
   if (S.demo || all.length < 2) return null;
   const words = String(text || "").toLowerCase().split(/[\s,?!.„“"]+/).filter(Boolean);
   for (const [i, w] of words.entries()) {
     const n = (w.match(/^kind(\d)$/) || [])[1] || (w === "kind" && /^\d$/.test(words[i + 1]) ? words[i + 1] : 0);
-    const kid = n ? all[n - 1] : all.find(k => kidWords(k).some(x => x === w || x + "s" === w));
+    const kid = n ? all[n - 1] : all.find(k => kidWords(k, all).some(x => x === w || x + "s" === w));
     if (kid) return { kid, rest: words.filter((x, j) => j !== i && !(n && w === "kind" && j === i + 1)).join(" ") };
   }
   return null;
 }
 // Der Name des Kindes, das gerade gezeigt wird. Leer, wenn es nur eins gibt
-const shownKid = () => !MULTI || S.demo || !S.school || family().length < 2 ? null : ACC || (S.kids.length > 1 ? S.kids.find(k => String(k.id) === String(S.school.child)) : family()[0]) || null;
-// Ohne MULTI darf ein Widget oder eine Frage für ein anderes Kind nie still den Plan des ersten zeigen. true, wenn genau das passieren würde
-const otherKid = text => { const hit = !MULTI && findKid(text); return !!hit && hit.kid.id !== FIRST && String(hit.kid.id) !== String(S.school && S.school.child); };
+const shownKid = () => S.demo || !S.school || family().length < 2 ? null : ACC || (siblings().length ? S.kids.find(k => String(k.id) === String(S.school.child)) : family()[0]) || null;
+// Ohne MULTI darf ein Widget oder eine Frage für ein anderes Kind im selben Elternkonto nie still den Plan des ersten zeigen.
+// true, wenn genau das passieren würde. Ein Kind mit eigenem Login und demselben Namen geht vor
+const otherKid = text => { const hit = !MULTI && !findKid(text) && findKid(text, S.kids); return !!hit && String(hit.kid.id) !== String(S.school && S.school.child); };
 const kidsInUse = (list = family()) => list.filter(k => fm.fileExists(kidFiles(k.id).cache));
 // Vor einer neuen Anmeldung und beim Löschen: nichts von den Kindern bleibt zurück
 async function forgetKids(kids) {

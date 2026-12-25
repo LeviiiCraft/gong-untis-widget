@@ -2,7 +2,7 @@
 
 # 🔔 Gong
 
-**Dein Stundenplan aus WebUntis, Schulmanager, Sdui, EduPage oder dem Schulportal Hessen als Widget auf dem iPhone.**
+**Dein Stundenplan aus WebUntis, Schulmanager, Sdui, IServ, EduPage, DieSchulApp oder dem Schulportal Hessen als Widget auf dem iPhone.**
 Mit Ausfällen, Klausuren und Countdown bis Schluss.
 
 [![Tests](https://github.com/LeviiiCraft/gong-untis-widget/actions/workflows/test.yml/badge.svg)](https://github.com/LeviiiCraft/gong-untis-widget/actions/workflows/test.yml)
@@ -103,9 +103,28 @@ Such deine Schule wie gewohnt und nimm den Eintrag, unter dem „Sdui“ steht. 
 - Steht auf der Sdui-Seite deiner Schule „Einloggen mit Sdui“, klappt die Anmeldung wahrscheinlich noch nicht.
 - Bleibt dein Plan leer, kopier unter **Mehr** die Sdui-Diagnose und schick sie uns.
 
+### IServ
+
+Steht dein Stundenplan direkt in IServ, tippe bei der Schulsuche auf **IServ, EduPage oder Adresse eingeben** und gib die Adresse ein, unter der du IServ im Browser öffnest, zum Beispiel schule.de. Deine IServ-Mailadresse geht auch. Melde dich dann mit deinem Login von IServ an. IServ ist neu in Gong und erst an einer Schule erprobt. Dabei ist zu beachten:
+
+- Nutzt deine Schule IServ nur zum Anmelden und der Plan steht in WebUntis, nimm WebUntis.
+- Im schlichten Stundenplan-Modul stehen keine Uhrzeiten, danach fragt Gong einmal. Laufen Kurse gleichzeitig, wählst du deine aus.
+- Wechseln sich zwei Fächer jede Woche ab, wähle beide, dann fragt Gong, welches wann dran ist. Später änderst du das im Plan mit einem Tipp auf die Stunde.
+- Ausfälle und Vertretungen sind noch nicht an einer echten Schule geprüft.
+- Aufgaben und Nachrichten lädt Gong aus IServ noch nicht.
+- Stimmt etwas nicht, kopier unter **Mehr** die IServ-Diagnose und schick sie uns.
+
+### DieSchulApp
+
+Such bei der Schulsuche nicht nach deiner Schule, sondern nach **DieSchulApp**, und melde dich mit demselben Login an wie auf dieschulapp.de/app. DieSchulApp ist neu in Gong und erst mit einem Konto erprobt. Dabei ist zu beachten:
+
+- Ausfälle und Vertretungen sind noch nicht an einer echten Schule geprüft.
+- Klassenarbeiten, Termine, Hausaufgaben und Nachrichten lädt Gong noch nicht.
+- Verlangt dein Konto einen zweiten Faktor, klappt die Anmeldung noch nicht.
+
 ### EduPage
 
-Tippe bei der Schulsuche auf **EduPage oder Adresse eingeben** und gib die Adresse deiner Schule ein, zum Beispiel schule.edupage.org. Kennst du sie nicht, reicht das Wort edupage. Melde dich dann mit Benutzername und Passwort von EduPage an. EduPage ist neu in Gong und erst mit einem Konto erprobt. Dabei ist zu beachten:
+Tippe bei der Schulsuche auf **IServ, EduPage oder Adresse eingeben** und gib die Adresse deiner Schule ein, zum Beispiel schule.edupage.org. Kennst du sie nicht, reicht das Wort edupage. Melde dich dann mit Benutzername und Passwort von EduPage an. EduPage ist neu in Gong und erst mit einem Konto erprobt. Dabei ist zu beachten:
 
 - Anmelden mit Google, Microsoft oder zweitem Faktor geht bei EduPage noch nicht.
 - Hausaufgaben und Nachrichten lädt Gong aus EduPage noch nicht.
@@ -127,7 +146,8 @@ Such deine Schule wie gewohnt, unter dem Namen steht das Portal. Danach meldest 
 - Schulmanager nennt nur, wann eine Hausaufgabe aufgegeben wurde. Gong nimmt als Termin die nächste Stunde des Fachs an.
 - Lehrkräfte sehen ihren eigenen Plan mit der Klasse zu jeder Stunde. Klausuren und Hausaufgaben lädt Gong für sie noch nicht.
 - Nachrichten, Elternbriefe, Abwesenheiten und Ferientermine liest Gong bei Schulmanager noch nicht.
-- Anmelden über Microsoft oder IServ geht bei Schulmanager noch nicht.
+- Bietet deine Schule dort Microsoft an, tippe unter dem Passwort auf **Mit Microsoft anmelden**. Melde dich im neuen Fenster an und tippe auf **Close**, sobald dort „Geschafft“ steht.
+- Anmelden über IServ oder ein eigenes Schul-Login geht bei Schulmanager bisher nur in der [Beta](https://gong-widget.github.io/beta).
 
 ## Ansichten und Designs
 
@@ -142,7 +162,7 @@ Welche Ansicht pro Größe erscheint, wählst du in der App unter **Widgets**. S
 **Ansichten:** `jetzt`, `tag`, `woche`, `countdown`, `ausfall`, `klausur`
 **Designs:** `auto`, `hell`, `dunkel`, `schwarz`, `mitternacht`, `ozean`, `wald`, `abendrot`, `glas`, `eigen`
 
-**Mehrere Kinder:** Zwischen Kindern wechseln und ein eigenes Widget pro Kind gibt es bisher nur in der [Beta](https://gong-widget.github.io/beta).
+**Mehrere Kinder:** Hat jedes Kind ein eigenes Login, auch an verschiedenen Schulen, tippe auf **Mehr → Weiteres Kind hinzufügen**. Oben im Plan wechselst du zwischen den Kindern. Für ein eigenes Widget schreib den Vornamen dazu, zum Beispiel `tag tom`. Hängen mehrere Kinder an einem Elternkonto, geht das Wechseln bisher nur in der [Beta](https://gong-widget.github.io/beta).
 
 Auf dem Sperrbildschirm gehen dieselben Ansichten: Sperrbildschirm gedrückt halten, **Anpassen**, das Widget antippen und bei **Parameter** zum Beispiel `ausfall` eintragen. Ohne Parameter steht dort die nächste Stunde. Designs gibt es dort nicht, die Farbe bestimmt iOS.
 
@@ -191,17 +211,17 @@ Eigene Kurzbefehle: Aktion **Run Script** von Scriptable, Script Gong, als Param
 
 - Gong hat keinen Server und keine Statistik.
 - Dein Login liegt im Schlüsselbund deines iPhones, der Plan in einer Datei auf dem Gerät.
-- Login und Plan gehen nur an das Portal deiner Schule, WebUntis, Schulmanager, Sdui, EduPage oder das Schulportal Hessen. Was du in die Schulsuche tippst, geht an WebUntis, Schulmanager und Sdui. Die Schulliste vom Schulportal lädt Gong ganz, dein Suchwort geht nicht dorthin. Hausaufgaben, Nachrichten und Abwesenheiten holt Gong von denselben Schnittstellen, die auch die WebUntis-Webseite nutzt.
+- Login und Plan gehen nur an das Portal deiner Schule, WebUntis, Schulmanager, Sdui, IServ, EduPage, DieSchulApp oder das Schulportal Hessen. Was du in die Schulsuche tippst, geht an WebUntis, Schulmanager und Sdui. Die Schulliste vom Schulportal lädt Gong ganz, dein Suchwort geht nicht dorthin. Hausaufgaben, Nachrichten und Abwesenheiten holt Gong von denselben Schnittstellen, die auch die WebUntis-Webseite nutzt.
 - Für Updates lädt die App höchstens zweimal am Tag [`version.json`](version.json) von GitHub, ohne Daten von dir mitzuschicken. Abschaltbar unter Mehr → Updates.
 - Nach einem abgelehnten Login versucht Gong es nicht weiter, damit dein Konto nicht gesperrt wird.
 - Laden mehrere Widgets kurz nacheinander, meldet sich nur eins bei WebUntis an.
 
 ## Grenzen
 
-- WebUntis mit Microsoft, IServ oder Zwei-Faktor geht bisher nur in der [Beta](https://gong-widget.github.io/beta). Bei Schulmanager geht nur die Anmeldung mit Passwort, auf Wunsch mit Zwei-Faktor, bei Sdui, EduPage und dem Schulportal Hessen nur die mit Passwort.
+- WebUntis mit Microsoft, IServ oder Zwei-Faktor geht bisher nur in der [Beta](https://gong-widget.github.io/beta). Bei Schulmanager gehen Passwort, auf Wunsch mit Zwei-Faktor, und Microsoft, bei Sdui, EduPage, DieSchulApp und dem Schulportal Hessen nur das Passwort.
 - Die Ausfall-Erkennung braucht Wochen zum Vergleichen. Kurz nach Schuljahresbeginn oder einem neuen Plan fehlen Ausfälle eventuell.
 - Meldet sich eine ganze Klasse mit demselben Login an, zeigt Gong den Plan der Klasse, auch mit Kursen, die du nicht hast.
-- Gong nutzt inoffizielle Schnittstellen von WebUntis, Schulmanager, Sdui, EduPage und dem Schulportal Hessen. Ändern sie sich, muss Gong angepasst werden.
+- Gong nutzt inoffizielle Schnittstellen von WebUntis, Schulmanager, Sdui, IServ, EduPage, DieSchulApp und dem Schulportal Hessen. Ändern sie sich, muss Gong angepasst werden.
 - Hausaufgaben, Nachrichten und Abwesenheiten schaltet nicht jede Schule frei. Dann bleiben diese Bereiche leer, der Stundenplan läuft normal weiter.
 - Gong läuft nur auf iPhone und iPad, weil Scriptable nur dort existiert. Auf Android hat die Untis-App eigene Widgets.
 
