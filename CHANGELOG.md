@@ -1,5 +1,10 @@
 # Änderungen
 
+## 1.11.7
+
+- Schulmanager: Gong zeigt jetzt auch den Stundenplan von Lehrkräften, mit der Klasse zu jeder Stunde.
+- Schulmanager: Hängt am Konto kein Stundenplan, sagt Gong jetzt genau, woran es liegt.
+
 ## 1.11.6
 
 - Neu für Eltern mit mehreren Kindern: Oben im Plan wechselst du mit einem Tipp zwischen den Kindern.

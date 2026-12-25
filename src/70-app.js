@@ -31,7 +31,7 @@ function appState(open = null) {
       homework: extra.homework.filter(h => h.due === d).map(h => homeworkItem(h, today)) });
   }
   const codes = [...new Set(Object.values(store.weeks).flatMap(w => w.p.map(p => p.subj)))].filter(Boolean).sort();
-  const people = [...new Set(Object.values(store.weeks).flatMap(w => w.p.flatMap(p => p.teacher.split(", "))))].filter(x => x && !/^-+$/.test(x)).sort();
+  const people = smTeaches() ? [] : [...new Set(Object.values(store.weeks).flatMap(w => w.p.flatMap(p => p.teacher.split(", "))))].filter(x => x && !/^-+$/.test(x)).sort();
   const facts = store.ok && view.next ? countdownLine(view) : "";
   const names = map => Object.fromEntries(Object.entries(map).map(([k, v]) => [k, Array.isArray(v) ? [tr(v[0]), ...v.slice(1)] : tr(v)]));
   return {
@@ -67,7 +67,7 @@ function schoolInfo(today) {
 // Fragt höchstens zweimal am Tag bei GitHub, ob es eine neue Version gibt. Installiert wird nur auf Knopfdruck
 // Was es nur in der Beta gibt. Wer davon nichts benutzt, kommt mit dem nächsten Update zurück zur normalen Version.
 // Ist etwas für alle fertig, hier streichen: Dann wechseln auch diese Tester. Die neue Version in main muss höher sein als die Beta
-const BETA_ONLY = [() => isIserv(), () => isApp(), () => S.school.auth === "key", () => S.kids.length > 1];
+const BETA_ONLY = [() => isIserv(), () => isApp(), () => S.school.auth === "key", () => S.kids.length > 1, () => smTeaches()];
 const channel = () => BETA && (!S.ready || S.demo || !S.school || BETA_ONLY.some(uses => uses())) ? "beta" : "main";
 const rawURL = (file, branch) => `https://raw.githubusercontent.com/${REPO}/${branch}/${file}`;
 function newer(a, b) {

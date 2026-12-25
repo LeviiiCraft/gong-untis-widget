@@ -60,12 +60,16 @@ function smSession(json) {
   if (!json.jwt) throw new Error(tr("Schulmanager antwortet gerade nicht richtig (Fehler {n}).", { n: "JWT" }));
   const u = json.user || {}, parents = (u.associatedParents || []).map(p => p && p.student);
   const students = (parents.some(Boolean) ? parents : [u.associatedStudent, ...(u.associatedStudents || [])]).filter(s => s && s.id);
-  if (!students.length) throw new Error(tr("Kein persönlicher Stundenplan gefunden"));
+  // Lehrerkonto: eigener Plan. Hat die Lehrkraft auch Kinder an der Schule, fragt die App beim Anmelden, sonst bleibt es beim bisherigen Plan
+  const teacher = (u.associatedTeachers || []).find(t => t && t.id), own = { id: "selbst", name: tr("Mein eigener Plan") };
+  if (!students.length && !teacher) throw new Error(tr("Schulmanager hat dich angemeldet, aber an deinem Konto hängt kein Stundenplan. Frag deine Schule, ob es verknüpft ist."));
   const name = s => [s.firstname, s.lastname].filter(Boolean).join(" ") || String(s.id);
-  if (students.length > 1) askChild(students.map(s => ({ id: s.id, name: name(s) })));
-  const s = students.length > 1 ? students.find(x => x.id === S.school.child) : students[0];
+  const both = teacher && students.length, me = teacher && (!students.length || S.school.child === "selbst");
+  if (students.length > 1 || (both && (S.school.child || !S.person))) askChild([...(both ? [own] : []), ...students.map(s => ({ id: s.id, name: name(s) }))]);
+  const s = me ? teacher : students.length > 1 ? students.find(x => x.id === S.school.child) : students[0];
   if (!s) throw new Error(tr("Kein persönlicher Stundenplan gefunden"));
-  const session = { sm: true, jwt: json.jwt, id: s.id, type: 5, student: { id: s.id, firstname: s.firstname, lastname: s.lastname, sex: s.sex, classId: s.classId } };
+  const session = { sm: true, jwt: json.jwt, id: s.id, ...(me ? { type: 2, teacher: { id: s.id, abbreviation: s.abbreviation, firstname: s.firstname, lastname: s.lastname } }
+    : { type: 5, student: { id: s.id, firstname: s.firstname, lastname: s.lastname, sex: s.sex, classId: s.classId } }) };
   Keychain.set(KEY_TOKEN, JSON.stringify(session));
   // Ein Gerät gehört genau zu einem Konto, das alte darf nach einem Wechsel nicht bleiben
   if (json.device) Keychain.set(KEY_DEVICE, JSON.stringify(json.device));
@@ -94,20 +98,23 @@ async function smCalls(session, requests) {
 }
 
 async function smWeek(session, mon) {
-  const range = { start: iso(mon), end: iso(addDays(mon, 6)) }, { id, classId } = session.student;
+  const range = { start: iso(mon), end: iso(addDays(mon, 6)) }, { teacher } = session, { id, classId } = session.student || {};
   const [lessons, hours, exams] = await smCalls(session, [
-    ["schedules", "get-actual-lessons", { student: session.student, ...range }],
-    ["schedules", "get-class-hours", { classId }],
-    ["exams", "get-exams", { student: { id }, ...range }],
+    ["schedules", "get-actual-lessons", { ...(teacher ? { teacher } : { student: session.student }), ...range }],
+    ["schedules", "get-class-hours", teacher ? {} : { classId }],
+    // Klausuren gibt es über diese Abfrage nur für Schüler
+    ...(teacher ? [] : [["exams", "get-exams", { student: { id }, ...range }]]),
   ]);
   if (!Array.isArray(lessons)) throw new Error(tr("Schulmanager hat keinen Stundenplan geschickt"));
-  return smParse(lessons, hours, exams);
+  return smParse(lessons, hours, exams, !!teacher);
 }
 
 const smDay = s => Number(String(s || "").slice(0, 10).replace(/-/g, "")) || 0;
 const smTime = s => { const m = String(s || "").match(/^(\d{1,2}):(\d{2})/); return m ? Number(m[1]) * 100 + Number(m[2]) : -1; };
 // Bringt Stunden, Uhrzeiten und Klausuren in dasselbe Format wie parseWeek bei WebUntis
-function smParse(lessons, hours, exams) {
+// Im Plan einer Lehrkraft steht die Klasse dort, wo sonst die Lehrkraft steht
+const smTeaches = () => isSM() && !!S.person && S.person.type === 2;
+function smParse(lessons, hours, exams, teaches = false) {
   const byId = {};
   for (const h of Array.isArray(hours) ? hours : []) byId[h.id] = h;
   // Uhrzeiten können je Wochentag anders sein, Index 0 ist Sonntag
@@ -118,7 +125,7 @@ function smParse(lessons, hours, exams) {
   const info = l => {
     const s = (l && l.subject) || {}, subj = String(s.abbreviation || (l && l.subjectLabel) || s.name || "").trim();
     if (subj) store.names[subj] = s.name || subj;
-    return { subj, room: ((l && l.room) || {}).name || "", teacher: ((l && l.teachers) || []).map(x => x.abbreviation || x.lastname).filter(Boolean).join(", ") };
+    return { subj, room: ((l && l.room) || {}).name || "", teacher: (teaches ? ((l && l.classes) || []).map(x => x && x.name) : ((l && l.teachers) || []).map(x => x.abbreviation || x.lastname)).filter(Boolean).join(", ") };
   };
   let missing = 0;
   const out = [];
@@ -175,7 +182,7 @@ function smHomework(data) {
   }).filter(Boolean).sort((a, b) => a.due - b.due).slice(-40);
 }
 async function smExtras(session, all, only) {
-  if ((only && !only.includes("homework")) || !(all || Date.now() - (extra.at.homework || 0) > EXTRA_EVERY.homework)) return;
+  if (session.teacher || (only && !only.includes("homework")) || !(all || Date.now() - (extra.at.homework || 0) > EXTRA_EVERY.homework)) return;
   try {
     const [data] = await smCalls(session, [["classbook", "get-homework", { student: { id: session.id } }]]);
     if (data) extra.homework = smHomework(data);

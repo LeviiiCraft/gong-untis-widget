@@ -1,9 +1,7 @@
 {
-  "version": "1.11.6",
+  "version": "1.11.7",
   "notes": [
-    "Neu für Eltern mit mehreren Kindern: Oben im Plan wechselst du mit einem Tipp zwischen den Kindern.",
-    "Jedes Widget kann ein anderes Kind zeigen: Schreib den Vornamen ins Feld „Parameter“, zum Beispiel „tag tom“.",
-    "WebUntis: Mit einem Elternkonto fragt Gong jetzt, welches Kind du sehen willst. Melde dich dafür einmal neu an.",
-    "Mitteilungen nennen den Namen des Kindes, und Siri versteht Fragen wie „Was hat Tom morgen?“."
+    "Schulmanager: Gong zeigt jetzt auch den Stundenplan von Lehrkräften, mit der Klasse zu jeder Stunde.",
+    "Schulmanager: Hängt am Konto kein Stundenplan, sagt Gong jetzt genau, woran es liegt."
   ]
 }

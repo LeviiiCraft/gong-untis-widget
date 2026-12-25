@@ -505,6 +505,34 @@ test("Schulmanager: mehrere Schulen, mehrere Kinder", async () => {
   assert.deepEqual(["gong-token", "gong-token-1"].map(k => JSON.parse(d.keys[k]).id), [2, 1]);
 });
 
+test("Schulmanager: Lehrerkonto zeigt den eigenen Plan mit Klassen", async () => {
+  const teacher = { id: 77, abbreviation: "Kl", firstname: "Kim", lastname: "Klein" }, cls = (l, ...names) => ({ ...l, classes: names.map((name, id) => ({ id, name })) });
+  const user = { associatedTeachers: [teacher], associatedParents: [], associatedStudent: null };
+  const server = smServer({ login: () => ({ jwt: "J1", user }), lessons: [at("2026-12-17", 3, { actualLesson: cls(M, "7a", "7b") }), at("2026-12-17", 4, { type: "cancelledLesson", originalLessons: [cls(D, "9c")] })] });
+  const d = device({ now: THURSDAY, server }), r = await d.run({ extra: smLoginCode() });
+  assert.equal(r.error, undefined);
+  await d.run({ extra: "await ACTIONS.finish();" });
+  const asked = server.log.filter(x => x.path === "calls").flatMap(x => x.body.requests);
+  assert.deepEqual(asked.find(q => q.endpointName === "get-actual-lessons").parameters.teacher, teacher);
+  assert.ok(asked.every(q => ["get-actual-lessons", "get-class-hours"].includes(q.endpointName) && !q.parameters.student));
+  assert.deepEqual(r.days.find(x => x.d === 20261217).list.map(p => [p.kind, p.teacher]), [["std", "7a, 7b"], ["cancel", "9c"]]);
+  assert.deepEqual(r.teachers, []);
+  assert.match((await d.run({ widget: "medium", param: "tag" })).texts.join(" "), /Mathe/);
+  assert.equal(await d.run({ extra: "return channel();" }), "beta");
+  // Lehrkraft mit Kind an der Schule: fragen, danach beide Pläne
+  user.associatedParents = [{ student: { id: 1, firstname: "Ada", lastname: "B", classId: 5 } }];
+  assert.deepEqual((await d.run({ extra: smLoginCode() })).list.map(x => x.id), ["selbst", 1]);
+  assert.deepEqual((await d.run({ extra: smLoginCode({ child: "selbst" }) })).kids.map(k => [k.param, k.on]), [["selbst", true], ["ada", false]]);
+  server.log.length = 0;
+  await d.run({ widget: "small", param: "ada" });
+  assert.equal(server.log.filter(x => x.path === "calls").flatMap(x => x.body.requests)[0].parameters.student.id, 1);
+  // Wer schon mit dem Kind angemeldet war, wird im Widget nicht plötzlich gefragt
+  const old = device({ now: THURSDAY, server, keys: { "gong-user": "a", "gong-pass": "b" }, files: { "docs/gong-settings.json": JSON.stringify({ ready: true, school: SM, person: { id: 1, type: 5 } }) } });
+  await old.run({ widget: "small" });
+  assert.equal(JSON.parse(old.keys["gong-token"]).student.id, 1);
+  assert.match((await device({ now: THURSDAY, server: smServer({ login: () => ({ jwt: "J", user: {} }) }) }).run({ extra: smLoginCode() })).error, /hängt kein Stundenplan/);
+});
+
 test("Schulmanager: Zwei-Faktor fragt einmal nach dem Code und merkt sich das Gerät", async () => {
   let valid = true, known = true;
   const user = { associatedStudent: { id: 1, classId: 5 } };
