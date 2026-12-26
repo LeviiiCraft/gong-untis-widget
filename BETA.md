@@ -1,6 +1,6 @@
 # Gong-Beta testen
 
-Danke fürs Testen! Neu ist die Anmeldung bei **WebUntis** ohne Passwort und bei **Schulmanager** mit IServ oder Schul-Login. Außerdem kannst du zwischen mehreren Kindern in einem Elternkonto wechseln. Und Gong zeigt alle anstehenden **Prüfungen** und den **Schuljahreskalender** aus WebUntis. Das alles ist noch nicht mit echten Konten erprobt, es kann also haken. Alles andere hier gibt es auch im normalen Gong. Du brauchst ein iPhone oder iPad, es dauert etwa fünf Minuten.
+Danke fürs Testen! Neu ist die Anmeldung bei **WebUntis** ohne Passwort und bei **Schulmanager** mit IServ oder Schul-Login. Außerdem kannst du zwischen mehreren Kindern in einem Elternkonto wechseln. Das ist noch nicht mit echten Konten erprobt, es kann also haken. Und Gong zeigt alle anstehenden **Prüfungen** und den **Schuljahreskalender** aus WebUntis. Alles andere hier gibt es auch im normalen Gong. Du brauchst ein iPhone oder iPad, es dauert etwa fünf Minuten.
 
 ## Installieren
 
@@ -59,7 +59,7 @@ Willst du zurück zum normalen Gong, installiere es neu von [gong-widget.github.
 Im Tab **Schule** gibt es zwei neue Bereiche:
 
 - **Prüfungen** zeigt alles, was ansteht, die nächste Prüfung zuerst. Das geht mit WebUntis, Schulmanager und Sdui, wenn deine Schule die Prüfungen dort einträgt.
-- **Kalender** zeigt Kalender, die deine Schule an WebUntis angeschlossen hat, zum Beispiel den Schuljahreskalender. Gong lädt die nächsten acht Wochen. Die Termine stehen auch im Plan über dem jeweiligen Tag.
+- **Kalender** zeigt Kalender, die deine Schule an WebUntis angeschlossen hat, zum Beispiel den Schuljahreskalender. Gong lädt die nächsten acht Wochen. Im Plan haben Tage mit einem Termin oben einen lila Punkt. Tippst du den Tag an, steht der Termin über den Stunden. Auch die Widgets zeigen Termine: der Tag in mittel und groß, die Woche in groß.
 
 Fehlt etwas, das du in der Untis-App siehst, schreib uns, was unter **Kalender** steht. Kommt dort eine Meldung mit einem Text in Klammern, schick ihn mit.
 

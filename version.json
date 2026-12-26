@@ -1,9 +1,8 @@
 {
-  "version": "1.16.1",
+  "version": "1.16.2",
   "notes": [
-    "Neu in der Beta: Alle anstehenden Prüfungen nach Datum, im Tab „Schule“ unter „Prüfungen“.",
-    "Neu in der Beta: Kalender deiner Schule aus WebUntis, zum Beispiel der Schuljahreskalender, unter „Kalender“.",
-    "Termine aus dem Kalender stehen auch im Plan über dem jeweiligen Tag.",
-    "Beides ist noch mit keinem echten Konto geprüft."
+    "Kalender: Tage mit einem Termin haben im Plan oben jetzt einen lila Punkt, der Termin steht über den Stunden.",
+    "Termine am Wochenende und in den Ferien stehen jetzt auch im Plan.",
+    "Die Widgets zeigen Termine auch: Tag in mittel und groß, Woche in groß."
   ]
 }

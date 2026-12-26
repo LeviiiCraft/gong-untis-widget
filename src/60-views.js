@@ -118,6 +118,15 @@ function viewNow(w, view, family) {
   if (list.length < 3) right.addSpacer();
 }
 
+// Termine aus dem Kalender der Schule als Zeile unter dem Plan, im großen Widget
+function calendarFoot(w, width, text) {
+  const f = stack(w, { w: width, h: 28, radius: 10, bg: T.violetSoft, pad: [0, 10, 0, 10] });
+  icon(f, "calendar", 13, T.violet);
+  f.addSpacer(7);
+  txt(f, clip(text, 60), F.bold(12), T.violet, 0.7);
+  f.addSpacer();
+}
+
 // ----- Tag -----
 function viewDay(w, view, family) {
   const [W, H] = sizes(family), P = 14, real = active(view.list), near = dayDiff(view.today, view.day) < 2;
@@ -139,8 +148,9 @@ function viewDay(w, view, family) {
     w.addSpacer();
     return;
   }
-  const head = title(w, near ? dayLabel(view.day, view.today) : dayName(view.day), tr("{a} bis {b}", { a: hm(real[0].s), b: hm(Math.max(...real.map(p => p.e))) }), view);
-  const gone = view.list.filter(p => p.kind === "cancel").length;
+  const gone = view.list.filter(p => p.kind === "cancel").length, cal = calendarOn(view.day).join(", "), foot = cal && family !== "medium" ? 36 : 0;
+  // Im mittleren Widget stehen die Uhrzeiten schon an den Stunden, dort nimmt ein Termin den Platz oben ein
+  const head = title(w, near ? dayLabel(view.day, view.today) : dayName(view.day), cal && !foot ? clip(cal, gone ? 16 : 28) : tr("{a} bis {b}", { a: hm(real[0].s), b: hm(Math.max(...real.map(p => p.e))) }), view);
   if (gone) pill(head, lost(gone), T.red, T.redSoft, 11);
   w.addSpacer(family === "medium" ? 10 : 12);
 
@@ -164,7 +174,7 @@ function viewDay(w, view, family) {
     w.addSpacer();
     return;
   }
-  const g = list.length > 6 ? 5 : 7, rh = Math.min(60, Math.floor((H - 2 * P - 34 - (list.length - 1) * g) / list.length));
+  const g = list.length > 6 ? 5 : 7, rh = Math.min(60, Math.floor((H - 2 * P - 34 - foot - (list.length - 1) * g) / list.length));
   list.forEach((p, i) => {
     if (i) w.addSpacer(g);
     const off = p.kind === "cancel", now = runs(view, view.day, p), past = isPast(view, p), ink = inkOf(p), two = rh >= 36;
@@ -183,6 +193,7 @@ function viewDay(w, view, family) {
     txt(z, hm(p.s), F.bold(13), now ? ink() : past || off ? T.dim : T.text);
     if (two) txt(z, hm(p.e), F.med(11.5), now ? ink(0.85) : T.dim);
   });
+  if (foot) { w.addSpacer(8); calendarFoot(w, W - 2 * P, cal); }
   w.addSpacer();
 }
 
@@ -353,9 +364,12 @@ function viewWeek(w, view, family) {
   } else if (family === "medium") weekTable(w, view, W - 2 * P, H - 2 * P, true);
   else {
     const h = title(w, tr("KW {n}", { n: kw }), LANG === "de" ? `${mon % 100}. bis ${fri % 100}. ${MONTHS[Math.floor(fri / 100) % 100 - 1]}` : `${MONTHS[Math.floor(mon / 100) % 100 - 1]} ${mon % 100} – ${fri % 100}`, view), foot = view.exam ? 30 : 0;
+    // Ein Termin über mehrere Tage steht nur einmal da, mit seinem ersten Tag in dieser Woche
+    const seen = new Set(), cal = week.flatMap(d => calendarOn(d).filter(x => !seen.has(x) && seen.add(x)).map(x => `${DAYS[weekday(d)]} ${x}`)).join(", ");
     if (gone) pill(h, lost(gone), T.red, T.redSoft, 11);
     w.addSpacer(8);
-    weekGrid(w, view, W - 2 * P, H - 2 * P - 30 - (foot ? foot + 8 : 0));
+    weekGrid(w, view, W - 2 * P, H - 2 * P - 30 - (foot ? foot + 8 : 0) - (cal ? 36 : 0));
+    if (cal) { w.addSpacer(8); calendarFoot(w, W - 2 * P, cal); }
     if (foot) {
       w.addSpacer(8);
       const f = stack(w, { w: W - 2 * P, h: foot, radius: 10, bg: T.goldSoft, pad: [0, 10, 0, 10] });

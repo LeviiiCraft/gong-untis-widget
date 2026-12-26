@@ -2300,7 +2300,7 @@ test("Noten: Schulmanager mit Einzelnoten, Zeugnisnoten und den Regeln der Schul
 });
 
 // ---------- Prüfungen und Kalender ----------
-// Die Antworten sind nach dem Code der WebUntis-Webseite erfunden, noch hat sie niemand mit echtem Konto bestätigt
+// Die Antworten sind nach dem Code der WebUntis-Webseite erfunden, WebUntis ist mit echtem Konto bestätigt
 const dateServer = (o = {}) => {
   const inner = gradeServer({ list: () => ({ data: [] }), exams: o.exams || (() => ({ data: { exams: [] } })) }), asked = [];
   return Object.assign(r => {
@@ -2382,4 +2382,20 @@ test("Prüfungen und Kalender: nur in der Beta, und wer sie ansieht, bleibt dort
   assert.deepEqual(await device({ now: THURSDAY, beta: false }).run({ extra: can(schools) }), schools.map(() => [false, false]));
   const d = device({ now: THURSDAY, beta: true, server: dateServer({ entries: () => ({ days: [] }) }) });
   assert.deepEqual(await d.run({ extra: `await ${UNTIS_LOGIN}; await ACTIONS.finish(); const a = channel(); await ACTIONS.usesDates(); return [a, channel()];` }), ["main", "beta"]);
+});
+
+test("Kalender: Termine stehen im Plan auch am Wochenende und in den Ferien, und in den Widgets", async () => {
+  const lesson = date => ({ date, startTime: 800, endTime: 845, cellState: "STANDARD", is: {}, elements: [{ type: 3, id: 9 }] }), days = { "2026-12-19": "Adventmarkt", "2026-12-29": "Bibliothek offen", "2026-12-18": "Skikurs", "2026-12-24": "Weihnachtsferien" };
+  const inner = dateServer({ entries: (r, mon) => ({ days: Object.entries(days).filter(([d]) => d >= mon && new Date(d) - new Date(mon) < 7 * 864e5).map(([d, x]) => ({ date: d, dayEntries: [EVENT(x, d + "T00:00", d + "T23:59")] })) }) });
+  const server = r => {
+    if (r.url.includes("weekly/data")) { const mon = r.url.match(/date=([\d-]+)/)[1], l = { "2026-12-14": [20261217, 20261218], "2027-01-11": [20270112], "2027-01-18": [20270119] }[mon] || []; return { data: { result: { data: { elements: [{ type: 3, id: 9, name: "M", longName: "Mathematik" }], elementPeriods: { 9: l.map(lesson) } } } } }; }
+    if (r.url.includes("jsonrpc.do") && JSON.parse(r.body).method === "getHolidays") return { result: [{ startDate: 20261224, endDate: 20270106, longName: "Weihnachtsferien" }] };
+    return inner(r);
+  };
+  const d = device({ now: THURSDAY, server, beta: true }), a = await d.run({ extra: `const r = await ${UNTIS_LOGIN}; await ACTIONS.finish(); return r;` });
+  assert.deepEqual(a.days.filter(x => x.cal.length).map(x => [x.d, x.cal]), [[20261218, ["Skikurs"]], [20261219, ["Adventmarkt"]], [20261229, ["Bibliothek offen"]]]);
+  assert.deepEqual(a.days.map(x => x.d), [...a.days.map(x => x.d)].sort((x, y) => x - y));
+  assert.ok(a.days.some(x => x.d === 20270119), "die zwei Schulwochen danach bleiben");
+  d.clock.now = "2026-12-17T20:00";
+  for (const [widget, param] of [["medium", "tag"], ["large", "tag"], ["large", "woche"]]) assert.match((await d.run({ widget, param })).texts.join(" "), /Skikurs/, widget + param);
 });

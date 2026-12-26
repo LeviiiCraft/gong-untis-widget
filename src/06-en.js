@@ -334,5 +334,5 @@ const EN = {
   "Kalender ausgeblendet": "Calendar hidden", "Blende ihn in WebUntis im Stundenplan ein und tippe hier im Plan auf Aktualisieren.": "Show it in the WebUntis timetable, then tap refresh in the timetable here.",
   "Keine Termine": "No events", "In den nächsten 8 Wochen ist nichts eingetragen.": "Nothing is entered for the next 8 weeks.",
   "Kein Kalender": "No calendar", "WebUntis nennt für dein Konto keinen Kalender der Schule.": "WebUntis lists no school calendar for your account.",
-  "Aus WebUntis: {n}.": "From WebUntis: {n}.", "Gong zeigt die nächsten 8 Wochen. Der Kalender ist neu und noch nicht mit echten Konten geprüft.": "Gong shows the next 8 weeks. The calendar is new and hasn't been checked with real accounts yet.",
+  "Aus WebUntis: {n}.": "From WebUntis: {n}.", "Gong zeigt die nächsten 8 Wochen.": "Gong shows the next 8 weeks.",
 };

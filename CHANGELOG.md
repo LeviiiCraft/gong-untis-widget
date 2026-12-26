@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.16.2
+
+- Kalender: Tage mit einem Termin haben im Plan oben jetzt einen lila Punkt, der Termin steht über den Stunden.
+- Termine am Wochenende und in den Ferien stehen jetzt auch im Plan.
+- Die Widgets zeigen Termine auch: Tag in mittel und groß, Woche in groß.
+
 ## 1.16.1
 
 - Neu in der Beta: Alle anstehenden Prüfungen nach Datum, im Tab „Schule“ unter „Prüfungen“.

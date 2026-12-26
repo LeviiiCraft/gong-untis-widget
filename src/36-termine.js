@@ -1,6 +1,6 @@
 // ---------- Prüfungen und Kalender ----------
 // Alle anstehenden Prüfungen nach Datum und Kalender, die eine Schule an WebUntis angeschlossen hat, zum Beispiel der Schuljahreskalender.
-// Beides ist noch mit keinem echten Konto bestätigt, deshalb nur in der Beta
+// Mit einem echten WebUntis-Konto bestätigt, aber noch nur in der Beta
 const canDates = () => BETA && (S.demo || (!!S.school && !isOwnPlan()));
 const isUntis = () => S.demo || (!!S.school && !S.school.type);
 // Nur diese Portale sagen Gong, was eine Prüfung ist
@@ -107,9 +107,9 @@ function calendarRows(today) {
     when: x.a < today ? tr("läuft gerade") : x.a === today ? tr("heute") : inDays(dayDiff(today, x.a)),
     date: x.a !== x.b ? `${dayName(x.a)} ${tr("bis")} ${dayName(x.b)}` : x.e > x.s ? `${dayName(x.a)}, ${hm(x.s)} ${tr("bis")} ${hm(x.e)}` : dayName(x.a) })) };
 }
-// Termine eines Tages für den Plan. Heißt einer wie die Ferien, die dort schon stehen, reicht das einmal
-function calendarOn(d, holiday) {
+// Termine eines Tages für Plan und Widgets. Heißt einer wie die Ferien, die dort schon stehen, reicht das einmal
+function calendarOn(d) {
   if (!canCalendar()) return [];
-  const free = String(holiday || "").toLowerCase();
-  return calendarList(d).filter(x => x.a <= d && !(free && (free.includes(x.title.toLowerCase()) || x.title.toLowerCase().includes(free)))).map(x => details(x.e > x.s && x.a === x.b ? hm(x.s) : "", x.title));
+  const free = String((holidayOn(d) || {}).name || "").toLowerCase();
+  return calendarList(d).filter(x => x.a <= d && !free.includes(x.title.toLowerCase())).map(x => details(x.e > x.s && x.a === x.b ? hm(x.s) : "", x.title));
 }
