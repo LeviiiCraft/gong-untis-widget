@@ -1,7 +1,7 @@
 // ---------- Prüfungen und Kalender ----------
 // Alle anstehenden Prüfungen nach Datum und Kalender, die eine Schule an WebUntis angeschlossen hat, zum Beispiel der Schuljahreskalender.
-// Mit einem echten WebUntis-Konto bestätigt, aber noch nur in der Beta
-const canDates = () => BETA && (S.demo || (!!S.school && !isOwnPlan()));
+// Mit einem echten WebUntis-Konto bestätigt
+const canDates = () => S.demo || (!!S.school && !isOwnPlan());
 const isUntis = () => S.demo || (!!S.school && !S.school.type);
 // Nur diese Portale sagen Gong, was eine Prüfung ist
 const canExams = () => canDates() && (isUntis() || isSdui() || (isSM() && !smTeaches()));

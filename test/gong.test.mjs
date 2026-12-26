@@ -820,7 +820,8 @@ for (const beta of [true, false]) test(`Zwei Schulen, ${beta ? "Beta" : "normal"
   d.clock.now = "2026-12-17T12:05";
   server.log.length = 0;
   for (const param of ["tom", "tom", "lena"]) await d.run({ widget: "small", param });
-  assert.deepEqual(server.log.map(x => x[0]), ["xyz.webuntis.com", "abc.webuntis.com"]);
+  // Lena zweimal: erst der Plan, danach die Suche nach neuen Noten
+  assert.deepEqual(server.log.map(x => x[0]), ["xyz.webuntis.com", "abc.webuntis.com", "abc.webuntis.com"]);
   assert.deepEqual([settings(d).blocked, settings(d).accounts[0].blocked], [false, true]);
   // Neu anmelden hebt die Sperre auf und legt kein drittes Kind an
   server.o.deny = null;
@@ -2250,14 +2251,88 @@ test("Noten: WebUntis zeigt sie je Fach, ohne Doppelte und ohne die von Geschwis
   const asked = d.log.requests.map(r => r.url).filter(u => /gradeList|exams\?/.test(u));
   assert.equal(asked.length, 2);
   assert.ok(asked.every(u => u.startsWith("https://abc.webuntis.com/") && u.includes("startDate=20260901")));
-  // Fällt eine Abfrage aus, bleiben ihre Noten. Widgets fragen gar nicht erst
+  // Fällt eine Abfrage aus, bleiben ihre Noten. Ist die Mitteilung aus, fragen Widgets gar nicht erst
   o.list = r => { r.response = { statusCode: 403 }; return "{}"; };
   const again = await d.run({ extra: `return await ACTIONS.refresh();` });
   assert.equal(again.info.grades.length, 2);
+  await d.run({ extra: `await ACTIONS.savePush({ ...S.push, grades: false });` });
   const n = d.log.requests.length;
   d.clock.now = "2026-12-18T07:00";
   await d.run({ widget: "medium" });
   assert.ok(d.log.requests.length > n && !d.log.requests.slice(n).some(r => /gradeList|exams\?/.test(r.url)));
+});
+
+test("Noten: neue melden sich einmal, nur mit dem Fach und nie beim ersten Laden", async () => {
+  const mark = (date, subject, name) => ({ grade: { date, mark: { name } }, subject }), old = [mark(20261210, "Mathematik", "2+"), mark(20261201, "D", "4")];
+  let list = [...old], exams = null, wrong = false;
+  const inner = gradeServer({ list: r => list ? { data: list } : ((r.response = { statusCode: 500 }), "{}"), exams: r => exams ? { data: { exams } } : ((r.response = { statusCode: 403 }), "{}") });
+  const server = r => wrong && r.url.includes("jsonrpc.do") ? { error: { code: -8504 } } : inner(r);
+  const d = device({ now: THURSDAY, server }), notes = () => d.log.notes.filter(n => /Note/.test(n.title)), asked = () => d.log.requests.filter(r => /gradeList/.test(r.url)).length;
+  const widget = async (now, family = "medium") => { d.clock.now = now; const n = notes().length; await d.run({ widget: family }); return notes().slice(n).map(x => [x.title, x.body]); };
+  await d.run({ extra: `await ${UNTIS_LOGIN}; await ACTIONS.finish();` });
+  assert.equal(notes().length, 0, "alte Noten sind nicht neu");
+  // Frisch geladen: Das Widget fragt nicht gleich wieder
+  list.push(mark(20261217, "Mathematik", "1-"));
+  const n = asked();
+  assert.deepEqual(await widget("2026-12-17T10:30"), []);
+  assert.equal(asked(), n);
+  const [[title, body], ...more] = await widget("2026-12-17T11:10");
+  assert.equal(title, "Neue Note in Mathe");
+  assert.ok(!more.length && !/1-/.test(title + body), "die Note selbst steht nicht dabei");
+  const note = notes()[0];
+  assert.match(note.url, /tab=grades/);
+  assert.equal(note.info.tab, "grades");
+  assert.ok(!/1-|2\+/.test(await d.run({ extra: `return notificationHTML(0, "grades", false);` })), "auch beim Gedrückthalten nicht");
+  assert.equal((await d.run({ extra: `return appState();` })).info.grades[0].list.length, 2);
+  // Ein zweites Widget und die App melden sie nicht noch einmal
+  assert.deepEqual(await widget("2026-12-17T11:16", "small"), []);
+  await d.run({ extra: `await ACTIONS.refresh();` });
+  // Eine leere Antwort oder ein Fehler macht alte Noten nicht neu, eine später freigegebene Abfrage auch nicht
+  const all = list;
+  list = [];
+  assert.deepEqual(await widget("2026-12-17T12:30"), []);
+  list = null;
+  assert.deepEqual(await widget("2026-12-17T13:40"), []);
+  list = all;
+  exams = [{ examDate: 20261105, subject: "E", grade: "3" }];
+  assert.deepEqual(await widget("2026-12-17T14:50"), []);
+  // Mehrere auf einmal sind eine Mitteilung, nachts wartet sie bis zum Ende der Ruhezeit
+  list.push(mark(20261218, "D", "2"));
+  exams.push({ examDate: 20261216, subject: "E", grade: "1" });
+  const night = await widget("2026-12-17T23:10");
+  assert.equal(night.length, 1);
+  assert.equal(night[0][0], "Neue Noten in 2 Fächern");
+  assert.match(night[0][1], /Deutsch/);
+  assert.match(night[0][1], /Englisch/);
+  assert.ok(notes().at(-1).at, "kommt erst nach der Ruhezeit");
+  // Ausgeschaltet: keine Mitteilung, und nach dem Einschalten kommt die alte nicht nach
+  await d.run({ extra: `await ACTIONS.savePush({ ...S.push, grades: false });` });
+  list.push(mark(20261218, "BIO", "2"));
+  assert.deepEqual(await widget("2026-12-18T09:00"), []);
+  await d.run({ extra: `await ACTIONS.refresh(); await ACTIONS.savePush({ ...S.push, grades: true });` });
+  assert.deepEqual(await widget("2026-12-18T11:00"), []);
+  // Stimmt das Passwort nicht mehr, bleibt es bei einem Versuch
+  wrong = true;
+  const before = d.log.requests.length;
+  await widget("2026-12-18T13:00");
+  assert.equal(d.log.requests.slice(before).filter(r => r.url.includes("jsonrpc.do")).length, 1);
+});
+
+test("Noten: das Update meldet keine alten Noten, und das Kürzel darf sich ändern", async () => {
+  const grades = [{ subj: "M", d: 20261210, value: "2", name: "", text: "", src: "liste" }];
+  const r = await device({ now: THURSDAY }).run({ extra: `
+    const sent = []; push = async t => { sent.push(t); return true; };
+    extra = { ...emptyExtra(), at: {}, grades: ${JSON.stringify(grades)} };
+    await notifyGrades();
+    const load = (...l) => { extra.gradeFrom = ["liste"]; extra.grades = untisGrades(l.map(([subject, date, name]) => ({ subject, grade: { date, mark: { name } } }))); return notifyGrades(); };
+    await load(["Mathematik", 20261210, "2"]);
+    store.names.M = "Mathematik";
+    await load(["Mathematik", 20261210, "2"]);
+    await load(["M", 20261210, "2"]);
+    const none = sent.length;
+    await load(["M", 20261210, "2"], ["M", 20261211, "2"]);
+    return [none, sent];` });
+  assert.deepEqual(r, [0, ["Neue Note in Mathe"]]);
 });
 
 test("Noten: für alle, aber nicht ohne eigenes Konto", async () => {
@@ -2375,13 +2450,13 @@ test("Kalender: keiner da, ausgeblendet oder Fehler, und eine fehlende Woche lö
   assert.deepEqual((await d.run({ extra: `return await ACTIONS.refresh();` })).info.calendar.list.map(x => x.title), ["Konferenz"]);
 });
 
-test("Prüfungen und Kalender: nur in der Beta, und wer sie ansieht, bleibt dort", async () => {
+test("Prüfungen und Kalender: für alle, und wer sie in der Beta angesehen hat, wechselt zurück", async () => {
   const can = schools => `const out = []; for (const x of ${JSON.stringify(schools)}) { S.demo = false; S.person = { id: 1, type: 5 }; S.school = { server: "abc.webuntis.com", ...x }; out.push([canExams(), canCalendar()]); } return out;`;
   const schools = [{}, { auth: "key" }, { auth: "guest" }, { type: "sdui" }, { type: "iserv" }];
   assert.deepEqual(await device({ now: THURSDAY, beta: true }).run({ extra: can(schools) }), [[true, true], [true, true], [true, false], [true, false], [false, false]]);
-  assert.deepEqual(await device({ now: THURSDAY, beta: false }).run({ extra: can(schools) }), schools.map(() => [false, false]));
+  assert.deepEqual(await device({ now: THURSDAY, beta: false }).run({ extra: can(schools) }), [[true, true], [true, true], [true, false], [true, false], [false, false]]);
   const d = device({ now: THURSDAY, beta: true, server: dateServer({ entries: () => ({ days: [] }) }) });
-  assert.deepEqual(await d.run({ extra: `await ${UNTIS_LOGIN}; await ACTIONS.finish(); const a = channel(); await ACTIONS.usesDates(); return [a, channel()];` }), ["main", "beta"]);
+  assert.deepEqual(await d.run({ extra: `await ${UNTIS_LOGIN}; await ACTIONS.finish(); S.school.termine = true; return channel();` }), "main");
 });
 
 test("Kalender: Termine stehen im Plan auch am Wochenende und in den Ferien, und in den Widgets", async () => {

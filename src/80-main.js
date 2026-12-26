@@ -34,7 +34,8 @@ if (config.runsInWidget) {
   if (KID) widget.url = openLink();
   if (other) widget.url = BETA_PAGE;
   Script.setWidget(widget);
-  // Erst wenn das Widget fertig ist, damit es nie auf GitHub wartet
+  // Erst wenn das Widget fertig ist, damit es nie auf Noten oder GitHub wartet
+  await gradesLater();
   await notifyUpdate();
 } else if (config.runsInNotification) {
   await notificationView();

@@ -393,7 +393,7 @@ function pushHTML(full){
   ${toggle("evening",t("Erinnerung am Vorabend"),own?t("Nur wenn du für den nächsten Schultag einen Ausfall markiert hast"):t("Nur wenn am nächsten Schultag etwas anders ist oder Hausaufgaben anstehen"),p.evening)}${p.evening?stepper("hour",t("Uhrzeit"),`${p.hour}:00`):""}
   ${toggle("morning",t("Übersicht am Morgen"),t("Jeden Schultag: wann es losgeht, was ausfällt, was ansteht"),p.morning)}${p.morning?stepper("morningAt",t("Uhrzeit"),clock(p.morningAt)):""}
   ${own?"":stepper("exams",t("Klausur-Erinnerung"),examLabel(p.exams))}</div>
-  ${full?`${own?"":`<h2>${t("Aus {p}",{p:SM()&&!A.guest?A.portal:"Untis"})}</h2><div class="group">${toggle("homework",t("Neue Hausaufgaben"),"",p.homework)}${SM()?"":toggle("news",t("Nachrichten der Schule"),t("Die Nachrichten des Tages aus WebUntis"),p.news)+toggle("inbox",t("Posteingang"),t("Neue Nachrichten an dich"),p.inbox)}</div>`}
+  ${full?`${own?"":`<h2>${t("Aus {p}",{p:SM()&&!A.guest?A.portal:"Untis"})}</h2><div class="group">${toggle("homework",t("Neue Hausaufgaben"),"",p.homework)}${SM()?"":toggle("news",t("Nachrichten der Schule"),t("Die Nachrichten des Tages aus WebUntis"),p.news)+toggle("inbox",t("Posteingang"),t("Neue Nachrichten an dich"),p.inbox)}${A.info.grades?toggle("grades",t("Neue Noten"),t("Nur das Fach, die Note steht nicht dabei"),p.grades):""}</div>`}
   <h2>${t("Ruhezeit")}</h2><div class="group">${toggle("quiet",t("Nachts nicht stören"),t("Mitteilungen kommen dann erst am Ende der Ruhezeit"),p.quiet)}${p.quiet?stepper("quietFrom",t("Von"),clock(p.quietFrom))+stepper("quietTo",t("Bis"),clock(p.quietTo)):""}</div>
   <h2>${t("Ton")}</h2><div class="chips" role="group" aria-label="${t("Ton")}">${Object.entries(A.names.sounds).map(([k,n])=>`<button data-snd="${k}" aria-pressed="${k===p.sound}">${esc(n)}</button>`).join("")}</div>
   <h2>${t("Aussehen")}</h2><div class="group">${toggle("rich",t("Gong-Ansicht beim Gedrückthalten"),t("Zeigt Logo und Tagesplan direkt in der Mitteilung"),p.rich)}</div>
@@ -577,7 +577,7 @@ function schoolTab(){
     ${I.absences.length?`<div class="list">${I.absences.map(a=>`<div class="item"><span class="grow"><span class="b" style="display:block">${esc(a.reason||t("Abwesend"))}</span><span class="small">${esc(a.when)}${a.text?" · "+esc(a.text):""}</span></span><span class="tag ${a.ok?"k-ok":"k-open"}">${esc(a.status||(a.ok?t("entschuldigt"):t("offen")))}</span></div>`).join("")}</div>`:empty("checkmark.circle.fill",t("Keine Abwesenheiten"),t("In diesem Schuljahr ist nichts eingetragen."))}`}
   $("main").innerHTML=`<h1>${t("Schule")}</h1><div class="seg${Object.keys(segs).length>4?" many":Object.keys(segs).length>3?" four":""}"${Object.keys(segs).length<2?' style="display:none"':""} role="group" aria-label="${t("Bereich")}">${Object.entries(segs).map(([k,v])=>`<button data-seg="${k}" aria-pressed="${k===seg}">${t(v)}</button>`).join("")}</div>${body}`;
   const bar=$(".seg"),now=$("[data-seg][aria-pressed=true]");if(now)bar.scrollLeft=now.offsetLeft-(bar.clientWidth-now.offsetWidth)/2;
-  on("[data-seg]",e=>{seg=e.dataset.seg;schoolTab()});if((seg==="exams"||seg==="calendar")&&!A.demo)call("usesDates");
+  on("[data-seg]",e=>{seg=e.dataset.seg;schoolTab()});
   bindHomework(()=>{const y=$("main").scrollTop;schoolTab();$("main").scrollTop=y});
 }
 
@@ -665,7 +665,7 @@ addEventListener("pointerdown",()=>{const m=JSON.stringify({t:"touched"});if(wai
   if(!A.ready&&A.loggedIn&&A.school&&!A.demo&&!A.blocked&&!A.own.on&&A.stand){loginAs(A);return go("subjects")}
   if(!A.ready)return go("welcome");
   // Aus einer Mitteilung geöffnet: gleich zum passenden Tag oder Bereich
-  const o=A.open;if(o&&o.tab&&o.tab!=="update"){tab="school";seg=o.tab==="homework"?"homework":"news"}else if(o&&o.day){tab="plan";day=o.day}
+  const o=A.open;if(o&&o.tab&&o.tab!=="update"){tab="school";seg=["homework","grades"].includes(o.tab)?o.tab:"news"}else if(o&&o.day){tab="plan";day=o.day}
   home();if(A.notice)toast(A.notice);
   if(o&&o.tab==="update")updateSheet();
   if(A.blocked){pick.acc=A.account;pick.name=(A.accounts.find(x=>x.id===A.account)||{}).name;pick.school=A.school;pick.user=A.school.web?"":A.user;step="login";return login(t("{p} hat die Anmeldung abgelehnt. Hast du dein Passwort geändert? Dann melde dich neu an.",{p:A.portal}))}

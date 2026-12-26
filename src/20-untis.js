@@ -302,7 +302,7 @@ async function update(today, all, ready, quick = null) {
 const strip = html => String(html || "").replace(/<br\s*\/?>|<\/p>|<\/li>/gi, "\n").replace(/<[^>]+>/g, "")
   .replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&")
   .replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
-const EXTRA_EVERY = { homework: 30 * 60e3, news: 30 * 60e3, inbox: 30 * 60e3, absences: 12 * 36e5, grades: 6 * 36e5, calendar: 12 * 36e5 };
+const EXTRA_EVERY = { homework: 30 * 60e3, news: 30 * 60e3, inbox: 30 * 60e3, absences: 12 * 36e5, grades: 36e5, calendar: 12 * 36e5 };
 function parseHomework(d, kid = 0) {
   if (!d || !Array.isArray(d.homeworks)) return [];
   // Eltern bekommen die Hausaufgaben aller Kinder, records nennt zu jeder die Nummern der Kinder
@@ -332,7 +332,7 @@ async function fetchExtras(session, today, all, only = null) {
       if (session.type !== 5) return;
       extra.absences = parseAbsences((await get(`${base()}/api/classreg/absences/students?startDate=${addDays(today, -300)}&endDate=${today}&studentId=${session.id}&excuseStatusId=-1`, h)).data);
     },
-    // Widgets zeigen keine Noten und sollen nicht darauf warten
+    // Widgets zeigen keine Noten und sollen nicht darauf warten, gradesLater sieht danach nach
     ...(canGrades() && !config.runsInWidget ? { grades: () => untisLoadGrades(session, today) } : {}),
     ...(canCalendar() && !config.runsInWidget ? { calendar: () => untisLoadCalendar(session, today) } : {}),
   };

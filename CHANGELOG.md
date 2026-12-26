@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.16.3
+
+- Neu: Gong meldet sich, wenn eine neue Note eingetragen ist. In der Mitteilung steht nur das Fach, nie die Note.
+- Abschalten kannst du das im Tab „Mitteilungen“ unter „Neue Noten“.
+- Prüfungen und Kalender gibt es bald im normalen Gong. Nutzt du sonst nichts aus der Beta, wechselt Gong von selbst.
+
 ## 1.16.2
 
 - Kalender: Tage mit einem Termin haben im Plan oben jetzt einen lila Punkt, der Termin steht über den Stunden.

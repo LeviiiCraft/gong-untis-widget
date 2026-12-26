@@ -28,7 +28,7 @@ await ok.present();
 Safari.open("scriptable:///run/Gong");
 ```
 
-Hast du Gong schon, wird es durch die Beta ersetzt. Deine Einstellungen bleiben. Ab Version 1.9.4 bietet dir Gong Updates selbst an: Nutzt du etwas, das es nur in der Beta gibt (WebUntis ohne Passwort, Schulmanager mit IServ oder Schul-Login, Prüfungen, Kalender oder mehrere Kinder in einem Elternkonto), bekommst du die nächste Beta. Sonst bekommst du neue Betas, bis das normale Gong dieselben Neuerungen hat, und kommst dann von selbst dorthin zurück. Unter **Mehr** steht hinter der Version „Beta“, solange du sie hast. Hast du eine ältere Beta, installiere sie einmal mit dem Code oben neu und nicht über das Update in der App.
+Hast du Gong schon, wird es durch die Beta ersetzt. Deine Einstellungen bleiben. Ab Version 1.9.4 bietet dir Gong Updates selbst an: Nutzt du etwas, das es nur in der Beta gibt (WebUntis ohne Passwort, Schulmanager mit IServ oder Schul-Login oder mehrere Kinder in einem Elternkonto), bekommst du die nächste Beta. Sonst bekommst du neue Betas, bis das normale Gong dieselben Neuerungen hat, und kommst dann von selbst dorthin zurück. Unter **Mehr** steht hinter der Version „Beta“, solange du sie hast. Hast du eine ältere Beta, installiere sie einmal mit dem Code oben neu und nicht über das Update in der App.
 
 Willst du zurück zum normalen Gong, installiere es neu von [gong-widget.github.io](https://gong-widget.github.io). Deine Einstellungen bleiben auch dann.
 
@@ -66,6 +66,8 @@ Fehlt etwas, das du in der Untis-App siehst, schreib uns, was unter **Kalender**
 ## Noten
 
 Im Tab **Schule** gibt es den Bereich **Noten**, für WebUntis und Schulmanager. Du siehst dort nur, was deine Schule dir auch auf der Webseite zeigt, sortiert nach Fach. Einen Schnitt rechnet Gong nicht aus, denn wie stark eine Note zählt, legt die Schule fest. In Widgets und Mitteilungen stehen keine Noten.
+
+Kommt eine Note dazu, schickt Gong eine Mitteilung wie „Neue Note in Mathe“. Dafür brauchst du ein Gong-Widget auf dem Home- oder Sperrbildschirm, denn nur wenn iOS es neu lädt, kann Gong nachsehen, ungefähr einmal in der Stunde. In der Ruhezeit wartet die Mitteilung. Noten, die beim ersten Laden schon da sind, meldet Gong nicht. Abschalten kannst du das im Tab **Mitteilungen** unter **Neue Noten**.
 
 Noten aus Schulmanager sind noch mit keinem echten Konto geprüft. Fehlt etwas, das du auf der Webseite siehst, schreib uns. Schick uns keine Screenshots von deinen Noten.
 

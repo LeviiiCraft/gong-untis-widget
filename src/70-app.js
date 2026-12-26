@@ -75,7 +75,7 @@ function schoolInfo(view) {
 // Fragt höchstens zweimal am Tag bei GitHub, ob es eine neue Version gibt. Installiert wird nur auf Knopfdruck
 // Was es nur in der Beta gibt. Wer davon nichts benutzt, kommt mit dem nächsten Update zurück zur normalen Version.
 // Ist etwas für alle fertig, hier streichen: Dann wechseln auch diese Tester. Die neue Version in main muss höher sein als die Beta
-const BETA_ONLY = [s => s.type === "sm" && s.web && s.sso !== SM_OPEN, s => s.nopass, s => s.termine];
+const BETA_ONLY = [s => s.type === "sm" && s.web && s.sso !== SM_OPEN, s => s.nopass];
 // Zählt für alle Anmeldungen, egal welches Kind Gong gerade zeigt
 const allSchools = () => [(MAIN || S).school, ...S.accounts.map(a => a === ACC ? S.school : a.school)].filter(Boolean);
 const channel = () => BETA && (!S.ready || S.demo || !S.school || S.kids.length > 1 || allSchools().some(s => BETA_ONLY.some(uses => uses(s)))) ? "beta" : "main";
@@ -289,7 +289,7 @@ const ACTIONS = {
     S.push = {
       changes: !!p.changes, evening: !!p.evening, hour: Math.min(22, Math.max(15, Number(p.hour) || d.hour)),
       morning: !!p.morning, morningAt: clock(p.morningAt, d.morningAt), exams: [0, 1, 2, 3, 7].includes(Number(p.exams)) ? Number(p.exams) : d.exams,
-      homework: !!p.homework, news: !!p.news, inbox: !!p.inbox, updates: !!p.updates, rich: !!p.rich,
+      homework: !!p.homework, news: !!p.news, inbox: !!p.inbox, grades: !!p.grades, updates: !!p.updates, rich: !!p.rich,
       quiet: !!p.quiet, quietFrom: clock(p.quietFrom, d.quietFrom), quietTo: clock(p.quietTo, d.quietTo), sound: SOUNDS[p.sound] ? p.sound : d.sound,
     };
     saveSettings();
@@ -335,8 +335,6 @@ const ACTIONS = {
   },
   // Für Tester: was Sdui geschickt hat, nur Anzahl und Art der Stunden je Tag, ohne Namen, Fächer oder Login
   async diagnose() { Pasteboard.copyString(`Gong ${VERSION}${BETA ? " Beta" : ""}, ${toInt(new Date())}\n${JSON.stringify(isLanis() ? store.lanisLog || {} : isIserv() ? store.iservLog || {} : isEdu() ? store.eduLog || {} : isApp() ? store.appLog || {} : { ...store.sduiLog, plan: store.sdui || {} })}`); return {}; },
-  // Wer Prüfungen oder Kalender ansieht, bleibt in der Beta, solange es sie nur dort gibt
-  async usesDates() { if (canDates() && !S.demo && !S.school.termine) { S.school.termine = true; saveSettings(); } return {}; },
   async finish() { S.ready = true; saveSettings(); return appState(); },
   async logout() {
     useMain();

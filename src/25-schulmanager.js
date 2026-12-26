@@ -230,7 +230,7 @@ async function smExtras(session, all, only) {
       if (data) extra.homework = smHomework(data);
       extra.at.homework = Date.now();
     }).catch(e => console.warn(`homework: ${e}`)),
-    // Widgets zeigen keine Noten und sollen nicht darauf warten
+    // Widgets zeigen keine Noten und sollen nicht darauf warten, gradesLater sieht danach nach
     due("grades") && canGrades() && !config.runsInWidget && smLoadGrades(session).then(() => { extra.at.grades = Date.now(); }).catch(e => console.warn(`grades: ${e}`)),
   ]);
 }
