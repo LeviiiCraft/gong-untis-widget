@@ -85,6 +85,7 @@ async function notify(view) {
 
 // Neue Hausaufgaben, Nachrichten des Tages und Nachrichten im Posteingang
 async function notifyExtras(view) {
+  await notifyGrades();
   const was = extra.seen, ids = { homework: extra.homework.map(h => h.id), news: extra.news.map(m => m.id), inbox: extra.inbox.filter(m => !m.read).map(m => m.id) };
   extra.seen = ids;
   if (!was) return;
@@ -165,6 +166,10 @@ function notificationHTML(day, tab, dark) {
   } else if (tab === "news" || tab === "inbox") {
     title = tab === "news" ? tr("Nachrichten der Schule") : tr("Posteingang");
     body = (tab === "news" ? extra.news : extra.inbox).slice(0, 4).map(m => `<div class="m"><b>${e(m.subject || m.from)}</b><p>${e(m.text || m.preview)}</p></div>`).join("");
+  } else if (tab === "grades") {
+    // Die Note selbst steht nur in der App
+    title = tr("Noten");
+    body = `<div class="m"><b>${e(tr("Du hast eine neue Note."))}</b><p>${e(tr("Tippe hier, um in Gong nachzusehen."))}</p></div>`;
   } else if (tab === "update" && pendingUpdate()) {
     const u = pendingUpdate();
     title = tr("Gong {v} ist da", { v: updateName(u) });

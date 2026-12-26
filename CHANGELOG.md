@@ -1,5 +1,13 @@
 # Änderungen
 
+## 1.17.0
+
+- Neu: Mitteilung bei einer neuen Note, mit WebUntis und Schulmanager. Es steht nur das Fach da, nie die Note.
+- Neu: Alle anstehenden Prüfungen nach Datum, im Tab „Schule“ unter „Prüfungen“.
+- Neu: Der Kalender deiner Schule aus WebUntis, zum Beispiel der Schuljahreskalender, unter „Kalender“.
+- Termine aus dem Kalender stehen auch im Plan und in den Widgets.
+- Die Noten-Mitteilung ist noch mit keiner echten neuen Note bestätigt. Abschalten geht im Tab „Mitteilungen“.
+
 ## 1.16.0
 
 - Neu: Gong zeigt deine Noten, sortiert nach Fach. Du findest sie im Tab „Schule“ unter „Noten“.

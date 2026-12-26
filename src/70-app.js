@@ -25,11 +25,14 @@ function appState(open = null) {
   };
   // Diese Woche und die nächsten zwei mit Unterricht. Ferienwochen dazwischen fallen weg, sonst käme man nie bis zum Schulbeginn
   const cur = weekOf(today), later = [1, 2, 3, 4, 5, 6, 7, 8].map(n => addDays(cur, n * 7)).filter(m => [0, 1, 2, 3, 4, 5, 6].some(i => planDay(addDays(m, i)).length)).slice(0, 2);
+  // Ferienwochen mit Terminen aus dem Kalender der Schule bleiben trotzdem dabei
+  if (later.length) later.push(...[1, 2, 3, 4, 5, 6, 7, 8].map(n => addDays(cur, n * 7)).filter(m => m < later[later.length - 1] && !later.includes(m) && [0, 1, 2, 3, 4, 5, 6].some(i => calendarOn(addDays(m, i)).length)));
+  later.sort((a, b) => a - b);
   const days = [];
   for (const d of [cur, ...(later.length ? later : [addDays(cur, 7)])].flatMap(m => [0, 1, 2, 3, 4, 5, 6].map(i => addDays(m, i)))) {
-    if (isWeekend(d) && !planDay(d).length) continue;
+    if (isWeekend(d) && !planDay(d).length && !calendarOn(d).length) continue;
     const h = holidayOn(d);
-    days.push({ d, label: DAYS[weekday(d)], n: d % 100, title: dayLabel(d, today), full: `${dayName(d)} · ${tr("KW {n}", { n: isoWeek(sundayWeek() ? addDays(d, 1) : d) })}${ownSideName(d) ? `, ${ownSideName(d)}` : ""}`, holiday: h ? h.name : "", list: planDay(d).map(p => lesson(d, p)),
+    days.push({ d, label: DAYS[weekday(d)], n: d % 100, title: dayLabel(d, today), full: `${dayName(d)} · ${tr("KW {n}", { n: isoWeek(sundayWeek() ? addDays(d, 1) : d) })}${ownSideName(d) ? `, ${ownSideName(d)}` : ""}`, holiday: h ? h.name : "", cal: calendarOn(d), list: planDay(d).map(p => lesson(d, p)),
       homework: extra.homework.filter(h => h.due === d).map(h => homeworkItem(h, today)) });
   }
   const codes = [...new Set(Object.values(store.weeks).flatMap(w => w.p.map(p => p.subj)).concat((isIserv() && S.school.wechsel || []).flatMap(w => w.subs)))].filter(Boolean).sort();
@@ -49,19 +52,20 @@ function appState(open = null) {
     update: pendingUpdate(), updates: S.updates !== false,
     lang: S.lang || "auto", t: DICT, glass: GLASS_FROM, ios: Device.systemVersion ? Device.systemVersion() : "",
     questions: QUESTIONS.map(([code, q, name]) => ({ code, q: tr(q), name: tr(name), a: siriAnswer(code, view), link: !!shortcutLink(code) })), ask: !!shortcutLink("frag"),
-    info: schoolInfo(today), open, notice: "", kids: S.demo || family().length < 2 ? [] : family().map(k => ({ id: k.id, label: kidLabel(k), param: kidParam(k), on: k.id === (shownKid() || {}).id })),
+    info: schoolInfo(view), open, notice: "", kids: S.demo || family().length < 2 ? [] : family().map(k => ({ id: k.id, label: kidLabel(k), param: kidParam(k), on: k.id === (shownKid() || {}).id })),
   };
 }
 const ACCENTS = ["#FFC93C", "#FF9550", "#FF6A63", "#FF7AB2", "#A77BFF", "#4F86FF", "#22BFA9", "#7CCB4B"];
 const homeworkItem = (h, today) => ({ id: h.id, subj: subject({ subj: h.subj }).name, ...(() => { const s = subject({ subj: h.subj }), c = PALETTE[s.color] || PALETTE[0]; return { icon: s.icon, c1: c[0], c2: c[1], dark: !!c[2] }; })(),
   text: h.text, remark: h.remark, due: h.due, when: dayLabel(h.due, today), late: h.due < today, done: h.done || (S.done || []).includes(h.id) });
 // Hausaufgaben, Nachrichten, Posteingang und Abwesenheiten für den Tab Schule
-function schoolInfo(today) {
+function schoolInfo(view) {
+  const { today } = view;
   const abs = extra.absences, open = abs.filter(a => !a.ok);
   const hours = abs.reduce((n, a) => n + (a.a === a.b ? Math.max(0, mins(a.e) - mins(a.s)) / 45 : 0), 0);
   return {
     homework: extra.homework.filter(h => h.due >= addDays(today, -7)).map(h => homeworkItem(h, today)),
-    grades: gradeGroups(), news: extra.news, inbox: extra.inbox.map(m => ({ ...m, when: m.at ? dayLabel(toInt(new Date(m.at)), today) : "" })),
+    grades: gradeGroups(), exams: examRows(view), calendar: calendarRows(today), news: extra.news, inbox: extra.inbox.map(m => ({ ...m, when: m.at ? dayLabel(toInt(new Date(m.at)), today) : "" })),
     absences: abs.map(a => ({ ...a, when: a.a === a.b ? `${dayName(a.a)}, ${hm(a.s)} ${tr("bis")} ${hm(a.e)}` : `${dayName(a.a)} ${tr("bis")} ${dayName(a.b)}` })),
     stats: { count: abs.length, open: open.length, hours: Math.round(hours) }, student: !S.person || S.person.type === 5 || S.demo,
     loaded: Object.keys(extra.at).length > 0 || S.demo,
@@ -282,7 +286,7 @@ const ACTIONS = {
     S.push = {
       changes: !!p.changes, evening: !!p.evening, hour: Math.min(22, Math.max(15, Number(p.hour) || d.hour)),
       morning: !!p.morning, morningAt: clock(p.morningAt, d.morningAt), exams: [0, 1, 2, 3, 7].includes(Number(p.exams)) ? Number(p.exams) : d.exams,
-      homework: !!p.homework, news: !!p.news, inbox: !!p.inbox, updates: !!p.updates, rich: !!p.rich,
+      homework: !!p.homework, news: !!p.news, inbox: !!p.inbox, grades: !!p.grades, updates: !!p.updates, rich: !!p.rich,
       quiet: !!p.quiet, quietFrom: clock(p.quietFrom, d.quietFrom), quietTo: clock(p.quietTo, d.quietTo), sound: SOUNDS[p.sound] ? p.sound : d.sound,
     };
     saveSettings();

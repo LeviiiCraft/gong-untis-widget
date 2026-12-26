@@ -28,11 +28,11 @@ Mit Ausfällen, Klausuren und Countdown bis Schluss.
 
 - **Sechs Ansichten** in Klein, Mittel und Groß: Jetzt, Tag, Woche, Countdown, Ausfälle und Klausuren. Dazu Widgets für den Sperrbildschirm.
 - **Zehn Designs**, von hell und dunkel bis Abendrot, dazu **Glas** für Liquid Glass und **Eigenes** mit deinen Farben. „Automatisch“ folgt dem Dunkelmodus deines iPhones.
-- **Mehr aus Untis**: Hausaufgaben zum Abhaken, deine Noten je Fach, Nachrichten des Tages, dein Posteingang und deine Abwesenheiten mit Statistik.
+- **Mehr aus Untis**: Hausaufgaben zum Abhaken, deine Noten je Fach, alle anstehenden Prüfungen, der Kalender deiner Schule, Nachrichten des Tages, dein Posteingang und deine Abwesenheiten mit Statistik.
 - **Siri und Kurzbefehle**: „Hey Siri, was ist meine nächste Stunde?“ und sieben weitere Fragen, auch auf der Apple Watch und im Auto.
 - **Deutsch und Englisch**, automatisch nach der Sprache deines iPhones.
 - **Ausfälle erkennen**, auch wenn deine Schule entfallene Stunden einfach aus dem Plan löscht. Gong vergleicht dafür mit den Wochen davor und danach.
-- **Mitteilungen** bei Änderungen, am Vorabend, morgens als Übersicht, vor Klausuren und bei neuen Hausaufgaben oder Nachrichten. Mit Ruhezeit, eigenem Ton und Gong-Ansicht beim Gedrückthalten.
+- **Mitteilungen** bei Änderungen, am Vorabend, morgens als Übersicht, vor Klausuren und bei neuen Hausaufgaben, Noten oder Nachrichten. Mit Ruhezeit, eigenem Ton und Gong-Ansicht beim Gedrückthalten.
 - **Anpassen**: Name, Farbe und Symbol jedes Fachs, Namen für Lehrkräfte-Kürzel, ob Raum, Lehrkraft und vergangene Stunden erscheinen, Samstag in der Woche und die Farbe der App.
 - **Updates in der App**: Gibt es eine neue Version, sagt Gong Bescheid und installiert sie auf Knopfdruck.
 - **Beispieldaten**, falls du Gong erst ohne Konto ansehen willst.
@@ -199,6 +199,7 @@ Im Tab **Mitteilungen** stellst du ein, wann sich Gong meldet:
 - Übersicht am Morgen zu deiner Uhrzeit
 - Klausur-Erinnerung 1, 2, 3 oder 7 Tage vorher
 - neue Hausaufgaben, Nachrichten der Schule und Posteingang
+- neue Noten aus WebUntis und Schulmanager. Es steht nur das Fach da, nie die Note. Gong sieht ungefähr einmal in der Stunde nach, wenn iOS ein Widget neu lädt. Das hat noch niemand mit einer echten neuen Note bestätigt
 - Ruhezeit (Mitteilungen kommen erst danach) und Ton
 
 Links in der Mitteilung steht immer das Symbol von Scriptable. Das legt iOS fest, ein eigenes Logo ist für Scripts nicht möglich. Hältst du eine Mitteilung gedrückt, zeigt Gong sie mit Logo und dem passenden Tagesplan. Tippen öffnet direkt den richtigen Tag in der App.
@@ -261,6 +262,7 @@ npm run preview   # rendert alle Widgets und die App als HTML in preview/
 | `src/20-untis.js` | Login und Abruf bei WebUntis, Hausaufgaben, Nachrichten, Abwesenheiten, Beispieldaten |
 | `src/30-plan.js` | Ausfall-Erkennung, Tagesplan, Zeitraster |
 | `src/35-noten.js` | Noten aus WebUntis und Schulmanager |
+| `src/36-termine.js` | Liste der Prüfungen und Kalender aus WebUntis |
 | `src/40-notify.js` / `45-siri.js` | Mitteilungen und Antworten für Siri |
 | `src/50-draw.js` / `60-views.js` | Zeichnen der Widgets |
 | `src/70-app.js` / `app.html` | App mit Einrichtung, Plan und Einstellungen |

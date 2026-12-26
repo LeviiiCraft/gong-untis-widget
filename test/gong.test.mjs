@@ -820,7 +820,8 @@ for (const beta of [true, false]) test(`Zwei Schulen, ${beta ? "Beta" : "normal"
   d.clock.now = "2026-12-17T12:05";
   server.log.length = 0;
   for (const param of ["tom", "tom", "lena"]) await d.run({ widget: "small", param });
-  assert.deepEqual(server.log.map(x => x[0]), ["xyz.webuntis.com", "abc.webuntis.com"]);
+  // Lena zweimal: erst der Plan, danach die Suche nach neuen Noten
+  assert.deepEqual(server.log.map(x => x[0]), ["xyz.webuntis.com", "abc.webuntis.com", "abc.webuntis.com"]);
   assert.deepEqual([settings(d).blocked, settings(d).accounts[0].blocked], [false, true]);
   // Neu anmelden hebt die Sperre auf und legt kein drittes Kind an
   server.o.deny = null;
@@ -2209,14 +2210,88 @@ test("Noten: WebUntis zeigt sie je Fach, ohne Doppelte und ohne die von Geschwis
   const asked = d.log.requests.map(r => r.url).filter(u => /gradeList|exams\?/.test(u));
   assert.equal(asked.length, 2);
   assert.ok(asked.every(u => u.startsWith("https://abc.webuntis.com/") && u.includes("startDate=20260901")));
-  // Fällt eine Abfrage aus, bleiben ihre Noten. Widgets fragen gar nicht erst
+  // Fällt eine Abfrage aus, bleiben ihre Noten. Ist die Mitteilung aus, fragen Widgets gar nicht erst
   o.list = r => { r.response = { statusCode: 403 }; return "{}"; };
   const again = await d.run({ extra: `return await ACTIONS.refresh();` });
   assert.equal(again.info.grades.length, 2);
+  await d.run({ extra: `await ACTIONS.savePush({ ...S.push, grades: false });` });
   const n = d.log.requests.length;
   d.clock.now = "2026-12-18T07:00";
   await d.run({ widget: "medium" });
   assert.ok(d.log.requests.length > n && !d.log.requests.slice(n).some(r => /gradeList|exams\?/.test(r.url)));
+});
+
+test("Noten: neue melden sich einmal, nur mit dem Fach und nie beim ersten Laden", async () => {
+  const mark = (date, subject, name) => ({ grade: { date, mark: { name } }, subject }), old = [mark(20261210, "Mathematik", "2+"), mark(20261201, "D", "4")];
+  let list = [...old], exams = null, wrong = false;
+  const inner = gradeServer({ list: r => list ? { data: list } : ((r.response = { statusCode: 500 }), "{}"), exams: r => exams ? { data: { exams } } : ((r.response = { statusCode: 403 }), "{}") });
+  const server = r => wrong && r.url.includes("jsonrpc.do") ? { error: { code: -8504 } } : inner(r);
+  const d = device({ now: THURSDAY, server }), notes = () => d.log.notes.filter(n => /Note/.test(n.title)), asked = () => d.log.requests.filter(r => /gradeList/.test(r.url)).length;
+  const widget = async (now, family = "medium") => { d.clock.now = now; const n = notes().length; await d.run({ widget: family }); return notes().slice(n).map(x => [x.title, x.body]); };
+  await d.run({ extra: `await ${UNTIS_LOGIN}; await ACTIONS.finish();` });
+  assert.equal(notes().length, 0, "alte Noten sind nicht neu");
+  // Frisch geladen: Das Widget fragt nicht gleich wieder
+  list.push(mark(20261217, "Mathematik", "1-"));
+  const n = asked();
+  assert.deepEqual(await widget("2026-12-17T10:30"), []);
+  assert.equal(asked(), n);
+  const [[title, body], ...more] = await widget("2026-12-17T11:10");
+  assert.equal(title, "Neue Note in Mathe");
+  assert.ok(!more.length && !/1-/.test(title + body), "die Note selbst steht nicht dabei");
+  const note = notes()[0];
+  assert.match(note.url, /tab=grades/);
+  assert.equal(note.info.tab, "grades");
+  assert.ok(!/1-|2\+/.test(await d.run({ extra: `return notificationHTML(0, "grades", false);` })), "auch beim Gedrückthalten nicht");
+  assert.equal((await d.run({ extra: `return appState();` })).info.grades[0].list.length, 2);
+  // Ein zweites Widget und die App melden sie nicht noch einmal
+  assert.deepEqual(await widget("2026-12-17T11:16", "small"), []);
+  await d.run({ extra: `await ACTIONS.refresh();` });
+  // Eine leere Antwort oder ein Fehler macht alte Noten nicht neu, eine später freigegebene Abfrage auch nicht
+  const all = list;
+  list = [];
+  assert.deepEqual(await widget("2026-12-17T12:30"), []);
+  list = null;
+  assert.deepEqual(await widget("2026-12-17T13:40"), []);
+  list = all;
+  exams = [{ examDate: 20261105, subject: "E", grade: "3" }];
+  assert.deepEqual(await widget("2026-12-17T14:50"), []);
+  // Mehrere auf einmal sind eine Mitteilung, nachts wartet sie bis zum Ende der Ruhezeit
+  list.push(mark(20261218, "D", "2"));
+  exams.push({ examDate: 20261216, subject: "E", grade: "1" });
+  const night = await widget("2026-12-17T23:10");
+  assert.equal(night.length, 1);
+  assert.equal(night[0][0], "Neue Noten in 2 Fächern");
+  assert.match(night[0][1], /Deutsch/);
+  assert.match(night[0][1], /Englisch/);
+  assert.ok(notes().at(-1).at, "kommt erst nach der Ruhezeit");
+  // Ausgeschaltet: keine Mitteilung, und nach dem Einschalten kommt die alte nicht nach
+  await d.run({ extra: `await ACTIONS.savePush({ ...S.push, grades: false });` });
+  list.push(mark(20261218, "BIO", "2"));
+  assert.deepEqual(await widget("2026-12-18T09:00"), []);
+  await d.run({ extra: `await ACTIONS.refresh(); await ACTIONS.savePush({ ...S.push, grades: true });` });
+  assert.deepEqual(await widget("2026-12-18T11:00"), []);
+  // Stimmt das Passwort nicht mehr, bleibt es bei einem Versuch
+  wrong = true;
+  const before = d.log.requests.length;
+  await widget("2026-12-18T13:00");
+  assert.equal(d.log.requests.slice(before).filter(r => r.url.includes("jsonrpc.do")).length, 1);
+});
+
+test("Noten: das Update meldet keine alten Noten, und das Kürzel darf sich ändern", async () => {
+  const grades = [{ subj: "M", d: 20261210, value: "2", name: "", text: "", src: "liste" }];
+  const r = await device({ now: THURSDAY }).run({ extra: `
+    const sent = []; push = async t => { sent.push(t); return true; };
+    extra = { ...emptyExtra(), at: {}, grades: ${JSON.stringify(grades)} };
+    await notifyGrades();
+    const load = (...l) => { extra.gradeFrom = ["liste"]; extra.grades = untisGrades(l.map(([subject, date, name]) => ({ subject, grade: { date, mark: { name } } }))); return notifyGrades(); };
+    await load(["Mathematik", 20261210, "2"]);
+    store.names.M = "Mathematik";
+    await load(["Mathematik", 20261210, "2"]);
+    await load(["M", 20261210, "2"]);
+    const none = sent.length;
+    await load(["M", 20261210, "2"], ["M", 20261211, "2"]);
+    return [none, sent];` });
+  assert.deepEqual(r, [0, ["Neue Note in Mathe"]]);
 });
 
 test("Noten: für alle, aber nicht ohne eigenes Konto", async () => {
@@ -2256,4 +2331,105 @@ test("Noten: Schulmanager mit Einzelnoten, Zeugnisnoten und den Regeln der Schul
   const none = await load({ grades: { gradesAreVisibleForParents: false, finalGradesAreVisibleForParents: false } });
   assert.deepEqual(none.got, []);
   assert.ok(!none.asked.some(q => /grading-information/.test(q.endpointName)), "gesperrte Noten werden gar nicht abgefragt");
+});
+
+// ---------- Prüfungen und Kalender ----------
+// Die Antworten sind nach dem Code der WebUntis-Webseite erfunden, WebUntis ist mit echtem Konto bestätigt
+const dateServer = (o = {}) => {
+  const inner = gradeServer({ list: () => ({ data: [] }), exams: o.exams || (() => ({ data: { exams: [] } })) }), asked = [];
+  return Object.assign(r => {
+    if (r.url.endsWith("/api/token/new")) return "T";
+    if (r.url.endsWith("/app/data")) return { user: {}, tenant: { id: 77 } };
+    if (r.url.includes("/timetable/calendar?")) { asked.push(r); return o.calendar ? o.calendar(r) : { integrations: [{ name: "Schuljahreskalender", active: true }] }; }
+    if (r.url.includes("/timetable/entries?")) { asked.push(r); return o.entries(r, r.url.match(/start=([\d-]+)/)[1]); }
+    if (o.plan && r.url.includes("weekly/data")) return { data: { result: { data: { elements: [{ type: 3, id: 9, name: "M", longName: "Mathematik" }], elementPeriods: { 9: r.url.includes("date=2026-12-14") ? o.plan : [] } } } } };
+    return inner(r);
+  }, { asked });
+};
+const EVENT = (title, a, b, more = {}) => ({ type: "PLATFORM_CALENDAR_EVENT", status: "REGULAR", name: "Schuljahreskalender", duration: { start: a, end: b }, position1: { displayName: title }, ...more });
+
+test("Prüfungen: alle nach Datum, Plan und Prüfungsliste ohne Doppelte", async () => {
+  const period = (date, s, e) => ({ date, startTime: s, endTime: e, cellState: "EXAM", is: { exam: true }, elements: [{ type: 3, id: 9 }] });
+  const exams = [
+    { examDate: 20270310, startTime: 800, endTime: 940, examType: "Schularbeit", name: "Vektoren", subject: "M", rooms: ["204"], assignedStudents: [{ id: 9 }] },
+    { examDate: 20261218, startTime: 800, endTime: 845, examType: "Test", name: "Brüche", subject: "M" },
+    { examDate: 20270112, startTime: 800, endTime: 845, examType: "Test", subject: "D", assignedStudents: [{ id: 10 }] },
+    { examDate: 20270111, startTime: 800, endTime: 845, examType: "Test", subject: "D" },
+    { examDate: 20261201, startTime: 800, endTime: 845, examType: "Test", subject: "D" }];
+  const server = dateServer({ exams: () => ({ data: { exams } }), plan: [period(20261218, 800, 845)], entries: () => ({ days: [] }) }), d = device({ now: THURSDAY, server, beta: true });
+  const a = await d.run({ extra: `return await ${UNTIS_LOGIN};` });
+  assert.equal(a.error, undefined);
+  assert.deepEqual(a.info.exams.map(x => [x.name, x.type, x.text, x.when]), [["Mathe", "Test", "Brüche", "morgen"], ["Deutsch", "Test", "", "25 Tage"], ["Mathe", "Schularbeit", "Vektoren", "83 Tage"]]);
+  assert.match(a.info.exams[2].date, /08:00 bis 09:40$/);
+  assert.equal(a.info.exams[2].room, "204");
+  // Vergangenes verschwindet auch ohne neues Laden
+  d.clock.now = "2026-12-18T10:00";
+  assert.equal((await d.run({ extra: `return appState();` })).info.exams.length, 2);
+});
+
+test("Prüfungen: gesperrte Noten verstecken die Termine nicht", async () => {
+  const server = dateServer({ exams: r => { if (r.url.includes("withGrades=true")) { r.response = { statusCode: 403 }; return "{}"; } return { data: { exams: [{ examDate: 20270111, subject: "D", examType: "Test" }] } }; }, entries: () => ({ days: [] }) });
+  const a = await device({ now: THURSDAY, server, beta: true }).run({ extra: `return await ${UNTIS_LOGIN};` });
+  assert.deepEqual([a.info.exams.map(x => x.name), a.info.grades], [["Deutsch"], []]);
+});
+
+test("Kalender: ganztägig, mit Uhrzeit und über mehrere Wochen", async () => {
+  const trip = { start: "2026-12-18T00:00", end: "2026-12-23T00:00" };
+  const server = dateServer({ entries: (r, mon) => ({ errors: [], days: mon === "2026-12-14" ? [
+    { date: "2026-12-17", dayEntries: [EVENT("Heute frei?", "2026-12-17T00:00", "2026-12-17T23:59"), EVENT("Abgesagt", "2026-12-17T00:00", "2026-12-17T23:59", { status: "CANCELLED" }), EVENT("Privat", "2026-12-17T00:00", "2026-12-17T23:59", { type: "PERSONAL_CALENDAR_EVENT" })], gridEntries: [{ type: "EXAM", duration: { start: "2026-12-17T08:00", end: "2026-12-17T08:45" } }] },
+    { date: "2026-12-18", dayEntries: [EVENT("Skikurs", "2026-12-18T00:00", "2026-12-19T00:00", { durationTotal: trip })], gridEntries: [EVENT("", "2026-12-18T14:00", "2026-12-18T17:00", { position1: [{ current: { displayName: "Offene Tür" }, removed: null }], position2: [{ current: { displayName: "Aula" } }] })] },
+  ] : mon === "2026-12-21" ? [{ date: "2026-12-21", dayEntries: [EVENT("Skikurs", "2026-12-21T00:00", "2026-12-22T00:00", { durationTotal: trip })] }] : [] }) });
+  const d = device({ now: THURSDAY, server, beta: true }), a = await d.run({ extra: `return await ${UNTIS_LOGIN};` });
+  assert.deepEqual(a.info.calendar.list.map(x => [x.title, x.when, x.place]), [["Heute frei?", "heute", ""], ["Skikurs", "morgen", ""], ["Offene Tür", "morgen", "Aula"]]);
+  assert.match(a.info.calendar.list[1].date, /18\..* bis .*22\./);
+  assert.match(a.info.calendar.list[2].date, /14:00 bis 17:00/);
+  assert.deepEqual(a.days.find(x => x.d === 20261218).cal, ["Skikurs", "14:00 · Offene Tür"]);
+  const urls = server.asked.map(r => r.url);
+  assert.equal(urls.length, 9);
+  assert.ok(server.asked.every(r => r.headers["Tenant-Id"] === "77" && r.headers.Authorization === "Bearer T" && r.url.startsWith("https://abc.webuntis.com/") && (r.method || "GET") === "GET"), "Gong ändert nichts am Kalender");
+  assert.ok(urls[1].includes("resourceType=STUDENT&resources=9"));
+  // Widgets warten nicht darauf
+  d.clock.now = "2026-12-18T07:00";
+  await d.run({ widget: "medium" });
+  assert.equal(server.asked.length, 9);
+});
+
+test("Kalender: keiner da, ausgeblendet oder Fehler, und eine fehlende Woche löscht nichts", async () => {
+  const load = async o => (await device({ now: THURSDAY, server: dateServer(o), beta: true }).run({ extra: `return await ${UNTIS_LOGIN};` })).info.calendar;
+  let n = 0;
+  const none = await load({ calendar: () => ({ integrations: [] }), entries: () => { n++; return { days: [] }; } });
+  assert.deepEqual([none.names, none.list, none.error, n], [[], [], "", 0]);
+  assert.equal((await load({ calendar: () => ({ integrations: [{ name: "K", active: false }] }), entries: () => ({ days: [] }) })).off, true);
+  assert.equal((await load({ entries: () => ({ errorCode: "FORBIDDEN" }) })).error, "FORBIDDEN");
+  const o = { entries: (r, mon) => ({ days: mon === "2027-01-04" ? [{ date: "2027-01-08", dayEntries: [EVENT("Konferenz", "2027-01-08T00:00", "2027-01-08T23:59")] }] : [] }) };
+  const d = device({ now: THURSDAY, server: r => dateServer(o)(r), beta: true });
+  await d.run({ extra: `return await ${UNTIS_LOGIN};` });
+  const was = o.entries;
+  o.entries = (r, mon) => mon === "2027-01-04" ? { errorCode: "BUSY" } : was(r, mon);
+  assert.deepEqual((await d.run({ extra: `return await ACTIONS.refresh();` })).info.calendar.list.map(x => x.title), ["Konferenz"]);
+});
+
+test("Prüfungen und Kalender: für alle, und wer sie in der Beta angesehen hat, wechselt zurück", async () => {
+  const can = schools => `const out = []; for (const x of ${JSON.stringify(schools)}) { S.demo = false; S.person = { id: 1, type: 5 }; S.school = { server: "abc.webuntis.com", ...x }; out.push([canExams(), canCalendar()]); } return out;`;
+  const schools = [{}, { auth: "key" }, { auth: "guest" }, { type: "sdui" }, { type: "iserv" }];
+  assert.deepEqual(await device({ now: THURSDAY, beta: true }).run({ extra: can(schools) }), [[true, true], [true, true], [true, false], [true, false], [false, false]]);
+  assert.deepEqual(await device({ now: THURSDAY, beta: false }).run({ extra: can(schools) }), [[true, true], [true, true], [true, false], [true, false], [false, false]]);
+  const d = device({ now: THURSDAY, beta: true, server: dateServer({ entries: () => ({ days: [] }) }) });
+  assert.deepEqual(await d.run({ extra: `await ${UNTIS_LOGIN}; await ACTIONS.finish(); S.school.termine = true; return channel();` }), "main");
+});
+
+test("Kalender: Termine stehen im Plan auch am Wochenende und in den Ferien, und in den Widgets", async () => {
+  const lesson = date => ({ date, startTime: 800, endTime: 845, cellState: "STANDARD", is: {}, elements: [{ type: 3, id: 9 }] }), days = { "2026-12-19": "Adventmarkt", "2026-12-29": "Bibliothek offen", "2026-12-18": "Skikurs", "2026-12-24": "Weihnachtsferien" };
+  const inner = dateServer({ entries: (r, mon) => ({ days: Object.entries(days).filter(([d]) => d >= mon && new Date(d) - new Date(mon) < 7 * 864e5).map(([d, x]) => ({ date: d, dayEntries: [EVENT(x, d + "T00:00", d + "T23:59")] })) }) });
+  const server = r => {
+    if (r.url.includes("weekly/data")) { const mon = r.url.match(/date=([\d-]+)/)[1], l = { "2026-12-14": [20261217, 20261218], "2027-01-11": [20270112], "2027-01-18": [20270119] }[mon] || []; return { data: { result: { data: { elements: [{ type: 3, id: 9, name: "M", longName: "Mathematik" }], elementPeriods: { 9: l.map(lesson) } } } } }; }
+    if (r.url.includes("jsonrpc.do") && JSON.parse(r.body).method === "getHolidays") return { result: [{ startDate: 20261224, endDate: 20270106, longName: "Weihnachtsferien" }] };
+    return inner(r);
+  };
+  const d = device({ now: THURSDAY, server, beta: true }), a = await d.run({ extra: `const r = await ${UNTIS_LOGIN}; await ACTIONS.finish(); return r;` });
+  assert.deepEqual(a.days.filter(x => x.cal.length).map(x => [x.d, x.cal]), [[20261218, ["Skikurs"]], [20261219, ["Adventmarkt"]], [20261229, ["Bibliothek offen"]]]);
+  assert.deepEqual(a.days.map(x => x.d), [...a.days.map(x => x.d)].sort((x, y) => x - y));
+  assert.ok(a.days.some(x => x.d === 20270119), "die zwei Schulwochen danach bleiben");
+  d.clock.now = "2026-12-17T20:00";
+  for (const [widget, param] of [["medium", "tag"], ["large", "tag"], ["large", "woche"]]) assert.match((await d.run({ widget, param })).texts.join(" "), /Skikurs/, widget + param);
 });
