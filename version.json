@@ -1,6 +1,9 @@
 {
-  "version": "1.15.2",
+  "version": "1.16.1",
   "notes": [
-    "Noten gibt es bald im normalen Gong. Nutzt du sonst nichts aus der Beta, wechselt Gong von selbst."
+    "Neu in der Beta: Alle anstehenden Prüfungen nach Datum, im Tab „Schule“ unter „Prüfungen“.",
+    "Neu in der Beta: Kalender deiner Schule aus WebUntis, zum Beispiel der Schuljahreskalender, unter „Kalender“.",
+    "Termine aus dem Kalender stehen auch im Plan über dem jeweiligen Tag.",
+    "Beides ist noch mit keinem echten Konto geprüft."
   ]
 }

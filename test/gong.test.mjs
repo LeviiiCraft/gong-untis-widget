@@ -2298,3 +2298,88 @@ test("Noten: Schulmanager mit Einzelnoten, Zeugnisnoten und den Regeln der Schul
   assert.deepEqual(none.got, []);
   assert.ok(!none.asked.some(q => /grading-information/.test(q.endpointName)), "gesperrte Noten werden gar nicht abgefragt");
 });
+
+// ---------- Prüfungen und Kalender ----------
+// Die Antworten sind nach dem Code der WebUntis-Webseite erfunden, noch hat sie niemand mit echtem Konto bestätigt
+const dateServer = (o = {}) => {
+  const inner = gradeServer({ list: () => ({ data: [] }), exams: o.exams || (() => ({ data: { exams: [] } })) }), asked = [];
+  return Object.assign(r => {
+    if (r.url.endsWith("/api/token/new")) return "T";
+    if (r.url.endsWith("/app/data")) return { user: {}, tenant: { id: 77 } };
+    if (r.url.includes("/timetable/calendar?")) { asked.push(r); return o.calendar ? o.calendar(r) : { integrations: [{ name: "Schuljahreskalender", active: true }] }; }
+    if (r.url.includes("/timetable/entries?")) { asked.push(r); return o.entries(r, r.url.match(/start=([\d-]+)/)[1]); }
+    if (o.plan && r.url.includes("weekly/data")) return { data: { result: { data: { elements: [{ type: 3, id: 9, name: "M", longName: "Mathematik" }], elementPeriods: { 9: r.url.includes("date=2026-12-14") ? o.plan : [] } } } } };
+    return inner(r);
+  }, { asked });
+};
+const EVENT = (title, a, b, more = {}) => ({ type: "PLATFORM_CALENDAR_EVENT", status: "REGULAR", name: "Schuljahreskalender", duration: { start: a, end: b }, position1: { displayName: title }, ...more });
+
+test("Prüfungen: alle nach Datum, Plan und Prüfungsliste ohne Doppelte", async () => {
+  const period = (date, s, e) => ({ date, startTime: s, endTime: e, cellState: "EXAM", is: { exam: true }, elements: [{ type: 3, id: 9 }] });
+  const exams = [
+    { examDate: 20270310, startTime: 800, endTime: 940, examType: "Schularbeit", name: "Vektoren", subject: "M", rooms: ["204"], assignedStudents: [{ id: 9 }] },
+    { examDate: 20261218, startTime: 800, endTime: 845, examType: "Test", name: "Brüche", subject: "M" },
+    { examDate: 20270112, startTime: 800, endTime: 845, examType: "Test", subject: "D", assignedStudents: [{ id: 10 }] },
+    { examDate: 20270111, startTime: 800, endTime: 845, examType: "Test", subject: "D" },
+    { examDate: 20261201, startTime: 800, endTime: 845, examType: "Test", subject: "D" }];
+  const server = dateServer({ exams: () => ({ data: { exams } }), plan: [period(20261218, 800, 845)], entries: () => ({ days: [] }) }), d = device({ now: THURSDAY, server, beta: true });
+  const a = await d.run({ extra: `return await ${UNTIS_LOGIN};` });
+  assert.equal(a.error, undefined);
+  assert.deepEqual(a.info.exams.map(x => [x.name, x.type, x.text, x.when]), [["Mathe", "Test", "Brüche", "morgen"], ["Deutsch", "Test", "", "25 Tage"], ["Mathe", "Schularbeit", "Vektoren", "83 Tage"]]);
+  assert.match(a.info.exams[2].date, /08:00 bis 09:40$/);
+  assert.equal(a.info.exams[2].room, "204");
+  // Vergangenes verschwindet auch ohne neues Laden
+  d.clock.now = "2026-12-18T10:00";
+  assert.equal((await d.run({ extra: `return appState();` })).info.exams.length, 2);
+});
+
+test("Prüfungen: gesperrte Noten verstecken die Termine nicht", async () => {
+  const server = dateServer({ exams: r => { if (r.url.includes("withGrades=true")) { r.response = { statusCode: 403 }; return "{}"; } return { data: { exams: [{ examDate: 20270111, subject: "D", examType: "Test" }] } }; }, entries: () => ({ days: [] }) });
+  const a = await device({ now: THURSDAY, server, beta: true }).run({ extra: `return await ${UNTIS_LOGIN};` });
+  assert.deepEqual([a.info.exams.map(x => x.name), a.info.grades], [["Deutsch"], []]);
+});
+
+test("Kalender: ganztägig, mit Uhrzeit und über mehrere Wochen", async () => {
+  const trip = { start: "2026-12-18T00:00", end: "2026-12-23T00:00" };
+  const server = dateServer({ entries: (r, mon) => ({ errors: [], days: mon === "2026-12-14" ? [
+    { date: "2026-12-17", dayEntries: [EVENT("Heute frei?", "2026-12-17T00:00", "2026-12-17T23:59"), EVENT("Abgesagt", "2026-12-17T00:00", "2026-12-17T23:59", { status: "CANCELLED" }), EVENT("Privat", "2026-12-17T00:00", "2026-12-17T23:59", { type: "PERSONAL_CALENDAR_EVENT" })], gridEntries: [{ type: "EXAM", duration: { start: "2026-12-17T08:00", end: "2026-12-17T08:45" } }] },
+    { date: "2026-12-18", dayEntries: [EVENT("Skikurs", "2026-12-18T00:00", "2026-12-19T00:00", { durationTotal: trip })], gridEntries: [EVENT("", "2026-12-18T14:00", "2026-12-18T17:00", { position1: [{ current: { displayName: "Offene Tür" }, removed: null }], position2: [{ current: { displayName: "Aula" } }] })] },
+  ] : mon === "2026-12-21" ? [{ date: "2026-12-21", dayEntries: [EVENT("Skikurs", "2026-12-21T00:00", "2026-12-22T00:00", { durationTotal: trip })] }] : [] }) });
+  const d = device({ now: THURSDAY, server, beta: true }), a = await d.run({ extra: `return await ${UNTIS_LOGIN};` });
+  assert.deepEqual(a.info.calendar.list.map(x => [x.title, x.when, x.place]), [["Heute frei?", "heute", ""], ["Skikurs", "morgen", ""], ["Offene Tür", "morgen", "Aula"]]);
+  assert.match(a.info.calendar.list[1].date, /18\..* bis .*22\./);
+  assert.match(a.info.calendar.list[2].date, /14:00 bis 17:00/);
+  assert.deepEqual(a.days.find(x => x.d === 20261218).cal, ["Skikurs", "14:00 · Offene Tür"]);
+  const urls = server.asked.map(r => r.url);
+  assert.equal(urls.length, 9);
+  assert.ok(server.asked.every(r => r.headers["Tenant-Id"] === "77" && r.headers.Authorization === "Bearer T" && r.url.startsWith("https://abc.webuntis.com/") && (r.method || "GET") === "GET"), "Gong ändert nichts am Kalender");
+  assert.ok(urls[1].includes("resourceType=STUDENT&resources=9"));
+  // Widgets warten nicht darauf
+  d.clock.now = "2026-12-18T07:00";
+  await d.run({ widget: "medium" });
+  assert.equal(server.asked.length, 9);
+});
+
+test("Kalender: keiner da, ausgeblendet oder Fehler, und eine fehlende Woche löscht nichts", async () => {
+  const load = async o => (await device({ now: THURSDAY, server: dateServer(o), beta: true }).run({ extra: `return await ${UNTIS_LOGIN};` })).info.calendar;
+  let n = 0;
+  const none = await load({ calendar: () => ({ integrations: [] }), entries: () => { n++; return { days: [] }; } });
+  assert.deepEqual([none.names, none.list, none.error, n], [[], [], "", 0]);
+  assert.equal((await load({ calendar: () => ({ integrations: [{ name: "K", active: false }] }), entries: () => ({ days: [] }) })).off, true);
+  assert.equal((await load({ entries: () => ({ errorCode: "FORBIDDEN" }) })).error, "FORBIDDEN");
+  const o = { entries: (r, mon) => ({ days: mon === "2027-01-04" ? [{ date: "2027-01-08", dayEntries: [EVENT("Konferenz", "2027-01-08T00:00", "2027-01-08T23:59")] }] : [] }) };
+  const d = device({ now: THURSDAY, server: r => dateServer(o)(r), beta: true });
+  await d.run({ extra: `return await ${UNTIS_LOGIN};` });
+  const was = o.entries;
+  o.entries = (r, mon) => mon === "2027-01-04" ? { errorCode: "BUSY" } : was(r, mon);
+  assert.deepEqual((await d.run({ extra: `return await ACTIONS.refresh();` })).info.calendar.list.map(x => x.title), ["Konferenz"]);
+});
+
+test("Prüfungen und Kalender: nur in der Beta, und wer sie ansieht, bleibt dort", async () => {
+  const can = schools => `const out = []; for (const x of ${JSON.stringify(schools)}) { S.demo = false; S.person = { id: 1, type: 5 }; S.school = { server: "abc.webuntis.com", ...x }; out.push([canExams(), canCalendar()]); } return out;`;
+  const schools = [{}, { auth: "key" }, { auth: "guest" }, { type: "sdui" }, { type: "iserv" }];
+  assert.deepEqual(await device({ now: THURSDAY, beta: true }).run({ extra: can(schools) }), [[true, true], [true, true], [true, false], [true, false], [false, false]]);
+  assert.deepEqual(await device({ now: THURSDAY, beta: false }).run({ extra: can(schools) }), schools.map(() => [false, false]));
+  const d = device({ now: THURSDAY, beta: true, server: dateServer({ entries: () => ({ days: [] }) }) });
+  assert.deepEqual(await d.run({ extra: `await ${UNTIS_LOGIN}; await ACTIONS.finish(); const a = channel(); await ACTIONS.usesDates(); return [a, channel()];` }), ["main", "beta"]);
+});

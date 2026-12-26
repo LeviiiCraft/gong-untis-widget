@@ -38,7 +38,8 @@ function untisExamGrades(raw, id) {
 }
 async function untisLoadGrades(session, today) {
   const year = (await rpc("getCurrentSchoolyear", {}, session.sid).catch(() => ({}))).result || {};
-  const from = Number(year.startDate) || addDays(today, -300), to = Number(year.endDate) || today, found = {};
+  const from = Number(year.startDate) || addDays(today, -300), to = Number(year.endDate) || today, till = Number(year.endDate) || addDays(today, 180), found = {};
+  let exams = false;
   const ask = async (src, path, pick, parse) => {
     const r = new Request(`${base()}/api/${path}`);
     r.timeoutInterval = 15;
@@ -55,11 +56,13 @@ async function untisLoadGrades(session, today) {
   const data = j => isObj(j) ? j.data : null;
   await Promise.all([
     ask("liste", `classreg/grade/gradeList?personId=${session.id}&startDate=${from}&endDate=${to}`, j => { const d = data(j); return isObj(d) ? d.grades : d; }, untisGrades),
-    ask("klausuren", `exams?studentId=${session.id}&klasseId=-1&startDate=${from}&endDate=${to}&withGrades=true`, j => (data(j) || {}).exams, l => untisExamGrades(l, session.id)),
+    ask("klausuren", `exams?studentId=${session.id}&klasseId=-1&startDate=${from}&endDate=${till}&withGrades=true`, j => (data(j) || {}).exams, l => { exams = true; extra.exams = untisExams(l, session.id); return untisExamGrades(l, session.id); }),
   ]);
+  // Sperrt die Schule nur die Noten, gibt es die Termine der Prüfungen vielleicht trotzdem
+  if (!exams && canExams()) await ask("termine", `exams?studentId=${session.id}&klasseId=-1&startDate=${today}&endDate=${till}&withGrades=false`, j => (data(j) || {}).exams, l => { extra.exams = untisExams(l, session.id); });
   // Antwortet eine der beiden Abfragen gerade nicht, bleiben ihre letzten Noten stehen
-  const [all, exams] = GRADE_SOURCES.map(src => found[src] || extra.grades.filter(g => g.src === src));
-  extra.grades = sortGrades([...all, ...exams.filter(e => !all.some(g => g.subj === e.subj && g.d === e.d && g.value === e.value))]);
+  const [all, more] = GRADE_SOURCES.map(src => found[src] || extra.grades.filter(g => g.src === src));
+  extra.grades = sortGrades([...all, ...more.filter(e => !all.some(g => g.subj === e.subj && g.d === e.d && g.value === e.value))]);
 }
 
 // ----- Schulmanager -----
