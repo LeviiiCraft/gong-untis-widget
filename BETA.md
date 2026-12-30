@@ -34,7 +34,7 @@ Willst du zurück zum normalen Gong, installiere es neu von [gong-widget.github.
 
 ## Anmelden
 
-**Schulmanager:** Such deine Schule und nimm den Eintrag, unter dem „Schulmanager“ steht. Melde dich mit E-Mail oder Benutzername und Passwort von Schulmanager an. Bietet deine Schule dort Microsoft, IServ oder ein eigenes Schul-Login an, erscheint unter dem Passwort ein Knopf dafür. Melde dich im neuen Fenster wie gewohnt an und tippe auf **Close**, sobald dort „Geschafft“ steht.
+**Schulmanager:** Such deine Schule und nimm den Eintrag, unter dem „Schulmanager“ steht. Melde dich mit E-Mail oder Benutzername und Passwort von Schulmanager an. Bietet deine Schule dort Microsoft, IServ oder ein eigenes Schul-Login an, erscheint unter dem Passwort ein Knopf dafür. Melde dich im neuen Fenster wie gewohnt an und tippe auf **Close**, sobald dort „Geschafft“ steht. Neu ab 1.17.1: Kommt bei Microsoft der Fehler AADSTS54005, startet Gong die Anmeldung nach ein paar Sekunden einmal von selbst neu. Lass das Fenster so lange offen.
 
 **Schulportal Hessen (Lanis):** Such deine Schule und nimm den Eintrag, unter dem „Schulportal Hessen“ steht. Melde dich mit deinem Login vom Schulportal an, der Benutzername ist meistens vorname.nachname. Gong fragt danach, was im Portal fehlt: welchen Plan du willst, wann die Stunden sind und welche Kurse du hast. Ausfälle kommen aus dem Vertretungsplan, Ferien aus dem hessischen Ferienkalender. Hausaufgaben und Nachrichten lädt Gong noch nicht. Stimmt etwas nicht, tippe unter **Mehr** auf **Schulportal-Diagnose kopieren** und schick uns den Text.
 

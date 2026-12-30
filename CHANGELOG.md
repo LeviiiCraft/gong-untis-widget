@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.17.1
+
+- Schulmanager mit Microsoft: Kommt der Fehler AADSTS54005, startet Gong die Anmeldung einmal von selbst neu.
+- Lehnt Schulmanager die gespeicherte Anmeldung ab, versucht Gong es später noch zweimal, statt dich gleich abzumelden.
+- Beides ist noch mit keinem echten Konto bestätigt.
+
 ## 1.16.3
 
 - Neu: Gong meldet sich, wenn eine neue Note eingetragen ist. In der Mitteilung steht nur das Fach, nie die Note.

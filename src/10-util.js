@@ -73,7 +73,7 @@ const saveCache = () => { fm.writeString(FILES.cache, JSON.stringify(store)); fm
 // Kinder mit eigener Anmeldung, zum Beispiel an einer anderen Schule, stehen in S.accounts: { id, name, ...OWN }.
 // OWN gehört zu jeder Anmeldung einzeln, denn dasselbe Kürzel kann an zwei Schulen etwas anderes heißen. ACC ist die gerade benutzte
 let MAIN = null, KID = "", KIDS = null, ACC = null;
-const OWN = ["school", "person", "blocked", "subjects", "teachers", "done"];
+const OWN = ["school", "person", "blocked", "refused", "subjects", "teachers", "done"];
 const own = from => Object.fromEntries(OWN.map(k => [k, from[k]]));
 const kidFiles = id => { const k = String(id).replace(/[^\w-]/g, "_"); return { token: `gong-token-${k}`, cache: file(`gong-cache-${k}.json`), extra: file(`gong-extra-${k}.json`) }; };
 const reload = () => { store = readJSON(FILES.cache, emptyCache()); extra = readJSON(FILES.extra, emptyExtra()); };
@@ -82,7 +82,7 @@ const accountKeys = id => ({ user: `gong-user-${id}`, pass: `gong-pass-${id}`, t
 const newAccount = name => {
   let n = 2;
   while (S.accounts.some(a => a.id === `konto${n}`)) n++;
-  return { id: `konto${n}`, name, school: null, person: null, blocked: false, subjects: {}, teachers: {}, done: [] };
+  return { id: `konto${n}`, name, school: null, person: null, blocked: false, refused: null, subjects: {}, teachers: {}, done: [] };
 };
 function useAccount(acc) {
   useMain();

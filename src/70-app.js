@@ -194,6 +194,7 @@ const ACTIONS = {
       saved = true;
       if (!acc) await forgetKids(old.kids);
       S.blocked = false;
+      S.refused = null;
       // Ein eigener Plan ist mühsam eingetippt. Wer zu einem Portal wechselt, findet ihn später als Entwurf wieder
       if (isOwnPlan()) S.draft = null;
       else if (before && before.type === "eigen") S.draft = { acc: account, eigen: before.eigen };

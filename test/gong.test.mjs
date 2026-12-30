@@ -603,11 +603,40 @@ test("Schulmanager: Anmeldung über Microsoft", async () => {
   await d.run({ widget: "small" });
   assert.equal(JSON.parse(d.files["docs/gong-settings.json"]).blocked, false);
   assert.ok(valid);
-  // Schlüssel ungültig: einmal versuchen, dann sperren, nie mit leerem Passwort anmelden
+  // Schlüssel abgelehnt: behalten, nach einer und nach drei Stunden noch mal fragen, dann erst sperren. Nie mit leerem Passwort anmelden
+  const asked = () => sm.log.filter(x => x.path === "login-with-user-device").length, saved = () => JSON.parse(d.files["docs/gong-settings.json"]);
+  const at = async t => { d.clock.now = "2026-12-17T" + t; for (let i = 0; i < 3; i++) await d.run({ widget: "small" }); };
+  const good = key;
   valid = false; key = "anders";
-  d.clock.now = "2026-12-17T12:05";
-  for (let i = 0; i < 3; i++) await d.run({ widget: "small" });
-  assert.equal(JSON.parse(d.files["docs/gong-settings.json"]).blocked, true);
+  let n = asked(), all = sm.log.length;
+  await at("12:05");
+  assert.equal(asked(), n + 1);
+  assert.equal(saved().blocked, false);
+  assert.ok(d.keys["gong-device"]);
+  all = sm.log.length;
+  await at("13:00");
+  assert.equal(sm.log.length, all, "vor Ablauf der Stunde fragt kein Widget bei Schulmanager an");
+  // War die Ablehnung vorübergehend, läuft Gong ohne neue Anmeldung weiter
+  key = good;
+  await at("13:06");
+  assert.equal(asked(), n + 2);
+  assert.equal(saved().refused, null);
+  assert.ok(valid);
+  // Hat ein anderes Widget schon einen neueren Schlüssel, zählt der
+  valid = false; d.keys["gong-device"] = JSON.stringify({ id: 5, key: "alt" });
+  const other = sm.log.length; key = "neu";
+  const spy = d.keys; Object.defineProperty(spy, "gong-device", { configurable: true, enumerable: true, get: () => JSON.stringify({ id: 5, key: sm.log.slice(other).some(x => x.path === "login-with-user-device") ? "neu" : "alt" }), set(v) { Object.defineProperty(spy, "gong-device", { configurable: true, enumerable: true, writable: true, value: v }); } });
+  await at("13:20");
+  assert.equal(saved().refused, null);
+  assert.equal(JSON.parse(d.keys["gong-device"]).key, "k2");
+  valid = false; key = "anders"; n = asked();
+  await at("14:05"); await at("15:06"); await at("17:00");
+  assert.equal(asked(), n + 2);
+  assert.equal(saved().blocked, false);
+  await at("18:07");
+  assert.equal(asked(), n + 3);
+  assert.equal(saved().blocked, true);
+  assert.ok(!d.keys["gong-device"]);
   assert.equal(sm.log.filter(x => x.path === "login").length, 0);
   sso = null;
   assert.match((await go()).error, /bietet diese Anmeldung/);
@@ -615,6 +644,46 @@ test("Schulmanager: Anmeldung über Microsoft", async () => {
   sso = "iserv";
   assert.deepEqual(await d.run({ extra: `return await ACTIONS.providers({ school: ${JSON.stringify(SM)} });` }), beta ? { list: [{ web: "oidc", sso: "iserv", name: "IServ" }], beta: false } : { list: [], beta: true });
   if (!beta) assert.match((await go()).error, /bietet diese Anmeldung/);
+});
+
+test("Schulmanager: doppelt eingelöster Code von Microsoft startet die Anmeldung einmal neu", async () => {
+  const user = { associatedStudent: { id: 1, classId: 5 } }, sm = smServer({ device: b => ({ jwt: "J", user, userDevice: b.device }) });
+  const server = r => r.url.endsWith("/api/calls") && r.body.includes("get-sso-provider") ? { results: [{ status: 200, data: "o365" }, { status: 200, data: null }] } : sm(r);
+  const host = "https://login.schulmanager-online.de", back = n => `${host}/oidc/7/callback?code=c${n}&state=s`, done = host + "/oidc-empty-page#userdevice=" + encodeURIComponent('{"id":5,"key":"k1"}');
+  const go = async plan => {
+    const log = { loads: 0, blocked: [], presented: 0, close: null };
+    class Web {
+      text = "";
+      visit(url) { const ok = this.shouldAllowRequest({ url }); if (!ok) log.blocked.push(url); return ok; }
+      async loadURL() { log.loads++; await plan.load(this, log.loads, log); }
+      loadHTML() { if (log.close) setTimeout(log.close, 0); }
+      present() { log.presented++; return new Promise(r => { log.close = r; if (plan.present) plan.present(this, log); }); }
+      async evaluateJavaScript(js) { return js === "location.href" ? host : this.text; }
+    }
+    const d = device({ now: null, server, webView: Web });
+    const r = await d.run({ extra: `return await ACTIONS.login(${JSON.stringify({ school: { ...SM, web: "oidc" }, user: "", pass: "" })});` });
+    return { r, log };
+  };
+  const error = "Fehler: AADSTS54005";
+  const [quiet, visible, twice, hopeless, silent] = await Promise.all([
+    // Mit gemerktem Login läuft alles schon beim Laden, der Fehler steht da, bevor das Fenster aufgeht
+    go({ load: (w, n) => { w.visit(back(n)); if (n === 1) w.text = error; else w.visit(done); } }),
+    // Der Fehler kommt erst im offenen Fenster
+    go({ load: (w, n) => { w.text = ""; if (n > 1) { w.visit(back(n)); w.visit(done); } }, present: w => { w.visit(back(1)); w.text = error; } }),
+    // Dieselbe Rückkehr-Adresse zweimal: die zweite lädt nicht, die erste kommt durch
+    go({ load: () => {}, present: w => { w.visit(back(1)); w.visit(back(1)); w.visit(done); } }),
+    // Hilft auch der Neustart nicht, gibt es keine Schleife
+    go({ load: (w, n) => { w.visit(back(n)); w.text = error; }, present: (w, log) => setTimeout(log.close, 6000) }),
+    // Bricht Gong die Seite beim Laden selbst ab, ist das kein Fehler
+    go({ load: w => { w.visit(back(1)); w.visit(done); throw new Error("Frame load interrupted"); } }),
+  ]);
+  for (const x of [quiet, visible, twice, silent]) assert.equal(x.r.error, undefined);
+  assert.deepEqual([quiet.log.loads, quiet.log.presented], [2, 0]);
+  assert.deepEqual([visible.log.loads, visible.log.presented], [2, 1]);
+  assert.deepEqual([twice.log.loads, twice.log.blocked], [1, [back(1), done]]);
+  assert.equal(hopeless.log.loads, 2);
+  assert.match(hopeless.r.error, /nicht bei Gong angekommen.*\(54005\)/);
+  assert.equal(silent.log.loads, 1);
 });
 
 test("Schulmanager: Zwei-Faktor fragt einmal nach dem Code und merkt sich das Gerät", async () => {

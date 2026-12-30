@@ -1,8 +1,8 @@
 {
-  "version": "1.16.3",
+  "version": "1.17.1",
   "notes": [
-    "Neu: Gong meldet sich, wenn eine neue Note eingetragen ist. In der Mitteilung steht nur das Fach, nie die Note.",
-    "Abschalten kannst du das im Tab „Mitteilungen“ unter „Neue Noten“.",
-    "Prüfungen und Kalender gibt es bald im normalen Gong. Nutzt du sonst nichts aus der Beta, wechselt Gong von selbst."
+    "Schulmanager mit Microsoft: Kommt der Fehler AADSTS54005, startet Gong die Anmeldung einmal von selbst neu.",
+    "Lehnt Schulmanager die gespeicherte Anmeldung ab, versucht Gong es später noch zweimal, statt dich gleich abzumelden.",
+    "Beides ist noch mit keinem echten Konto bestätigt."
   ]
 }

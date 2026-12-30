@@ -7,7 +7,7 @@
 // Copyright (C) 2026 LeviiiCraft. Alle Rechte vorbehalten. Private Nutzung erlaubt, Weitergabe nur mit Erlaubnis:
 // https://github.com/LeviiiCraft/gong-untis-widget/blob/main/LICENSE
 
-const VERSION = "1.16.3";
+const VERSION = "1.17.1";
 // Zeigt, was noch niemand mit echtem Konto bestätigt hat. Nur im Branch beta an
 const BETA = true;
 // Mehrere Kinder in einem Elternkonto sind noch mit keinem echten Konto bestätigt, deshalb nur in der Beta. Kinder mit eigenem Login (S.accounts) gehen überall
@@ -80,7 +80,7 @@ const GLASS_FROM = 27.2;
 const SOUNDS = { default: "Standard", popup: "Pop", event: "Ereignis", complete: "Fertig", piano_success: "Klavier", none: "Lautlos" };
 
 const DEFAULT_SETTINGS = {
-  school: null, person: null, demo: false, blocked: false, ready: false,
+  school: null, person: null, demo: false, blocked: false, refused: null, ready: false,
   subjects: {}, teachers: {}, views: {}, kids: [], accounts: [], draft: null, nick: "", updates: true, lang: "auto",
   // Mitteilungen: Uhrzeiten als 1930 für 19:30, Ruhezeit von quietFrom bis quietTo, exams = Tage vorher (0 = aus)
   push: { changes: true, evening: true, hour: 19, morning: false, morningAt: 630, exams: 2, homework: true, news: true, inbox: true, grades: true, updates: true, quiet: true, quietFrom: 2200, quietTo: 630, sound: "default", rich: true },
